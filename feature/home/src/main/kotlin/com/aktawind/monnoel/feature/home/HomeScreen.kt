@@ -79,6 +79,7 @@ fun HomeRoute(
     onOpenPreparations: () -> Unit,
     onOpenBudget: () -> Unit,
     onOpenTraditions: () -> Unit,
+    onOpenCrafts: () -> Unit,
     onEditPath: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
@@ -102,6 +103,7 @@ fun HomeRoute(
             onOpenPreparations = onOpenPreparations,
             onOpenBudget = onOpenBudget,
             onOpenTraditions = onOpenTraditions,
+            onOpenCrafts = onOpenCrafts,
             onEditPath = onEditPath,
             onQuickIdea = { quickIdea = true },
         )
@@ -129,6 +131,7 @@ internal fun HomeScreen(
     onOpenPreparations: () -> Unit = {},
     onOpenBudget: () -> Unit = {},
     onOpenTraditions: () -> Unit = {},
+    onOpenCrafts: () -> Unit = {},
     onEditPath: () -> Unit = {},
     onQuickIdea: () -> Unit = {},
 ) {
@@ -144,6 +147,7 @@ internal fun HomeScreen(
             onOpenPreparations,
             onOpenBudget,
             onOpenTraditions,
+            onOpenCrafts,
             onEditPath,
             onQuickIdea,
         )
@@ -159,6 +163,7 @@ private fun HomeContent(
     onOpenPreparations: () -> Unit,
     onOpenBudget: () -> Unit,
     onOpenTraditions: () -> Unit,
+    onOpenCrafts: () -> Unit,
     onEditPath: () -> Unit,
     onQuickIdea: () -> Unit,
 ) {
@@ -178,6 +183,7 @@ private fun HomeContent(
         item(span = { GridItemSpan(maxLineSpan) }) { CookingSummaryCard(state.cooking, onOpenPreparations) }
         state.budget?.let { b -> item(span = { GridItemSpan(maxLineSpan) }) { BudgetSummaryCard(b, onOpenBudget) } }
         item(span = { GridItemSpan(maxLineSpan) }) { TraditionsSummaryCard(state.traditions, onOpenTraditions) }
+        item(span = { GridItemSpan(maxLineSpan) }) { CraftsSummaryCard(state.crafts, onOpenCrafts) }
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
@@ -416,6 +422,40 @@ private fun TraditionsSummaryCard(summary: TraditionsSummary, onOpen: () -> Unit
 }
 
 @Composable
+private fun CraftsSummaryCard(summary: CraftsSummary, onOpen: () -> Unit) {
+    val secondary = LocalMonNoelColors.current.secondaryText
+    Card(
+        onClick = onOpen,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                "✂️  " + stringResource(R.string.home_crafts_title),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.semantics { heading() },
+            )
+            if (summary.planned == 0) {
+                Text(stringResource(R.string.home_crafts_empty), color = secondary)
+            } else {
+                Text(
+                    stringResource(R.string.home_crafts_progress, summary.done, summary.planned),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                if (summary.next.isNotEmpty()) {
+                    Text(
+                        summary.next.take(3).joinToString(" · "),
+                        color = secondary,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun BudgetSummaryCard(budget: YearBudget, onOpen: () -> Unit) {
     val colors = LocalMonNoelColors.current
     Card(
@@ -429,27 +469,25 @@ private fun BudgetSummaryCard(budget: YearBudget, onOpen: () -> Unit) {
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.semantics { heading() },
             )
+            // « Prévu » = budget global, sinon enveloppes et budgets ; « dépensé » = le réel.
+            val expected = budget.expectedCents
             Text(
-                stringResource(R.string.home_budget_line, formatEuro(budget.plannedCents), formatEuro(budget.spentCents)),
+                if (expected != null) {
+                    stringResource(R.string.home_budget_line, formatEuro(expected), formatEuro(budget.spentCents))
+                } else {
+                    stringResource(R.string.home_budget_spent, formatEuro(budget.spentCents))
+                },
                 style = MaterialTheme.typography.bodyLarge,
             )
-            val global = budget.globalBudgetCents
-            val margin = budget.marginCents
-            if (global != null && margin != null) {
+            if (expected != null && expected > 0) {
+                val left = expected - budget.spentCents
                 LinearProgressIndicator(
-                    progress = { if (global > 0) (budget.plannedCents.toFloat() / global).coerceIn(0f, 1f) else 1f },
-                    color = colors.gold,
+                    progress = { (budget.spentCents.toFloat() / expected).coerceIn(0f, 1f) },
+                    color = if (left < 0) colors.overBudget else colors.gold,
                     trackColor = MaterialTheme.colorScheme.surfaceVariant,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Text(
-                    if (margin >= 0) {
-                        stringResource(R.string.home_budget_margin, formatEuro(global), formatEuro(margin))
-                    } else {
-                        stringResource(R.string.home_budget_over, formatEuro(global), formatEuro(-margin))
-                    },
-                    color = if (margin >= 0) colors.secondaryText else colors.burgundy,
-                )
+                if (left >= 0) Text(stringResource(R.string.home_budget_left, formatEuro(left)), color = colors.secondaryText)
             }
         }
     }
@@ -549,27 +587,33 @@ private fun AdventSummaryCard(calendars: List<CalendarProgress>, onOpen: () -> U
             )
             if (calendars.isEmpty()) {
                 Text(stringResource(R.string.home_advent_empty), color = secondary)
+            } else {
+                // Résumé, comme pour les cadeaux : combien sont prêts, en préparation, à acheter.
+                val ready = calendars.count { it.isReady }
+                val toBuy = calendars.count { it.readyMadeBought == false }
+                val inProgress = calendars.size - ready - toBuy
+                Text(
+                    pluralStringResource(R.plurals.home_advent_count, calendars.size, calendars.size),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                val details = listOfNotNull(
+                    ready.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.home_advent_ready, it, it) },
+                    inProgress.takeIf { it > 0 }?.let { stringResource(R.string.home_advent_in_progress, it) },
+                    toBuy.takeIf { it > 0 }?.let { stringResource(R.string.home_advent_to_buy, it) },
+                )
+                if (details.isNotEmpty()) Text(details.joinToString(" · "), color = secondary)
             }
-            calendars.forEach { c ->
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    val bought = c.readyMadeBought
-                    Text(
-                        if (bought == null) {
-                            stringResource(R.string.home_advent_line, c.name, c.ready, c.boxCount)
-                        } else {
-                            stringResource(if (bought) R.string.home_advent_ready_bought else R.string.home_advent_ready_to_buy, c.name)
-                        },
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                    if (c.todayNumber != null && bought == null) {
-                        val content = c.todayBox?.let { box ->
-                            listOfNotNull(box.type?.emoji, box.title.takeIf { it.isNotBlank() }).joinToString(" ")
-                        }
-                            .orEmpty()
-                            .ifBlank { stringResource(R.string.home_advent_today_empty) }
-                        Text(stringResource(R.string.home_advent_today, c.todayNumber, content), color = MaterialTheme.colorScheme.primary)
-                    }
+            // En décembre : la case du jour de chaque calendrier fait maison.
+            calendars.filter { it.todayNumber != null && it.readyMadeBought == null }.forEach { c ->
+                val content = c.todayBox?.let { box ->
+                    listOfNotNull(box.type?.emoji, box.title.takeIf { it.isNotBlank() }).joinToString(" ")
                 }
+                    .orEmpty()
+                    .ifBlank { stringResource(R.string.home_advent_today_empty) }
+                Text(
+                    stringResource(R.string.home_advent_today_named, c.name, c.todayNumber ?: 0, content),
+                    color = MaterialTheme.colorScheme.primary,
+                )
             }
         }
     }

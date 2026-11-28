@@ -45,7 +45,6 @@ val GiftStatus.label: Int
     get() = when (this) {
         GiftStatus.TO_BUY -> R.string.status_to_buy
         GiftStatus.ORDERED -> R.string.status_ordered
-        GiftStatus.RECEIVED -> R.string.status_received
         GiftStatus.TO_WRAP -> R.string.status_to_wrap
         GiftStatus.WRAPPED -> R.string.status_wrapped
         GiftStatus.GIVEN -> R.string.status_given
@@ -55,7 +54,6 @@ val GiftStatus.emoji: String
     get() = when (this) {
         GiftStatus.TO_BUY -> "🛒"
         GiftStatus.ORDERED -> "📦"
-        GiftStatus.RECEIVED -> "📬"
         GiftStatus.TO_WRAP -> "✂️"
         GiftStatus.WRAPPED -> "🎀"
         GiftStatus.GIVEN -> "🎁"
@@ -166,17 +164,11 @@ fun EnvelopeProgress(budget: PersonGiftBudget?, modifier: Modifier = Modifier) {
         budget?.envelopeRatio?.let { ratio ->
             LinearProgressIndicator(
                 progress = { ratio.coerceIn(0f, 1f) },
-                color = LocalMonNoelColors.current.gold,
+                // Enveloppe dépassée : la barre devient un peu plus orangée, sans note (les cartes restent alignées).
+                color = if (budget.isOverEnvelope) LocalMonNoelColors.current.overBudget else LocalMonNoelColors.current.gold,
                 trackColor = MaterialTheme.colorScheme.surfaceVariant,
                 modifier = Modifier.fillMaxWidth(),
             )
-            if (budget.isOverEnvelope) {
-                Text(
-                    stringResource(R.string.envelope_over),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = secondary,
-                )
-            }
         }
     }
 }

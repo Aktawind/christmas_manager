@@ -20,7 +20,7 @@ Légende des statuts : ⬜ À faire · 🚧 En cours · 🧪 À tester · ✅ Va
 | v0.6.0  | La table de fête            | Repas, convives, menus par moments, plats à commander                 | ✅ |
 | v0.7.0  | Les comptes du Père Noël    | Onglet Budget, autres dépenses, répartition, comparaison des années   | ✅ |
 | v0.8.0  | Les traditions              | Catalogue de traditions, programme annuel, inspirations               | ✅ |
-| v0.9.0  | L'atelier des lutins        | Activités & DIY, projets créatifs, décoration                         | ⬜ |
+| v0.9.0  | L'atelier des lutins        | Bricolages avec fournitures, tableau d'inspiration déco, poste Atelier | ✅ |
 | v0.10.0 | La boîte à souvenirs        | Journal, archives, bilans annuels, duplication d'une année, export PDF | ⬜ |
 | v1.0.0  | Noël magique                | Finitions, animations, accessibilité, performances, robustesse        | ⬜ |
 
@@ -57,7 +57,7 @@ des notes de version `docs/release-notes/vX.Y.Z.md`.
 | G-003 | Catalogue d'idées indépendant des années (titre, description, photo, prix, lien, boutique, notes, catégorie) | ✅ |
 | G-004 | Une idée liée à plusieurs personnes / plusieurs années (« Offrir cette idée à… ») | ✅ |
 | G-005 | Cadeaux prévus : instance d'une idée pour une personne et une année (snapshot)    | ✅ |
-| G-006 | Statuts À acheter → Commandé → Reçu → À emballer → Emballé → Offert, choisis dans un **menu déroulant** | ✅ |
+| G-006 | Statuts À acheter → Commandé → À emballer → Emballé → Offert, choisis dans un **menu déroulant** | ✅ |
 | G-007 | Vues : par destinataire, par statut, par catégorie ; filtres achetés, à emballer, non reçus | ✅ |
 | G-008 | Budget cadeaux : prévu / dépensé, total et par personne, **enveloppe par personne et par année** (affichage doux, jamais en rouge) | ✅ |
 | G-009 | Photos : galerie, appareil photo, redimensionnement, incluses dans les sauvegardes | ✅ |
@@ -163,11 +163,23 @@ Pas de dates ni de priorités (ADR 0006).
 
 | ID    | Fonctionnalité                                                                 | Statut |
 | ----- | ------------------------------------------------------------------------------ | ------ |
-| D-001 | Bibliothèque d'activités : titre, description, catégorie, photo, tutoriel, coût | ⬜ |
-| D-002 | Projets créatifs avec fournitures                                              | ⬜ |
-| D-003 | Suivi : idées, sélectionnés, en cours, terminés, photos, coûts                  | ⬜ |
-| D-004 | Décoration : inspirations (photos, liens, commentaires)                         | ⬜ |
-| D-005 | Recherche étendue                                                               | ⬜ |
+| D-001 | Bricolages (dans Traditions) : titre, photo, catégorie, lien du tutoriel, notes | ✅ |
+| D-002 | Fournitures avec prix facultatif, cochées « acheté » pour chaque Noël           | ✅ |
+| D-003 | Avancement de l'année : Idée → Au programme → En cours → Terminé, photo du résultat, « fait en 2025, 2026 » | ✅ |
+| D-004 | Décoration : tableau d'inspiration (photo, lien, commentaire, endroit, ❤️), partage « Ranger comme : Déco » | ✅ |
+| D-005 | Budget : poste « Atelier » (fournitures des bricolages au programme ; cochées = dépensé) | ✅ |
+| D-006 | Une quinzaine d'idées de bricolages à piocher, avec leurs fournitures            | ✅ |
+| D-007 | Recherche (bricolages, fournitures, déco), accueil « L'atelier », sauvegarde     | ✅ |
+| G-030 | Cadeaux : le statut « Reçu » disparaît (doublon de « À emballer ») ; les cadeaux reçus passent « À emballer » | ✅ |
+| T-010 | Tradition au programme : date facultative (fiche, souvenir), affichée sur la ligne et la carte | ✅ |
+| T-011 | Programme : traditions faites en bas, barrées, dans « Faites cette année » | ✅ |
+| T-012 | Inspirations : date facultative pour ce Noël, affichée sur la carte ; « + Inspiration » reprend l'étiquette choisie (idem déco) | ✅ |
+| T-013 | Dupliquer une tradition, une inspiration, un bricolage (avec ses fournitures), une idée déco | ✅ |
+| A-030 | Accueil : résumé des calendriers (x prêts · y en préparation · z à acheter) | ✅ |
+| A-031 | Calendrier : « Dépensé · Budget » (le prévu, en doublon, est retiré) | ✅ |
+| M-010 | Types de repas : « Réveillon » et « Déjeuner de Noël » | ✅ |
+| B-011 | Les comptes : « Prévu » = vos budgets (global, sinon enveloppes et budgets de calendrier), « Dépensé » = le réel ; postes sans budget : dépensé seul | ✅ |
+| B-010 | Dépassement de budget : barre d'un orange un peu plus foncé, sans note sous la carte | ✅ |
 
 ## v0.10.0 — La boîte à souvenirs 📖
 

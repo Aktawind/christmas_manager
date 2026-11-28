@@ -33,7 +33,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -43,6 +43,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -55,29 +56,49 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aktawind.monnoel.core.designsystem.theme.LocalMonNoelColors
+import com.aktawind.monnoel.core.model.DecorPlace
 import com.aktawind.monnoel.core.model.Inspiration
 import com.aktawind.monnoel.core.model.InspirationKind
 import com.aktawind.monnoel.core.model.Tradition
 import com.aktawind.monnoel.core.model.TraditionYear
 import com.aktawind.monnoel.core.ui.EmptyState
 import com.aktawind.monnoel.core.ui.PhotoImage
+import com.aktawind.monnoel.core.ui.R as UiR
 import com.aktawind.monnoel.core.ui.emoji
 import com.aktawind.monnoel.core.ui.label
+import com.aktawind.monnoel.core.ui.longDateFormat
 import com.aktawind.monnoel.core.ui.resolve
+import com.aktawind.monnoel.core.ui.shortDateFormat
+import java.time.LocalDate
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TraditionsRoute(onOpenTradition: (String) -> Unit, onNewTradition: () -> Unit, viewModel: TraditionsViewModel = hiltViewModel()) {
+fun TraditionsRoute(
+    onOpenTradition: (String) -> Unit,
+    onNewTradition: () -> Unit,
+    onOpenCraft: (String) -> Unit,
+    onNewCraft: () -> Unit,
+    viewModel: TraditionsViewModel = hiltViewModel(),
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    // 0 : au programme ; 1 : nos traditions ; 2 : inspirations.
-    var tab by rememberSaveable { mutableStateOf(if (viewModel.initialInspirationId != null) 2 else 0) }
+    // 0 : au programme ; 1 : nos traditions ; 2 : inspirations ; 3 : bricolages ; 4 : décoration.
+    var tab by rememberSaveable { mutableIntStateOf(viewModel.initialTab) }
     var memoryFor by rememberSaveable { mutableStateOf<String?>(null) }
     var picking by rememberSaveable { mutableStateOf(false) }
+    var pickingCrafts by rememberSaveable { mutableStateOf(false) }
+    // null : fermé ; "" : nouvelle déco ; sinon son id.
+    var decorOpen by rememberSaveable { mutableStateOf(viewModel.initialDecorId) }
+    // Filtres remontés ici : « + Inspiration » / « + Déco » reprennent l'étiquette choisie.
+    var kindFilter by rememberSaveable { mutableStateOf<InspirationKind?>(null) }
+    var decorFilter by remember { mutableStateOf<DecorFilter>(DecorFilter.All) }
+    val defaultDate = state.edition?.year?.let { defaultDateFor(it) } ?: LocalDate.now()
+    val copyTitle = stringResource(UiR.string.copy_title, "%s")
     // null : fermé ; "" : nouvelle inspiration ; sinon son id.
     var inspirationOpen by rememberSaveable { mutableStateOf(viewModel.initialInspirationId) }
     val snackbar = remember { SnackbarHostState() }
@@ -99,20 +120,42 @@ fun TraditionsRoute(onOpenTradition: (String) -> Unit, onNewTradition: () -> Uni
                         )
                     },
                 )
-                PrimaryTabRow(selectedTabIndex = tab) {
-                    Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(stringResource(R.string.tab_program)) })
-                    Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(stringResource(R.string.tab_traditions)) })
-                    Tab(selected = tab == 2, onClick = { tab = 2 }, text = { Text(stringResource(R.string.tab_inspirations)) })
+                PrimaryScrollableTabRow(selectedTabIndex = tab, edgePadding = 16.dp) {
+                    listOf(
+                        R.string.tab_program,
+                        R.string.tab_traditions,
+                        R.string.tab_inspirations,
+                        R.string.tab_crafts,
+                        R.string.tab_decor,
+                    )
+                        .forEachIndexed { index, title ->
+                            Tab(selected = tab == index, onClick = { tab = index }, text = { Text(stringResource(title)) })
+                        }
                 }
             }
         },
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
-            if (tab != 0) {
+            if (tab != TAB_PROGRAM) {
                 ExtendedFloatingActionButton(
-                    onClick = { if (tab == 1) onNewTradition() else inspirationOpen = "" },
+                    onClick = {
+                        when (tab) {
+                            TAB_TRADITIONS -> onNewTradition()
+                            TAB_INSPIRATIONS -> inspirationOpen = ""
+                            TAB_CRAFTS -> onNewCraft()
+                            else -> decorOpen = ""
+                        }
+                    },
                     icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-                    text = { Text(stringResource(if (tab == 1) R.string.fab_tradition else R.string.fab_inspiration)) },
+                    text = {
+                        val label = when (tab) {
+                            TAB_TRADITIONS -> R.string.fab_tradition
+                            TAB_INSPIRATIONS -> R.string.fab_inspiration
+                            TAB_CRAFTS -> R.string.fab_craft
+                            else -> R.string.fab_decor
+                        }
+                        Text(stringResource(label))
+                    },
                 )
             }
         },
@@ -123,7 +166,7 @@ fun TraditionsRoute(onOpenTradition: (String) -> Unit, onNewTradition: () -> Uni
                     state,
                     onDone = { id, done ->
                         val year = state.program[id]
-                        viewModel.saveMemory(id, done, year?.memoryPhotoPath, year?.memoryNote.orEmpty())
+                        viewModel.saveMemory(id, done, year?.memoryPhotoPath, year?.memoryNote.orEmpty(), year?.date)
                     },
                     onMemory = { memoryFor = it },
                     onGoToCatalog = { tab = 1 },
@@ -135,9 +178,26 @@ fun TraditionsRoute(onOpenTradition: (String) -> Unit, onNewTradition: () -> Uni
                     onPlanned = { id, planned -> viewModel.setPlanned(id, planned) },
                     onPick = { picking = true },
                 )
-                else -> InspirationsTab(state, onOpen = {
-                    inspirationOpen = it
-                }, onDone = { id, done -> viewModel.setInspirationDone(id, done) })
+                TAB_INSPIRATIONS -> InspirationsTab(
+                    state,
+                    kindFilter = kindFilter,
+                    onFilter = { kindFilter = it },
+                    onOpen = { inspirationOpen = it },
+                    onDone = { id, done -> viewModel.setInspirationDone(id, done) },
+                )
+                TAB_CRAFTS -> CraftsTab(
+                    state,
+                    onOpen = onOpenCraft,
+                    onStatus = { id, status -> viewModel.setCraftStatus(id, status) },
+                    onPick = { pickingCrafts = true },
+                )
+                else -> DecorTab(
+                    state,
+                    filter = decorFilter,
+                    onFilter = { decorFilter = it },
+                    onOpen = { decorOpen = it },
+                    onFavorite = viewModel::toggleDecorFavorite,
+                )
             }
         }
     }
@@ -148,9 +208,10 @@ fun TraditionsRoute(onOpenTradition: (String) -> Unit, onNewTradition: () -> Uni
             MemoryDialog(
                 tradition = tradition,
                 year = state.program[id],
+                defaultDate = defaultDate,
                 onImportPhoto = viewModel::importPhoto,
-                onSave = { done, photo, note ->
-                    viewModel.saveMemory(id, done, photo, note)
+                onSave = { done, photo, note, date ->
+                    viewModel.saveMemory(id, done, photo, note, date)
                     memoryFor = null
                 },
                 onDismiss = {
@@ -170,14 +231,59 @@ fun TraditionsRoute(onOpenTradition: (String) -> Unit, onNewTradition: () -> Uni
             onDismiss = { picking = false },
         )
     }
+    if (pickingCrafts) {
+        CraftIdeasDialog(
+            ideas = state.craftIdeas,
+            onAdd = {
+                viewModel.addCraftIdeas(it)
+                pickingCrafts = false
+            },
+            onDismiss = { pickingCrafts = false },
+        )
+    }
+    decorOpen?.let { id ->
+        val decor = state.decor.firstOrNull { it.id == id }
+        if (id.isEmpty() || decor != null) {
+            DecorDialog(
+                decor = decor,
+                initialPlace = (decorFilter as? DecorFilter.Place)?.place ?: DecorPlace.TREE,
+                initialFavorite = decorFilter == DecorFilter.Favorites,
+                onDuplicate = decor?.let { d ->
+                    { viewModel.duplicateDecor(d.id, if (d.title.isBlank()) "" else copyTitle.format(d.title)) { decorOpen = it } }
+                },
+                onImportPhoto = viewModel::importPhoto,
+                onSave = { draft ->
+                    viewModel.saveDecor(decor?.id, draft)
+                    decorOpen = null
+                },
+                onDelete = decor?.let { d ->
+                    {
+                        viewModel.deleteDecor(d.id)
+                        decorOpen = null
+                    }
+                },
+                onDismiss = {
+                    viewModel.discardPhotos()
+                    decorOpen = null
+                },
+            )
+        }
+    }
     inspirationOpen?.let { id ->
         val inspiration = state.inspirations.firstOrNull { it.id == id }
         if (id.isEmpty() || inspiration != null) {
             InspirationDialog(
                 inspiration = inspiration,
+                initialKind = kindFilter ?: InspirationKind.FILM,
+                date = inspiration?.let { state.inspirationDates[it.id] },
+                canDate = state.edition != null && !state.readOnly,
+                defaultDate = defaultDate,
+                onDuplicate = inspiration?.let { i ->
+                    { viewModel.duplicateInspiration(i.id, copyTitle.format(i.title)) { inspirationOpen = it } }
+                },
                 onImportPhoto = viewModel::importPhoto,
-                onSave = { draft ->
-                    viewModel.saveInspiration(inspiration?.id, draft)
+                onSave = { draft, date ->
+                    viewModel.saveInspiration(inspiration?.id, draft, date)
                     inspirationOpen = null
                 },
                 onDelete = inspiration?.let { i ->
@@ -228,8 +334,11 @@ private fun ProgramTab(state: TraditionsUiState, onDone: (String, Boolean) -> Un
                 )
             }
         }
-        // Rangées par période : l'Avent, le réveillon, le jour de Noël, après Noël.
-        lazyItems(planned.sortedBy { it.period.ordinal }, key = { it.id }) { tradition ->
+        // À faire : d'abord celles qui ont une date (dans l'ordre), puis par période.
+        // Les traditions faites descendent dans « Faites cette année ».
+        val (doneList, todo) = planned.partition { state.program[it.id]?.done == true }
+        val order = compareBy<Tradition>({ state.program[it.id]?.date ?: LocalDate.MAX }, { it.period.ordinal })
+        lazyItems(todo.sortedWith(order), key = { it.id }) { tradition ->
             Box(Modifier.widthIn(max = 840.dp).fillMaxWidth()) {
                 ProgramRow(
                     tradition,
@@ -238,6 +347,27 @@ private fun ProgramTab(state: TraditionsUiState, onDone: (String, Boolean) -> Un
                     onDone = { onDone(tradition.id, it) },
                     onClick = { onMemory(tradition.id) },
                 )
+            }
+        }
+        if (doneList.isNotEmpty()) {
+            item(key = "done-title") {
+                Text(
+                    stringResource(R.string.program_done_group, doneList.size),
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    color = secondary,
+                    modifier = Modifier.widthIn(max = 840.dp).fillMaxWidth().padding(top = 20.dp, bottom = 4.dp).semantics { heading() },
+                )
+            }
+            lazyItems(doneList.sortedWith(order), key = { it.id }) { tradition ->
+                Box(Modifier.widthIn(max = 840.dp).fillMaxWidth()) {
+                    ProgramRow(
+                        tradition,
+                        state.program.getValue(tradition.id),
+                        state.readOnly,
+                        onDone = { onDone(tradition.id, it) },
+                        onClick = { onMemory(tradition.id) },
+                    )
+                }
             }
         }
     }
@@ -280,6 +410,7 @@ private fun TraditionsTab(
             TraditionCard(
                 tradition,
                 planned = tradition.id in state.program,
+                date = state.program[tradition.id]?.date,
                 years = state.doneYears[tradition.id].orEmpty(),
                 canPlan = edition != null && !state.readOnly,
                 onClick = { onOpen(tradition.id) },
@@ -308,8 +439,17 @@ private fun ProgramRow(tradition: Tradition, year: TraditionYear, readOnly: Bool
                 placeholder = tradition.category.emoji,
             )
             Column(Modifier.weight(1f)) {
-                Text(tradition.name, style = MaterialTheme.typography.bodyLarge)
-                val detail = year.memoryNote.ifBlank { stringResource(tradition.period.label) }
+                Text(
+                    tradition.name,
+                    style = MaterialTheme.typography.bodyLarge.copy(
+                        textDecoration = if (year.done) TextDecoration.LineThrough else TextDecoration.None,
+                    ),
+                    color = if (year.done) secondary else MaterialTheme.colorScheme.onSurface,
+                )
+                val detail = listOfNotNull(
+                    year.date?.let { "📅 " + it.format(longDateFormat) },
+                    year.memoryNote.ifBlank { null } ?: stringResource(tradition.period.label),
+                ).joinToString(" · ")
                 Text(detail, style = MaterialTheme.typography.bodySmall, color = secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
@@ -321,6 +461,7 @@ private fun ProgramRow(tradition: Tradition, year: TraditionYear, readOnly: Bool
 private fun TraditionCard(
     tradition: Tradition,
     planned: Boolean,
+    date: LocalDate?,
     years: List<Int>,
     canPlan: Boolean,
     onClick: () -> Unit,
@@ -354,7 +495,10 @@ private fun TraditionCard(
                     FilterChip(
                         selected = planned,
                         onClick = { onPlanned(!planned) },
-                        label = { Text(stringResource(if (planned) R.string.tradition_planned else R.string.tradition_plan)) },
+                        label = {
+                            val label = stringResource(if (planned) R.string.tradition_planned else R.string.tradition_plan)
+                            Text(date?.let { "$label · 📅 ${it.format(shortDateFormat)}" } ?: label)
+                        },
                     )
                 }
             }
@@ -372,8 +516,13 @@ private fun TraditionCard(
 }
 
 @Composable
-private fun InspirationsTab(state: TraditionsUiState, onOpen: (String) -> Unit, onDone: (String, Boolean) -> Unit) {
-    var kindFilter by rememberSaveable { mutableStateOf<InspirationKind?>(null) }
+private fun InspirationsTab(
+    state: TraditionsUiState,
+    kindFilter: InspirationKind?,
+    onFilter: (InspirationKind?) -> Unit,
+    onOpen: (String) -> Unit,
+    onDone: (String, Boolean) -> Unit,
+) {
     val visible = state.inspirations.filter { kindFilter == null || it.kind == kindFilter }
     LazyVerticalGrid(
         columns = GridCells.Adaptive(300.dp),
@@ -385,11 +534,11 @@ private fun InspirationsTab(state: TraditionsUiState, onOpen: (String) -> Unit, 
         item(span = { GridItemSpan(maxLineSpan) }) {
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(selected = kindFilter == null, onClick = {
-                    kindFilter = null
+                    onFilter(null)
                 }, label = { Text(stringResource(R.string.filter_everything)) })
                 InspirationKind.entries.forEach { k ->
                     FilterChip(selected = kindFilter == k, onClick = {
-                        kindFilter = k
+                        onFilter(k)
                     }, label = { Text("${k.emoji} ${stringResource(k.label)}") })
                 }
             }
@@ -403,6 +552,7 @@ private fun InspirationsTab(state: TraditionsUiState, onOpen: (String) -> Unit, 
             InspirationCard(
                 inspiration,
                 done = inspiration.id in state.inspirationsDone,
+                date = state.inspirationDates[inspiration.id],
                 canCheck = state.edition != null && !state.readOnly,
                 onClick = { onOpen(inspiration.id) },
                 onDone = { onDone(inspiration.id, it) },
@@ -412,14 +562,26 @@ private fun InspirationsTab(state: TraditionsUiState, onOpen: (String) -> Unit, 
 }
 
 @Composable
-private fun InspirationCard(inspiration: Inspiration, done: Boolean, canCheck: Boolean, onClick: () -> Unit, onDone: (Boolean) -> Unit) {
+private fun InspirationCard(
+    inspiration: Inspiration,
+    done: Boolean,
+    date: LocalDate?,
+    canCheck: Boolean,
+    onClick: () -> Unit,
+    onDone: (Boolean) -> Unit,
+) {
     Card(onClick = onClick, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             PhotoImage(inspiration.photoPath, null, size = 84.dp, shape = RectangleShape, placeholder = inspiration.kind.emoji)
             Column(Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(inspiration.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(
-                    stringResource(inspiration.kind.label),
+                    listOfNotNull(
+                        stringResource(inspiration.kind.label),
+                        date?.let {
+                            "📅 " + it.format(shortDateFormat)
+                        },
+                    ).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
                     color = LocalMonNoelColors.current.secondaryText,
                 )
@@ -433,4 +595,11 @@ private fun InspirationCard(inspiration: Inspiration, done: Boolean, canCheck: B
             }
         }
     }
+}
+
+/** Date proposée à l'ouverture du calendrier : aujourd'hui pendant la saison, sinon le 1er décembre. */
+internal fun defaultDateFor(year: Int): LocalDate {
+    val today = LocalDate.now()
+    val start = LocalDate.of(year, 12, 1)
+    return if (today.year == year && today.isAfter(start)) today else start
 }

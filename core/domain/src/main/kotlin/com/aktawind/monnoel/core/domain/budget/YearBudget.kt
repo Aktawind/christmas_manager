@@ -6,6 +6,8 @@ import com.aktawind.monnoel.core.model.AdventBox
 import com.aktawind.monnoel.core.model.AdventCalendar
 import com.aktawind.monnoel.core.model.AdventSupply
 import com.aktawind.monnoel.core.model.ChristmasEdition
+import com.aktawind.monnoel.core.model.CraftSupply
+import com.aktawind.monnoel.core.model.CraftYear
 import com.aktawind.monnoel.core.model.Expense
 import com.aktawind.monnoel.core.model.Meal
 import com.aktawind.monnoel.core.model.PersonBudget
@@ -13,12 +15,19 @@ import com.aktawind.monnoel.core.model.PlannedGift
 import java.time.LocalDate
 
 /** Les grands postes du budget de Noël. */
-enum class BudgetPost { GIFTS, ADVENT, MEALS, OTHER }
+enum class BudgetPost { GIFTS, ADVENT, MEALS, CRAFTS, OTHER }
 
-/** Un poste : prévu, déjà dépensé, et le budget qu'on s'est fixé (s'il y en a un). */
+/**
+ * Un poste : [plannedCents] = coût total noté (prix des cadeaux, cases…), [spentCents] = déjà
+ * dépensé, [budgetCents] = ce qu'on a prévu de dépenser (enveloppes, budgets), s'il y en a un.
+ * À l'écran, « Prévu » désigne ce budget (choix de l'utilisatrice).
+ */
 data class PostBudget(val post: BudgetPost, val plannedCents: Long, val spentCents: Long, val budgetCents: Long?) {
     /** De combien le prévu dépasse le budget (null si pas de budget ou pas de dépassement). */
     val overCents: Long? get() = budgetCents?.let { plannedCents - it }?.takeIf { it > 0 }
+
+    /** Le dépensé dépasse le budget prévu. */
+    val isOverSpent: Boolean get() = budgetCents != null && spentCents > budgetCents
 }
 
 /** Le budget d'un Noël, calculé à partir des autres modules (aucune double saisie). */
@@ -28,6 +37,9 @@ data class YearBudget(val editionId: String, val year: Int, val globalBudgetCent
 
     /** Marge restante dans le budget global par rapport au prévu (négative = dépassement). */
     val marginCents: Long? get() = globalBudgetCents?.let { it - plannedCents }
+
+    /** Ce qu'on a prévu de dépenser : le budget global, sinon la somme des budgets des postes. */
+    val expectedCents: Long? get() = globalBudgetCents ?: posts.mapNotNull { it.budgetCents }.takeIf { it.isNotEmpty() }?.sum()
 
     fun post(post: BudgetPost): PostBudget = posts.first { it.post == post }
 }
@@ -41,6 +53,10 @@ data class BudgetSource(
     val supplies: List<AdventSupply> = emptyList(),
     val meals: List<Meal> = emptyList(),
     val expenses: List<Expense> = emptyList(),
+    val craftYears: List<CraftYear> = emptyList(),
+    val craftSupplies: List<CraftSupply> = emptyList(),
+    /** Fournitures d'atelier achetées : paires (édition, fourniture). */
+    val craftBought: Set<Pair<String, String>> = emptySet(),
 )
 
 /**
@@ -48,6 +64,7 @@ data class BudgetSource(
  * - cadeaux : prévu = prix ; dépensé = cadeaux commandés ou achetés ; budget = enveloppes ;
  * - calendriers : cases et fournitures (comme sur l'écran du calendrier) ; budget = budgets des calendriers ;
  * - repas : coût estimé ; dépensé une fois la date du repas arrivée ;
+ * - atelier : fournitures des bricolages au programme de l'année ; dépensé = fournitures cochées ;
  * - autres dépenses : montant ; dépensé quand c'est payé.
  */
 fun computeYearBudget(edition: ChristmasEdition, source: BudgetSource, today: LocalDate): YearBudget {
@@ -76,6 +93,8 @@ fun computeYearBudget(edition: ChristmasEdition, source: BudgetSource, today: Lo
     val calendarBudgets = calendars.mapNotNull { it.budgetCents }
     val meals = source.meals.filter { it.editionId == edition.id }
     val expenses = source.expenses.filter { it.editionId == edition.id }
+    val craftIds = source.craftYears.filter { it.editionId == edition.id }.map { it.craftId }.toSet()
+    val craftSupplies = source.craftSupplies.filter { it.craftId in craftIds && it.priceCents != null }
     return YearBudget(
         editionId = edition.id,
         year = edition.year,
@@ -92,6 +111,12 @@ fun computeYearBudget(edition: ChristmasEdition, source: BudgetSource, today: Lo
                 BudgetPost.MEALS,
                 meals.sumOf { it.estimatedCostCents ?: 0 },
                 meals.filter { meal -> meal.date?.let { !it.isAfter(today) } == true }.sumOf { it.estimatedCostCents ?: 0 },
+                null,
+            ),
+            PostBudget(
+                BudgetPost.CRAFTS,
+                craftSupplies.sumOf { it.priceCents ?: 0 },
+                craftSupplies.filter { (edition.id to it.id) in source.craftBought }.sumOf { it.priceCents ?: 0 },
                 null,
             ),
             PostBudget(BudgetPost.OTHER, expenses.sumOf { it.amountCents }, expenses.filter { it.paid }.sumOf { it.amountCents }, null),
