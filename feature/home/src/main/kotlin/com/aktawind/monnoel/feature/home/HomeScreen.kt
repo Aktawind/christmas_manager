@@ -80,6 +80,7 @@ fun HomeRoute(
     onOpenBudget: () -> Unit,
     onOpenTraditions: () -> Unit,
     onOpenCrafts: () -> Unit,
+    onOpenBook: (editionId: String, newMoment: Boolean) -> Unit,
     onEditPath: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
@@ -104,6 +105,7 @@ fun HomeRoute(
             onOpenBudget = onOpenBudget,
             onOpenTraditions = onOpenTraditions,
             onOpenCrafts = onOpenCrafts,
+            onOpenBook = onOpenBook,
             onEditPath = onEditPath,
             onQuickIdea = { quickIdea = true },
         )
@@ -132,6 +134,7 @@ internal fun HomeScreen(
     onOpenBudget: () -> Unit = {},
     onOpenTraditions: () -> Unit = {},
     onOpenCrafts: () -> Unit = {},
+    onOpenBook: (String, Boolean) -> Unit = { _, _ -> },
     onEditPath: () -> Unit = {},
     onQuickIdea: () -> Unit = {},
 ) {
@@ -148,6 +151,7 @@ internal fun HomeScreen(
             onOpenBudget,
             onOpenTraditions,
             onOpenCrafts,
+            onOpenBook,
             onEditPath,
             onQuickIdea,
         )
@@ -164,6 +168,7 @@ private fun HomeContent(
     onOpenBudget: () -> Unit,
     onOpenTraditions: () -> Unit,
     onOpenCrafts: () -> Unit,
+    onOpenBook: (String, Boolean) -> Unit,
     onEditPath: () -> Unit,
     onQuickIdea: () -> Unit,
 ) {
@@ -185,20 +190,28 @@ private fun HomeContent(
         item(span = { GridItemSpan(maxLineSpan) }) { TraditionsSummaryCard(state.traditions, onOpenTraditions) }
         item(span = { GridItemSpan(maxLineSpan) }) { CraftsSummaryCard(state.crafts, onOpenCrafts) }
         item(span = { GridItemSpan(maxLineSpan) }) {
-            Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    stringResource(R.string.home_upcoming_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.semantics { heading() },
-                )
-                Text(
-                    stringResource(R.string.home_upcoming_subtitle),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = LocalMonNoelColors.current.secondaryText,
-                )
-            }
+            BookCard(state.year, onOpen = { onOpenBook(state.editionId, false) }, onNewMoment = { onOpenBook(state.editionId, true) })
+        }
+        if (upcomingModules.isNotEmpty()) {
+            item(span = { GridItemSpan(maxLineSpan) }) { UpcomingHeader() }
         }
         items(upcomingModules) { module -> UpcomingModuleCard(module) }
+    }
+}
+
+@Composable
+private fun UpcomingHeader() {
+    Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            stringResource(R.string.home_upcoming_title),
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.semantics { heading() },
+        )
+        Text(
+            stringResource(R.string.home_upcoming_subtitle),
+            style = MaterialTheme.typography.bodyMedium,
+            color = LocalMonNoelColors.current.secondaryText,
+        )
     }
 }
 
@@ -417,6 +430,27 @@ private fun TraditionsSummaryCard(summary: TraditionsSummary, onOpen: () -> Unit
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun BookCard(year: Int, onOpen: () -> Unit, onNewMoment: () -> Unit) {
+    Card(
+        onClick = onOpen,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "📖  " + stringResource(R.string.home_book_title, year),
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.weight(1f).semantics { heading() },
+                )
+                FilledTonalButton(onClick = onNewMoment) { Text(stringResource(R.string.home_book_moment)) }
+            }
+            Text(stringResource(R.string.home_book_hint), color = LocalMonNoelColors.current.secondaryText)
         }
     }
 }

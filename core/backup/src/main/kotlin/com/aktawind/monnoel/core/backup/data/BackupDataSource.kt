@@ -23,6 +23,8 @@ import com.aktawind.monnoel.core.backup.format.IdeaRequestDto
 import com.aktawind.monnoel.core.backup.format.InspirationDateDto
 import com.aktawind.monnoel.core.backup.format.InspirationDoneDto
 import com.aktawind.monnoel.core.backup.format.InspirationDto
+import com.aktawind.monnoel.core.backup.format.JournalEntryDto
+import com.aktawind.monnoel.core.backup.format.JournalPhotoDto
 import com.aktawind.monnoel.core.backup.format.MealDishDto
 import com.aktawind.monnoel.core.backup.format.MealDto
 import com.aktawind.monnoel.core.backup.format.MealPersonDto
@@ -60,6 +62,8 @@ import com.aktawind.monnoel.core.database.entity.IdeaRequestEntity
 import com.aktawind.monnoel.core.database.entity.InspirationDateEntity
 import com.aktawind.monnoel.core.database.entity.InspirationDoneEntity
 import com.aktawind.monnoel.core.database.entity.InspirationEntity
+import com.aktawind.monnoel.core.database.entity.JournalEntryEntity
+import com.aktawind.monnoel.core.database.entity.JournalPhotoEntity
 import com.aktawind.monnoel.core.database.entity.MealDishEntity
 import com.aktawind.monnoel.core.database.entity.MealEntity
 import com.aktawind.monnoel.core.database.entity.MealPersonEntity
@@ -179,6 +183,10 @@ class BackupDataSource @Inject constructor(private val db: MonNoelDatabase) {
             decorIdeas = db.craftDao().getAllDecor().map {
                 DecorIdeaDto(it.id, it.title, it.photoPath, it.url, it.comment, it.place, it.favorite, it.createdAt, it.updatedAt)
             },
+            journalEntries = db.journalDao().getAllEntries().map {
+                JournalEntryDto(it.id, it.editionId, it.text, it.date, it.starred, it.createdAt, it.updatedAt)
+            },
+            journalPhotos = db.journalDao().getAllPhotos().map { JournalPhotoDto(it.id, it.entryId, it.path, it.sortOrder) },
             dismissedSuggestions = db.taskDao().getAllDismissed().map { DismissedSuggestionDto(it.editionId, it.suggestionKey) },
             adventTemplates = db.adventDao().getAllTemplates().map {
                 AdventTemplateDto(it.id, it.name, it.theme, it.description, it.boxCount, it.createdAt)
@@ -196,6 +204,7 @@ class BackupDataSource @Inject constructor(private val db: MonNoelDatabase) {
             db.expenseDao().deleteAll()
             db.specialDateDao().deleteAll()
             db.craftDao().deleteAllDecor()
+            db.journalDao().deleteAll()
             db.craftDao().deleteAllCrafts()
             db.traditionDao().deleteAllDone()
             db.traditionDao().deleteAllInspirationDates()
@@ -283,6 +292,12 @@ class BackupDataSource @Inject constructor(private val db: MonNoelDatabase) {
             db.craftDao().insertYears(
                 data.craftYears.map { CraftYearEntity(it.id, it.editionId, it.craftId, it.status, it.resultPhotoPath, it.createdAt) },
             )
+            db.journalDao().insertEntries(
+                data.journalEntries.map {
+                    JournalEntryEntity(it.id, it.editionId, it.text, it.date, it.starred, it.createdAt, it.updatedAt)
+                },
+            )
+            db.journalDao().insertPhotos(data.journalPhotos.map { JournalPhotoEntity(it.id, it.entryId, it.path, it.sortOrder) })
             db.craftDao().insertBought(data.craftSuppliesBought.map { CraftSupplyBoughtEntity(it.editionId, it.supplyId) })
             db.craftDao().insertDecor(
                 data.decorIdeas.map {

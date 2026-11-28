@@ -67,6 +67,7 @@ private val LinkType.emoji: String
         LinkType.INSPIRATION -> "🎬"
         LinkType.CRAFT -> "✂️"
         LinkType.DECOR -> "🎄"
+        LinkType.JOURNAL -> "📖"
     }
 
 @get:StringRes
@@ -87,6 +88,7 @@ private val LinkType.groupLabel: Int
         LinkType.INSPIRATION -> R.string.search_inspirations
         LinkType.CRAFT -> R.string.search_crafts
         LinkType.DECOR -> R.string.search_decor
+        LinkType.JOURNAL -> R.string.search_journal
     }
 
 @Composable

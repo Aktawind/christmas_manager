@@ -5,6 +5,4 @@ import androidx.annotation.StringRes
 /** Modules annoncés sur l'accueil, avec la version où ils arrivent (docs/ROADMAP.md). */
 internal data class UpcomingModule(val emoji: String, @StringRes val title: Int, val version: String)
 
-internal val upcomingModules = listOf(
-    UpcomingModule("📖", R.string.module_memories, "0.10"),
-)
+internal val upcomingModules: List<UpcomingModule> = listOf()

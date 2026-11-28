@@ -19,6 +19,7 @@ import com.aktawind.monnoel.core.domain.gifts.SaveIdeaUseCase
 import com.aktawind.monnoel.core.domain.gifts.SavePersonUseCase
 import com.aktawind.monnoel.core.domain.gifts.SaveWhisperUseCase
 import com.aktawind.monnoel.core.domain.gifts.SetPersonBudgetUseCase
+import com.aktawind.monnoel.core.domain.journal.SaveJournalEntryUseCase
 import com.aktawind.monnoel.core.domain.meals.SaveDishUseCase
 import com.aktawind.monnoel.core.domain.meals.SaveMealUseCase
 import com.aktawind.monnoel.core.domain.tasks.SaveTaskUseCase
@@ -109,4 +110,6 @@ interface TestDataEntryPoint {
     fun setTraditionDate(): SetTraditionDateUseCase
 
     fun setInspirationDate(): SetInspirationDateUseCase
+
+    fun saveJournalEntry(): SaveJournalEntryUseCase
 }

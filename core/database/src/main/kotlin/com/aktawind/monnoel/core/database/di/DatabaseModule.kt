@@ -14,6 +14,7 @@ import com.aktawind.monnoel.core.database.dao.ExpenseDao
 import com.aktawind.monnoel.core.database.dao.GiftCategoryDao
 import com.aktawind.monnoel.core.database.dao.GiftIdeaDao
 import com.aktawind.monnoel.core.database.dao.IdeaRequestDao
+import com.aktawind.monnoel.core.database.dao.JournalDao
 import com.aktawind.monnoel.core.database.dao.MealDao
 import com.aktawind.monnoel.core.database.dao.PersonDao
 import com.aktawind.monnoel.core.database.dao.PlannedGiftDao
@@ -82,6 +83,9 @@ object DatabaseModule {
 
     @Provides
     fun provideCraftDao(db: MonNoelDatabase): CraftDao = db.craftDao()
+
+    @Provides
+    fun provideJournalDao(db: MonNoelDatabase): JournalDao = db.journalDao()
 
     @Provides
     fun provideTaskDao(db: MonNoelDatabase): TaskDao = db.taskDao()

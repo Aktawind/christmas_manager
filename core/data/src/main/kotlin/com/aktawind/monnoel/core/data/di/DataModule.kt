@@ -21,6 +21,7 @@ import com.aktawind.monnoel.core.data.repository.RoomExpenseRepository
 import com.aktawind.monnoel.core.data.repository.RoomGiftCategoryRepository
 import com.aktawind.monnoel.core.data.repository.RoomGiftIdeaRepository
 import com.aktawind.monnoel.core.data.repository.RoomIdeaRequestRepository
+import com.aktawind.monnoel.core.data.repository.RoomJournalRepository
 import com.aktawind.monnoel.core.data.repository.RoomMealRepository
 import com.aktawind.monnoel.core.data.repository.RoomPersonRepository
 import com.aktawind.monnoel.core.data.repository.RoomPlannedGiftRepository
@@ -34,6 +35,7 @@ import com.aktawind.monnoel.core.domain.cooking.CookingRepository
 import com.aktawind.monnoel.core.domain.countdown.SpecialDateRepository
 import com.aktawind.monnoel.core.domain.gifts.IdeaRequestRepository
 import com.aktawind.monnoel.core.domain.gifts.WhisperRepository
+import com.aktawind.monnoel.core.domain.journal.JournalRepository
 import com.aktawind.monnoel.core.domain.meals.MealRepository
 import com.aktawind.monnoel.core.domain.repository.EditionRepository
 import com.aktawind.monnoel.core.domain.repository.GiftCategoryRepository
@@ -108,6 +110,9 @@ abstract class DataBindsModule {
 
     @Binds
     abstract fun bindCrafts(impl: RoomCraftRepository): CraftRepository
+
+    @Binds
+    abstract fun bindJournal(impl: RoomJournalRepository): JournalRepository
 
     @Binds
     abstract fun bindTasks(impl: RoomTaskRepository): TaskRepository

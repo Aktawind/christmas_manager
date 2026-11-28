@@ -30,6 +30,7 @@ import com.aktawind.monnoel.core.domain.cooking.ProductionDraft
 import com.aktawind.monnoel.core.domain.gifts.GiftDraft
 import com.aktawind.monnoel.core.domain.gifts.IdeaDraft
 import com.aktawind.monnoel.core.domain.gifts.WhisperDraft
+import com.aktawind.monnoel.core.domain.journal.JournalDraft
 import com.aktawind.monnoel.core.domain.meals.DishDraft
 import com.aktawind.monnoel.core.domain.meals.MealDraft
 import com.aktawind.monnoel.core.domain.tasks.TaskDraft
@@ -199,6 +200,18 @@ class ScreenshotTool {
         data.setTraditionDate()(edition.id, marche.id, java.time.LocalDate.of(2026, 12, 6))
         data.setInspirationDate()(edition.id, film.id, java.time.LocalDate.of(2026, 12, 19))
         seedWorkshop(data, edition.id, past.id)
+        val moment = data.saveJournalEntry()
+        moment(
+            null,
+            edition.id,
+            JournalDraft(
+                "Tom a posé l'étoile tout seul, sur la pointe des pieds. Fou rire général !",
+                LocalDate.of(2026, 12, 6),
+                starred = true,
+            ),
+        )
+        moment(null, edition.id, JournalDraft("Première neige pendant le marché de Noël ❄️", LocalDate.of(2026, 12, 13)))
+        moment(null, past.id, JournalDraft("Réveillon chez Mamie, tout le monde en pyjama assorti."))
         data.saveTask()(null, edition.id, TaskDraft("Acheter du papier cadeau", module = TaskModule.GIFTS))
         data.saveTask()(null, edition.id, TaskDraft("Sortir la crèche", module = TaskModule.HOME, status = TaskStatus.IN_PROGRESS))
         data.saveTask()(null, edition.id, TaskDraft("Commander le sapin", module = TaskModule.HOME, status = TaskStatus.DONE))
@@ -460,5 +473,15 @@ class ScreenshotTool {
         click("Catégories de cadeaux")
         waitText("Mes catégories")
         shot("17-categories")
+        compose.onNodeWithContentDescription("Retour").performClick()
+        click("Mes Noëls")
+        // La recherche ouverte plus tôt est restée affichée : on revient à la liste.
+        compose.onAllNodesWithContentDescription("Retour").onFirst().performClick()
+        waitText("📖 Le livre")
+        compose.onAllNodesWithText("📖 Le livre", useUnmergedTree = true).onFirst().performClick()
+        waitText("Notre journal")
+        shot("50-book")
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Vu, lu, écouté"))
+        shot("51-book-memories")
     }
 }

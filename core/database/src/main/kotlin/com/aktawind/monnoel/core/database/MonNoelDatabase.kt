@@ -10,6 +10,7 @@ import com.aktawind.monnoel.core.database.dao.ExpenseDao
 import com.aktawind.monnoel.core.database.dao.GiftCategoryDao
 import com.aktawind.monnoel.core.database.dao.GiftIdeaDao
 import com.aktawind.monnoel.core.database.dao.IdeaRequestDao
+import com.aktawind.monnoel.core.database.dao.JournalDao
 import com.aktawind.monnoel.core.database.dao.MealDao
 import com.aktawind.monnoel.core.database.dao.PersonDao
 import com.aktawind.monnoel.core.database.dao.PlannedGiftDao
@@ -38,6 +39,8 @@ import com.aktawind.monnoel.core.database.entity.IdeaRequestEntity
 import com.aktawind.monnoel.core.database.entity.InspirationDateEntity
 import com.aktawind.monnoel.core.database.entity.InspirationDoneEntity
 import com.aktawind.monnoel.core.database.entity.InspirationEntity
+import com.aktawind.monnoel.core.database.entity.JournalEntryEntity
+import com.aktawind.monnoel.core.database.entity.JournalPhotoEntity
 import com.aktawind.monnoel.core.database.entity.MealDishEntity
 import com.aktawind.monnoel.core.database.entity.MealEntity
 import com.aktawind.monnoel.core.database.entity.MealPersonEntity
@@ -110,8 +113,10 @@ import com.aktawind.monnoel.core.database.entity.WhisperEntity
         CraftYearEntity::class,
         CraftSupplyBoughtEntity::class,
         DecorIdeaEntity::class,
+        JournalEntryEntity::class,
+        JournalPhotoEntity::class,
     ],
-    version = 19,
+    version = 20,
     exportSchema = true,
 )
 abstract class MonNoelDatabase : RoomDatabase() {
@@ -144,6 +149,8 @@ abstract class MonNoelDatabase : RoomDatabase() {
     abstract fun specialDateDao(): SpecialDateDao
 
     abstract fun craftDao(): CraftDao
+
+    abstract fun journalDao(): JournalDao
 
     companion object {
         const val NAME = "mon-noel.db"

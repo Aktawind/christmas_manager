@@ -7,7 +7,7 @@ import kotlinx.serialization.json.Json
  * Version du format de sauvegarde (ADR 0004). À incrémenter à chaque changement de
  * structure de `data.json`, en ajoutant la conversion dans [BackupMigrations].
  */
-const val BACKUP_FORMAT_VERSION = 11
+const val BACKUP_FORMAT_VERSION = 12
 
 const val MANIFEST_ENTRY = "manifest.json"
 const val DATA_ENTRY = "data.json"
@@ -68,6 +68,8 @@ data class BackupData(
     val craftSuppliesBought: List<CraftSupplyBoughtDto> = emptyList(),
     val decorIdeas: List<DecorIdeaDto> = emptyList(),
     val inspirationDates: List<InspirationDateDto> = emptyList(),
+    val journalEntries: List<JournalEntryDto> = emptyList(),
+    val journalPhotos: List<JournalPhotoDto> = emptyList(),
 ) {
     fun counts(): Map<String, Int> = mapOf(
         "editions" to editions.size,
@@ -90,6 +92,7 @@ data class BackupData(
         "inspirations" to inspirations.size,
         "crafts" to crafts.size,
         "decorIdeas" to decorIdeas.size,
+        "journalEntries" to journalEntries.size,
     )
 }
 
@@ -453,6 +456,20 @@ data class DecorIdeaDto(
     val createdAt: Long,
     val updatedAt: Long,
 )
+
+@Serializable
+data class JournalEntryDto(
+    val id: String,
+    val editionId: String,
+    val text: String = "",
+    val date: String? = null,
+    val starred: Boolean = false,
+    val createdAt: Long,
+    val updatedAt: Long,
+)
+
+@Serializable
+data class JournalPhotoDto(val id: String, val entryId: String, val path: String, val sortOrder: Int = 0)
 
 internal val backupJson = Json {
     prettyPrint = true
