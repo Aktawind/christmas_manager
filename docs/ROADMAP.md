@@ -21,7 +21,7 @@ Légende des statuts : ⬜ À faire · 🚧 En cours · 🧪 À tester · ✅ Va
 | v0.7.0  | Les comptes du Père Noël    | Onglet Budget, autres dépenses, répartition, comparaison des années   | ✅ |
 | v0.8.0  | Les traditions              | Catalogue de traditions, programme annuel, inspirations               | ✅ |
 | v0.9.0  | L'atelier des lutins        | Bricolages avec fournitures, tableau d'inspiration déco, poste Atelier | ✅ |
-| v0.10.0 | La boîte à souvenirs        | Livre de chaque Noël, journal, bilan comparé, assistant « Nouveau Noël » (PDF reporté) | 🧪 |
+| v0.10.0 | La boîte à souvenirs        | Livre de chaque Noël, journal, bilan comparé, assistant « Nouveau Noël » (PDF reporté) | ✅ |
 | v1.0.0  | Noël magique                | Finitions, animations, accessibilité, performances, robustesse        | ⬜ |
 
 Chaque version : un jalon GitHub, une checklist `docs/test-checklists/vX.Y.Z.md`,
@@ -185,13 +185,13 @@ Pas de dates ni de priorités (ADR 0006).
 
 | ID    | Fonctionnalité                                                                 | Statut |
 | ----- | ------------------------------------------------------------------------------ | ------ |
-| S-001 | Journal de Noël : moments (texte, photos, date facultative, ⭐ marquant), modifiable même archivé | 🧪 |
-| S-002 | Le livre de chaque Noël (Mes Noëls → 📖 Le livre) : cadeaux offerts, calendriers, repas, traditions, bricolages, inspirations | 🧪 |
-| S-003 | Bilan automatique en chiffres                                                    | 🧪 |
-| S-004 | Assistant « Nouveau Noël » : reprendre traditions, enveloppes, calendriers, repas, bricolages (remis à zéro) | 🧪 |
-| S-005 | Comparaison avec le Noël précédent, dans le bilan (sans jugement)                | 🧪 |
+| S-001 | Journal de Noël : moments (texte, photos, date facultative, ⭐ marquant), modifiable même archivé | ✅ |
+| S-002 | Le livre de chaque Noël (Mes Noëls → 📖 Le livre) : cadeaux offerts, calendriers, repas, traditions, bricolages, inspirations | ✅ |
+| S-003 | Bilan automatique en chiffres                                                    | ✅ |
+| S-004 | Assistant « Nouveau Noël » : reprendre traditions, enveloppes, calendriers, repas, bricolages (remis à zéro) | ✅ |
+| S-005 | Comparaison avec le Noël précédent, dans le bilan (sans jugement)                | ✅ |
 | S-006 | Export PDF du livre de l'année                                                   | ⏸️ |
-| S-007 | Accueil « Le livre de Noël » (Raconter un moment), recherche dans le journal, sauvegarde | 🧪 |
+| S-007 | Accueil « Le livre de Noël » (Raconter un moment), recherche dans le journal, sauvegarde | ✅ |
 
 ## v1.0.0 — Noël magique ✨
 
