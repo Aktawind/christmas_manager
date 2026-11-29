@@ -45,3 +45,4 @@
 | 9 | v0.7.0 | Idées soufflées (pour qui, à qui, Noël). Conversion 8 → 9 : rien à ajouter. |
 | 10 | v0.8.0 | Traditions (+ personnes), programme de chaque Noël, inspirations et « fait cette année ». Conversion 9 → 10 : rien à ajouter. |
 | 11 | v0.9.0 | Bricolages, fournitures, avancement de chaque Noël, fournitures achetées, idées déco ; date prévue des traditions et des inspirations. Conversion 10 → 11 : rien à ajouter. |
+| 12 | v0.10.0 | Journal de Noël (moments et leurs photos). Conversion 11 → 12 : rien à ajouter. |

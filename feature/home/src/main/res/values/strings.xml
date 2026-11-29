@@ -15,7 +15,6 @@
     <string name="module_meals">Repas de fête</string>
     <string name="module_budget">Budget</string>
     <string name="module_traditions">Traditions</string>
-    <string name="module_memories">Souvenirs</string>
     <string-array name="home_daily_messages">
         <item>Prends le temps d’une tasse de chocolat chaud aujourd’hui.</item>
         <item>Noël, c’est d’abord les gens qu’on aime.</item>
@@ -115,4 +114,7 @@
     <string name="home_advent_in_progress">%1$d en préparation</string>
     <string name="home_advent_to_buy">%1$d à acheter</string>
     <string name="home_advent_today_named">%1$s · aujourd’hui, case n°%2$d : %3$s</string>
+    <string name="home_book_title">Le livre de Noël %1$d</string>
+    <string name="home_book_moment">Raconter un moment</string>
+    <string name="home_book_hint">Une anecdote, un fou rire, la première neige… gardez les moments de ce Noël.</string>
 </resources>

@@ -47,6 +47,8 @@ internal object BackupMigrations {
         10 to { json -> json },
         // v10 -> v11 (v0.9.0) : bricolages et décoration, absents des anciennes sauvegardes.
         11 to { json -> json },
+        // v11 -> v12 (v0.10.0) : journal de Noël, absent des anciennes sauvegardes.
+        12 to { json -> json },
     )
 
     fun upgrade(data: JsonObject, fromVersion: Int): JsonObject {

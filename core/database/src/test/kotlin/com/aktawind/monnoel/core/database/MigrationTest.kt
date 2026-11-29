@@ -104,7 +104,7 @@ class MigrationTest {
     @Test
     fun `toutes les migrations depuis la v0_1_0`() {
         helper.createDatabase(dbName, 1).close()
-        helper.runMigrationsAndValidate(dbName, 19, true, *Migrations.ALL).close()
+        helper.runMigrationsAndValidate(dbName, 20, true, *Migrations.ALL).close()
     }
 
     @Test
@@ -457,6 +457,17 @@ class MigrationTest {
                 assertEquals(true, c.isNull(1))
             }
             db.query("SELECT COUNT(*) FROM inspiration_date").use { c ->
+                c.moveToFirst()
+                assertEquals(0, c.getInt(0))
+            }
+        }
+    }
+
+    @Test
+    fun `migration 19 vers 20 ajoute le journal`() {
+        helper.createDatabase(dbName, 19).close()
+        helper.runMigrationsAndValidate(dbName, 20, true, Migrations.MIGRATION_19_20).use { db ->
+            db.query("SELECT COUNT(*) FROM journal_entry").use { c ->
                 c.moveToFirst()
                 assertEquals(0, c.getInt(0))
             }

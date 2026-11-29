@@ -25,6 +25,7 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -46,12 +47,18 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aktawind.monnoel.core.designsystem.theme.LocalMonNoelColors
+import com.aktawind.monnoel.core.domain.edition.CarryOver
 import com.aktawind.monnoel.core.model.ChristmasEdition
 import com.aktawind.monnoel.core.ui.EmptyState
 import com.aktawind.monnoel.core.ui.resolve
 
 @Composable
-fun YearsRoute(onYearSelected: () -> Unit, onSearch: () -> Unit, viewModel: YearsViewModel = hiltViewModel()) {
+fun YearsRoute(
+    onYearSelected: () -> Unit,
+    onSearch: () -> Unit,
+    onOpenBook: (String) -> Unit,
+    viewModel: YearsViewModel = hiltViewModel(),
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     YearsScreen(
         state = state,
@@ -64,6 +71,7 @@ fun YearsRoute(onYearSelected: () -> Unit, onSearch: () -> Unit, viewModel: Year
         onDelete = viewModel::delete,
         onMessageShown = viewModel::messageShown,
         onSearch = onSearch,
+        onOpenBook = { onOpenBook(it.id) },
     )
 }
 
@@ -71,12 +79,13 @@ fun YearsRoute(onYearSelected: () -> Unit, onSearch: () -> Unit, viewModel: Year
 @Composable
 internal fun YearsScreen(
     state: YearsUiState,
-    onCreate: (Int) -> Unit,
+    onCreate: (Int, Set<CarryOver>) -> Unit,
     onSelect: (ChristmasEdition) -> Unit,
     onArchive: (ChristmasEdition, Boolean) -> Unit,
     onDelete: (ChristmasEdition) -> Unit,
     onMessageShown: () -> Unit,
     onSearch: () -> Unit = {},
+    onOpenBook: (ChristmasEdition) -> Unit = {},
 ) {
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
@@ -127,6 +136,7 @@ internal fun YearsScreen(
                         edition = edition,
                         isCurrent = edition.id == state.currentId,
                         onSelect = { onSelect(edition) },
+                        onOpenBook = { onOpenBook(edition) },
                         onArchive = { onArchive(edition, !edition.isArchived) },
                         onDelete = { toDelete = edition },
                     )
@@ -138,8 +148,9 @@ internal fun YearsScreen(
     if (showCreate) {
         CreateYearDialog(
             suggestedYear = state.suggestedYear,
-            onCreate = {
-                onCreate(it)
+            offer = state.carryOver,
+            onCreate = { year, what ->
+                onCreate(year, what)
                 showCreate = false
             },
             onDismiss = { showCreate = false },
@@ -168,6 +179,7 @@ private fun EditionCard(
     edition: ChristmasEdition,
     isCurrent: Boolean,
     onSelect: () -> Unit,
+    onOpenBook: () -> Unit,
     onArchive: () -> Unit,
     onDelete: () -> Unit,
 ) {
@@ -212,6 +224,7 @@ private fun EditionCard(
                     )
                 }
             }
+            OutlinedButton(onClick = onOpenBook) { Text(stringResource(R.string.years_book)) }
             IconButton(onClick = { menuOpen = true }) {
                 Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.years_actions, edition.year))
             }

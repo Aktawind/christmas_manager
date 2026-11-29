@@ -26,6 +26,8 @@ import com.aktawind.monnoel.core.backup.format.IdeaRequestDto
 import com.aktawind.monnoel.core.backup.format.InspirationDateDto
 import com.aktawind.monnoel.core.backup.format.InspirationDoneDto
 import com.aktawind.monnoel.core.backup.format.InspirationDto
+import com.aktawind.monnoel.core.backup.format.JournalEntryDto
+import com.aktawind.monnoel.core.backup.format.JournalPhotoDto
 import com.aktawind.monnoel.core.backup.format.MealDishDto
 import com.aktawind.monnoel.core.backup.format.MealDto
 import com.aktawind.monnoel.core.backup.format.MealPersonDto
@@ -131,6 +133,8 @@ class BackupDataSourceTest {
             inspirations = listOf(InspirationDto("in", "FILM", "Le Pôle Express", null, "", "", 1L, 1L)),
             inspirationsDone = listOf(InspirationDoneDto("e", "in")),
             inspirationDates = listOf(InspirationDateDto("e", "in", "2026-12-20")),
+            journalEntries = listOf(JournalEntryDto("j", "e", "Tom a mis l'étoile", "2026-12-06", true, 1L, 1L)),
+            journalPhotos = listOf(JournalPhotoDto("j-0", "j", "photos/j.jpg", 0)),
             specialDates = listOf(SpecialDateDto("sd", 12, 13, "Sainte-Lucie", "🕯️")),
             crafts = listOf(CraftDto("cr", "Couronne", "photos/cr.jpg", "DECORATION", "https://tuto", "", 1L, 1L)),
             craftSupplies = listOf(CraftSupplyDto("cs", "cr", "Ruban", 450, 0), CraftSupplyDto("cs2", "cr", "Colle", null, 1)),

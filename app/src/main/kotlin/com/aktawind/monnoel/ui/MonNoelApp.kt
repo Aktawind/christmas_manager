@@ -69,6 +69,7 @@ import com.aktawind.monnoel.feature.traditions.navigation.TraditionEditDestinati
 import com.aktawind.monnoel.feature.traditions.navigation.TraditionsDestination
 import com.aktawind.monnoel.feature.traditions.navigation.traditionsGraph
 import com.aktawind.monnoel.feature.years.WelcomeRoute
+import com.aktawind.monnoel.feature.years.navigation.YearBookDestination
 import com.aktawind.monnoel.feature.years.navigation.YearsDestination
 import com.aktawind.monnoel.feature.years.navigation.yearsScreen
 import kotlin.reflect.KClass
@@ -118,7 +119,12 @@ private enum class TopLevelDestination(
         Icons.Filled.Favorite,
         R.string.nav_traditions,
     ),
-    YEARS(YearsDestination, listOf(YearsDestination::class, SearchDestination::class), Icons.Filled.Star, R.string.nav_years),
+    YEARS(
+        YearsDestination,
+        listOf(YearsDestination::class, SearchDestination::class, YearBookDestination::class),
+        Icons.Filled.Star,
+        R.string.nav_years,
+    ),
     SETTINGS(
         SettingsDestination,
         listOf(SettingsDestination::class, CategoriesDestination::class, PathDatesDestination::class),
@@ -184,6 +190,7 @@ fun MonNoelApp(hasEditions: Boolean) {
             LinkType.INSPIRATION -> TraditionsDestination(inspirationId = id)
             LinkType.CRAFT -> CraftEditDestination(id)
             LinkType.DECOR -> TraditionsDestination(decorId = id)
+            LinkType.JOURNAL -> YearBookDestination(id)
         }
         navController.navigate(destination)
     }
@@ -212,6 +219,7 @@ fun MonNoelApp(hasEditions: Boolean) {
                     onOpenBudget = { navigate(TopLevelDestination.BUDGET) },
                     onOpenTraditions = { navigate(TopLevelDestination.TRADITIONS) },
                     onOpenCrafts = { openTab(TraditionsDestination(tab = 3)) },
+                    onOpenBook = { id, newMoment -> navController.navigate(YearBookDestination(id, newMoment)) },
                     onEditPath = { navController.navigate(PathDatesDestination) },
                 )
                 searchScreen(onOpen = openLink, onBack = { navController.popBackStack() })
@@ -220,7 +228,7 @@ fun MonNoelApp(hasEditions: Boolean) {
                 cookingGraph(navController)
                 budgetScreen()
                 traditionsGraph(navController)
-                yearsScreen(onYearSelected = {
+                yearsScreen(navController, onYearSelected = {
                     navigate(TopLevelDestination.HOME)
                 }, onSearch = { navController.navigate(SearchDestination) })
                 settingsScreen(navController)

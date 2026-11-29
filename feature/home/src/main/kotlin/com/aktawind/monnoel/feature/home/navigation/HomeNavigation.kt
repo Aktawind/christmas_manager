@@ -16,6 +16,7 @@ fun NavGraphBuilder.homeScreen(
     onOpenBudget: () -> Unit,
     onOpenTraditions: () -> Unit,
     onOpenCrafts: () -> Unit,
+    onOpenBook: (String, Boolean) -> Unit,
     onEditPath: () -> Unit,
 ) {
     composable<HomeDestination> {
@@ -27,6 +28,7 @@ fun NavGraphBuilder.homeScreen(
             onOpenBudget = onOpenBudget,
             onOpenTraditions = onOpenTraditions,
             onOpenCrafts = onOpenCrafts,
+            onOpenBook = onOpenBook,
             onEditPath = onEditPath,
         )
     }

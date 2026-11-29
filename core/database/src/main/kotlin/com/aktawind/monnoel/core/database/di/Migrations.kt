@@ -280,9 +280,26 @@ object Migrations {
         }
     }
 
+    /** v0.10.0 : le journal de Noël (moments et leurs photos). */
+    val MIGRATION_19_20 = object : Migration(19, 20) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            listOf(
+                "CREATE TABLE IF NOT EXISTS `journal_entry` (`id` TEXT NOT NULL, `edition_id` TEXT NOT NULL, `text` TEXT NOT NULL, " +
+                    "`date` TEXT, `starred` INTEGER NOT NULL, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, " +
+                    "PRIMARY KEY(`id`), FOREIGN KEY(`edition_id`) REFERENCES `christmas_edition`(`id`) ON UPDATE NO ACTION " +
+                    "ON DELETE CASCADE )",
+                "CREATE INDEX IF NOT EXISTS `index_journal_entry_edition_id` ON `journal_entry` (`edition_id`)",
+                "CREATE TABLE IF NOT EXISTS `journal_photo` (`id` TEXT NOT NULL, `entry_id` TEXT NOT NULL, `path` TEXT NOT NULL, " +
+                    "`sort_order` INTEGER NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`entry_id`) REFERENCES `journal_entry`(`id`) " +
+                    "ON UPDATE NO ACTION ON DELETE CASCADE )",
+                "CREATE INDEX IF NOT EXISTS `index_journal_photo_entry_id` ON `journal_photo` (`entry_id`)",
+            ).forEach(db::execSQL)
+        }
+    }
+
     val ALL: Array<Migration> = arrayOf(
         MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9,
         MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16,
-        MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19,
+        MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20,
     )
 }

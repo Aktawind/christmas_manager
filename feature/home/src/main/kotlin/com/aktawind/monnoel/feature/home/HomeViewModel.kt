@@ -64,6 +64,7 @@ sealed interface HomeUiState {
         val budget: YearBudget? = null,
         val traditions: TraditionsSummary = TraditionsSummary(),
         val crafts: CraftsSummary = CraftsSummary(),
+        val editionId: String = "",
         val path: List<PathStep> = emptyList(),
         val message: UiMessage? = null,
     ) : HomeUiState
@@ -266,6 +267,7 @@ class HomeViewModel @Inject constructor(
             budget = yearBudget,
             traditions = traditionSummary,
             crafts = craftSummary,
+            editionId = edition.id,
             path = christmasPath(today, edition.year, specials),
             message = msg,
         )

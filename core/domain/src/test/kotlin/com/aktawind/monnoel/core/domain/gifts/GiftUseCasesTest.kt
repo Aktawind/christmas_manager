@@ -63,7 +63,7 @@ private class FakeIdeas : GiftIdeaRepository {
     }
 }
 
-private class FakeGifts : PlannedGiftRepository {
+internal class FakeGifts : PlannedGiftRepository {
     val items = MutableStateFlow<List<PlannedGift>>(emptyList())
     val budgets = MutableStateFlow<List<PersonBudget>>(emptyList())
 
@@ -85,10 +85,10 @@ private class FakeGifts : PlannedGiftRepository {
         items.value = items.value.filterNot { it.id == id }
     }
 
-    override fun observeBudgets(editionId: String) = budgets
+    override fun observeBudgets(editionId: String) = budgets.map { l -> l.filter { it.editionId == editionId } }
 
     override suspend fun setBudget(editionId: String, personId: String, amountCents: Long?) {
-        budgets.value = budgets.value.filterNot { it.personId == personId } +
+        budgets.value = budgets.value.filterNot { it.editionId == editionId && it.personId == personId } +
             listOfNotNull(amountCents?.let { PersonBudget(editionId, personId, it) })
     }
 }

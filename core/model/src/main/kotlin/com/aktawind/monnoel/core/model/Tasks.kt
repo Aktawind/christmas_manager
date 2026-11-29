@@ -42,6 +42,7 @@ enum class LinkType {
     INSPIRATION,
     CRAFT,
     DECOR,
+    JOURNAL,
 }
 
 /** Types de suggestions automatiques, activables un par un dans les réglages. */

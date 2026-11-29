@@ -8,6 +8,7 @@ import com.aktawind.monnoel.core.model.DecorIdea
 import com.aktawind.monnoel.core.model.Expense
 import com.aktawind.monnoel.core.model.GiftIdea
 import com.aktawind.monnoel.core.model.Inspiration
+import com.aktawind.monnoel.core.model.JournalEntry
 import com.aktawind.monnoel.core.model.LinkType
 import com.aktawind.monnoel.core.model.LutinTask
 import com.aktawind.monnoel.core.model.Meal
@@ -49,6 +50,7 @@ data class SearchData(
     val crafts: List<Craft> = emptyList(),
     val craftSupplies: List<CraftSupply> = emptyList(),
     val decor: List<DecorIdea> = emptyList(),
+    val journal: List<JournalEntry> = emptyList(),
 )
 
 /** Minuscules, sans accents : « Noël » et « noel » se valent. */
@@ -188,6 +190,18 @@ fun searchAll(query: String, data: SearchData, limitPerType: Int = 30): Map<Link
         .map {
             val title = it.title.ifBlank { it.comment.take(40) }
             SearchResult(LinkType.DECOR, it.id, title, if (it.title.isBlank()) "" else it.comment, it.photoPath)
+        }
+    // Un moment du journal ouvre le livre de son Noël.
+    results[LinkType.JOURNAL] = data.journal.filter { matches(it.text) }
+        .sortedByDescending { data.years[it.editionId] ?: 0 }
+        .map {
+            SearchResult(
+                LinkType.JOURNAL,
+                it.editionId,
+                it.text.lineSequence().first().take(80),
+                year(it.editionId).orEmpty(),
+                it.photoPaths.firstOrNull(),
+            )
         }
     results[LinkType.EXPENSE] = data.expenses.filter { matches(it.title, it.notes) }
         .sortedByDescending { data.years[it.editionId] ?: 0 }

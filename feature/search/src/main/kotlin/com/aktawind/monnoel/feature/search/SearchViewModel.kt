@@ -6,6 +6,7 @@ import com.aktawind.monnoel.core.domain.advent.AdventRepository
 import com.aktawind.monnoel.core.domain.budget.ExpenseRepository
 import com.aktawind.monnoel.core.domain.cooking.CookingRepository
 import com.aktawind.monnoel.core.domain.gifts.WhisperRepository
+import com.aktawind.monnoel.core.domain.journal.JournalRepository
 import com.aktawind.monnoel.core.domain.meals.MealRepository
 import com.aktawind.monnoel.core.domain.repository.EditionRepository
 import com.aktawind.monnoel.core.domain.repository.GiftIdeaRepository
@@ -61,6 +62,7 @@ class SearchViewModel @Inject constructor(
     whispers: WhisperRepository,
     traditions: TraditionRepository,
     crafts: CraftRepository,
+    journal: JournalRepository,
 ) : ViewModel() {
     private val query = MutableStateFlow("")
 
@@ -81,7 +83,7 @@ class SearchViewModel @Inject constructor(
             crafts.observeCrafts(),
             crafts.observeSupplies(),
         ) { t, x, w, cr, cs -> Misc(t, x, w, cr, cs) },
-        combine(editions.observeEditions(), crafts.observeDecor()) { e, d -> e to d },
+        combine(editions.observeEditions(), crafts.observeDecor(), journal.observeEntries()) { e, d, j -> Triple(e, d, j) },
         combine(cooking.observeRecipes(), cooking.observeAllProductions(), meals.observeAllMeals(), meals.observeAllDishes()) {
                 r,
                 pr,
@@ -90,10 +92,10 @@ class SearchViewModel @Inject constructor(
             ->
             Kitchen(r, pr, m, d)
         },
-    ) { (p, i, g), (c, b, tr, ins), misc, (e, decor), k ->
+    ) { (p, i, g), (c, b, tr, ins), misc, (e, decor, moments), k ->
         SearchData(
             p, i, g, c, b, emptyList(), e.associate { it.id to it.year }, k.recipes, k.productions, k.meals, k.dishes, misc.expenses,
-            misc.whispers, tr, ins, misc.crafts, misc.supplies, decor,
+            misc.whispers, tr, ins, misc.crafts, misc.supplies, decor, moments,
         )
     }
 
