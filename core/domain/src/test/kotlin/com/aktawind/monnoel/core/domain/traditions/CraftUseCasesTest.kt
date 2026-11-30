@@ -100,7 +100,7 @@ class CraftUseCasesTest {
     }
 
     @Test
-    fun `bricolage fournitures avancement et budget atelier`() = runTest {
+    fun `bricolage avancement, sans budget atelier`() = runTest {
         seedEditions()
         assertEquals(AppResult.Failure(AppError.InvalidInput), save(null, CraftDraft(" ")))
         val craft = (save(null, CraftDraft(" Couronne ", CraftCategory.DECORATION)) as AppResult.Success).value
@@ -111,22 +111,15 @@ class CraftUseCasesTest {
         assertEquals(listOf(0, 1, 2), repo.getSupplies(craft.id).map { it.sortOrder })
         assertEquals(AppResult.Failure(AppError.InvalidInput), saveSupply(null, craft.id, "Colle", -1))
 
-        // Pas encore au programme : rien dans le budget.
+        // Les fournitures ne comptent plus dans le budget (plus de poste « Atelier »).
         val edition = editions.getById("e")!!
-        fun budget() = computeYearBudget(
+        val budget = computeYearBudget(
             edition,
             BudgetSource(craftYears = repo.years.value, craftSupplies = repo.supplies.value, craftBought = repo.bought.value),
             LocalDate.of(2026, 11, 22),
-        ).post(BudgetPost.CRAFTS)
-        assertEquals(0, budget().plannedCents)
-
+        )
+        assertTrue(budget.posts.none { it.post == BudgetPost.CRAFTS })
         setStatus("e", craft.id, CraftStatus.PLANNED)
-        setBought("e", ruban.id, true)
-        assertEquals(750, budget().plannedCents)
-        assertEquals(450, budget().spentCents)
-        setBought("e", ruban.id, false)
-        setBought("e", mousse.id, true)
-        assertEquals(300, budget().spentCents)
 
         setStatus("e", craft.id, CraftStatus.DONE)
         assertEquals(CraftStatus.DONE, repo.getYear("e", craft.id)?.status)
@@ -137,7 +130,6 @@ class CraftUseCasesTest {
         setStatus("e", craft.id, null)
         assertNull(repo.getYear("e", craft.id))
         assertTrue("photos/resultat.jpg" in photos.deleted)
-        assertEquals(0, budget().plannedCents)
 
         // Une année archivée est en lecture seule.
         assertEquals(AppResult.Failure(AppError.ReadOnly), setStatus("old", craft.id, CraftStatus.PLANNED))

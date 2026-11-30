@@ -499,7 +499,7 @@ class ScreenshotTool {
         compose.onAllNodesWithText("Couronne de porte en sapin").onLast().performTouchInput {
             click(androidx.compose.ui.geometry.Offset(width / 2f, 6f))
         }
-        waitText("Ruban velours")
+        waitText("Au programme cette année")
         shot("46-craft-edit")
         compose.onNodeWithContentDescription("Retour").performClick()
         click("Budget")

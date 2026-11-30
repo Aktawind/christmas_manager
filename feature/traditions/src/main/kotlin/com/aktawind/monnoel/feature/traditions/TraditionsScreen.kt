@@ -307,36 +307,31 @@ fun TraditionsRoute(
 
 /** Les cartes des trois listes, avec leur sous-titre. */
 @Composable
-private fun rememberCards(state: TraditionsUiState): Map<ProgramKind, List<WishCardData>> {
-    val supplies = stringResource(R.string.craft_supplies_short)
-    return mapOf(
-        ProgramKind.TRADITION to state.traditions.map {
-            WishCardData(
-                ProgramKind.TRADITION,
-                it.id,
-                it.name,
-                it.photoPath,
-                it.category.emoji,
-                "${stringResource(it.category.label)} · ${stringResource(it.period.label)}",
-            )
-        },
-        ProgramKind.INSPIRATION to state.inspirations.map {
-            WishCardData(ProgramKind.INSPIRATION, it.id, it.title, it.photoPath, it.kind.emoji, stringResource(it.kind.label))
-        },
-        ProgramKind.CRAFT to state.crafts.map { craft ->
-            val list = state.craftSupplies[craft.id].orEmpty()
-            val detail = if (list.isEmpty()) null else "${list.count { it.id in state.craftBought }}/${list.size} $supplies"
-            WishCardData(
-                ProgramKind.CRAFT,
-                craft.id,
-                craft.title,
-                craft.photoPath,
-                craft.category.emoji,
-                listOfNotNull(stringResource(craft.category.label), detail).joinToString(" · "),
-            )
-        },
-    )
-}
+private fun rememberCards(state: TraditionsUiState): Map<ProgramKind, List<WishCardData>> = mapOf(
+    ProgramKind.TRADITION to state.traditions.map {
+        WishCardData(
+            ProgramKind.TRADITION,
+            it.id,
+            it.name,
+            it.photoPath,
+            it.category.emoji,
+            "${stringResource(it.category.label)} · ${stringResource(it.period.label)}",
+        )
+    },
+    ProgramKind.INSPIRATION to state.inspirations.map {
+        WishCardData(ProgramKind.INSPIRATION, it.id, it.title, it.photoPath, it.kind.emoji, stringResource(it.kind.label))
+    },
+    ProgramKind.CRAFT to state.crafts.map { craft ->
+        WishCardData(
+            ProgramKind.CRAFT,
+            craft.id,
+            craft.title,
+            craft.photoPath,
+            craft.category.emoji,
+            stringResource(craft.category.label),
+        )
+    },
+)
 
 /** Une liste d'envies : des cartes, plusieurs par ligne, avec « Au programme » à toucher. */
 @Composable
@@ -410,8 +405,8 @@ private fun WishCard(
             placeholder = card.placeholder,
         )
         Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            // Toujours deux lignes de titre : les titres longs tiennent, les cartes restent alignées.
-            Text(card.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis)
+            // Titre sur une seule ligne : pas de grand blanc sous les titres courts.
+            Text(card.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 card.subtitle,
                 style = MaterialTheme.typography.bodySmall,
@@ -562,8 +557,7 @@ private fun ProgramCard(card: WishCardData, memory: ProgramMemory, readOnly: Boo
                     textDecoration = if (memory.done) TextDecoration.LineThrough else TextDecoration.None,
                 ),
                 color = if (memory.done) colors.secondaryText else MaterialTheme.colorScheme.onSurface,
-                maxLines = 2,
-                minLines = 2,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             // La date, puis le lieu en dessous : toujours deux lignes, toutes les cartes gardent la même hauteur.

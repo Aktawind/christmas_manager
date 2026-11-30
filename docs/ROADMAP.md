@@ -191,6 +191,7 @@ Pas de dates ni de priorités (ADR 0006).
 | S-004 | Assistant « Nouveau Noël » : reprendre traditions, enveloppes, calendriers, repas, bricolages (remis à zéro) | ✅ |
 | S-005 | Comparaison avec le Noël précédent, dans le bilan (sans jugement)                | ✅ |
 | S-006 | Export PDF du livre de l'année                                                   | ⏸️ |
+| T-028 | Bricolages sans fournitures ni prix (juste des notes) ; plus de poste « Atelier » dans les comptes | 🧪 |
 | T-026 | Un lieu (facultatif) au programme, affiché sous la date sur la carte | 🧪 |
 | T-027 | « Fait » bien visible : contour vert, rond vert avec coche blanche, voile vert sur la photo | 🧪 |
 | S-008 | Livre (écran et PDF) dans l'ordre : chiffres, journal, traditions, vu-lu-écouté, bricolages, calendriers, préparations, repas, cadeaux ; journal toujours dans le PDF | 🧪 |
@@ -219,5 +220,5 @@ Pas de dates ni de priorités (ADR 0006).
 | M-020 | Repas : coût réel de chaque plat ; comptes : prévu = estimé, dépensé = réel     | 🧪 |
 | X-007 | Petite valse originale (68 s, stéréo : boîte à musique, cordes, contrebasse, flûte, célesta, balais), coupée en arrière-plan ; réglage « Petite musique » | 🧪 |
 | H-020 | Accueil : sous le chemin vers Noël, petites tuiles colorées en grille (grand emoji, sans boutons) au lieu de grandes cartes | 🧪 |
-| T-025 | Cartes carrées plus petites : programme (titres sur 2 lignes) et listes (une carte de plus par ligne, portrait compris) | 🧪 |
+| T-025 | Cartes carrées plus petites : programme (titre sur une ligne) et listes (une carte de plus par ligne, portrait compris) | 🧪 |
 | S-007 | Livre : bilan centré, cadeaux / traditions / préparations / bricolages en images ; PDF en grilles de photos, calendriers sur 2 colonnes, type des inspirations, étoiles | 🧪 |

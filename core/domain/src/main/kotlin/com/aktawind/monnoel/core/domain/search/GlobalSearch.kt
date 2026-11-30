@@ -185,13 +185,8 @@ fun searchAll(query: String, data: SearchData, limitPerType: Int = 30): Map<Link
         .map { SearchResult(LinkType.TRADITION, it.id, it.name, "", it.photoPath) }
     results[LinkType.INSPIRATION] = data.inspirations.filter { !it.archived && matches(it.title, it.notes) }
         .map { SearchResult(LinkType.INSPIRATION, it.id, it.title, "", it.photoPath) }
-    // Un bricolage est aussi trouvé par l'une de ses fournitures.
-    val suppliesByCraft = data.craftSupplies.groupBy { it.craftId }
-    results[LinkType.CRAFT] = data.crafts.filterNot { it.archived }.mapNotNull { craft ->
-        val supplies = suppliesByCraft[craft.id].orEmpty().filter { matches(it.name) }
-        if (!matches(craft.title, craft.notes) && supplies.isEmpty()) return@mapNotNull null
-        SearchResult(LinkType.CRAFT, craft.id, craft.title, supplies.joinToString(", ") { it.name }, craft.photoPath)
-    }
+    results[LinkType.CRAFT] = data.crafts.filter { !it.archived && matches(it.title, it.notes) }
+        .map { SearchResult(LinkType.CRAFT, it.id, it.title, "", it.photoPath) }
     // Un moment du journal ouvre le livre de son Noël.
     results[LinkType.JOURNAL] = data.journal.filter { matches(it.text) }
         .sortedByDescending { data.years[it.editionId] ?: 0 }

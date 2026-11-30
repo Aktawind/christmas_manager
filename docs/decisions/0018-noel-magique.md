@@ -60,3 +60,11 @@
 - **Accueil** : les tuiles n'ont plus de bouton ; on ajoute une idée depuis Cadeaux et un moment
   depuis le livre.
 
+## Complément (test 5)
+
+- **Bricolages** : plus de fournitures à l'écran ni de prix ; le poste « Atelier » ne fait plus
+  partie du budget. Les tables `craft_supply` et `craft_supply_bought` sont gardées (pas de perte
+  de données, sauvegarde inchangée) mais ne sont plus affichées.
+- **Cartes** : titre sur une ligne (retour utilisatrice : deux lignes laissaient un blanc sous les
+  titres courts) ; les deux lignes de détail (date, lieu) gardent l'alignement.
+

@@ -1,17 +1,8 @@
 package com.aktawind.monnoel.feature.traditions.edit
 
 import android.content.Intent
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
@@ -19,28 +10,20 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aktawind.monnoel.core.designsystem.theme.LocalMonNoelColors
-import com.aktawind.monnoel.core.domain.gifts.formatEuro
-import com.aktawind.monnoel.core.domain.gifts.parseEuroToCents
 import com.aktawind.monnoel.core.model.CraftCategory
 import com.aktawind.monnoel.core.ui.DateField
 import com.aktawind.monnoel.core.ui.DropdownField
 import com.aktawind.monnoel.core.ui.EditorScaffold
-import com.aktawind.monnoel.core.ui.MoneyInput
 import com.aktawind.monnoel.core.ui.PhotoField
 import com.aktawind.monnoel.core.ui.SectionTitle
 import com.aktawind.monnoel.core.ui.TextInput
@@ -114,36 +97,7 @@ fun CraftEditRoute(onDone: () -> Unit, onOpenCopy: (String) -> Unit, viewModel: 
             DateField(state.date, viewModel::setDate, defaultDateFor(edition.year), enabled = state.canEditYear)
         }
 
-        SectionTitle(stringResource(R.string.craft_supplies))
-        val canCheck = state.canEditYear && state.status != null
-        if (canCheck && state.supplies.isNotEmpty()) {
-            Text(stringResource(R.string.craft_supplies_hint), style = MaterialTheme.typography.bodySmall, color = secondary)
-        }
-        state.supplies.forEach { supply ->
-            val checked = supply.id in state.bought
-            val boughtLabel = stringResource(R.string.craft_supply_bought, supply.name)
-            Row(
-                Modifier.fillMaxWidth().then(if (canCheck) Modifier.clickable { viewModel.toggleBought(supply.id) } else Modifier),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (canCheck) {
-                    Checkbox(
-                        checked = checked,
-                        onCheckedChange = { viewModel.toggleBought(supply.id) },
-                        modifier = Modifier.semantics { contentDescription = boughtLabel },
-                    )
-                } else {
-                    Text("•", modifier = Modifier.padding(horizontal = 16.dp))
-                }
-                Text(supply.name, modifier = Modifier.weight(1f).padding(vertical = 12.dp))
-                supply.priceCents?.let { Text(formatEuro(it), color = secondary) }
-                IconButton(onClick = { viewModel.removeSupply(supply.id) }) {
-                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.craft_supply_remove, supply.name))
-                }
-            }
-        }
-        AddSupplyRow(onAdd = viewModel::addSupply)
-
+        // Plus de fournitures ni de prix (choix utilisatrice) : juste des notes.
         TextInput(
             form.notes,
             { v -> viewModel.update { copy(notes = v) } },
@@ -161,28 +115,6 @@ fun CraftEditRoute(onDone: () -> Unit, onOpenCopy: (String) -> Unit, viewModel: 
         if (state.history.isNotEmpty()) {
             SectionTitle(stringResource(R.string.craft_history))
             Text(stringResource(R.string.craft_done_years, state.history.sorted().joinToString(", ")), color = secondary)
-        }
-    }
-}
-
-@Composable
-private fun AddSupplyRow(onAdd: (String, Long?) -> Unit) {
-    var name by rememberSaveable { mutableStateOf("") }
-    var price by rememberSaveable { mutableStateOf("") }
-    val priceCents = parseEuroToCents(price)
-    val valid = name.isNotBlank() && (price.isBlank() || priceCents != null)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        TextInput(name, { name = it }, stringResource(R.string.field_supply_name), Modifier.weight(2f))
-        MoneyInput(price, { price = it }, stringResource(R.string.field_supply_price), Modifier.weight(1f))
-        IconButton(
-            onClick = {
-                onAdd(name, priceCents)
-                name = ""
-                price = ""
-            },
-            enabled = valid,
-        ) {
-            Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.craft_supply_add))
         }
     }
 }

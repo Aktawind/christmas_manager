@@ -95,8 +95,7 @@ fun computeYearBudget(edition: ChristmasEdition, source: BudgetSource, today: Lo
     val calendarBudgets = calendars.mapNotNull { it.budgetCents }
     val meals = source.meals.filter { it.editionId == edition.id }
     val expenses = source.expenses.filter { it.editionId == edition.id }
-    val craftIds = source.craftYears.filter { it.editionId == edition.id }.map { it.craftId }.toSet()
-    val craftSupplies = source.craftSupplies.filter { it.craftId in craftIds && it.priceCents != null }
+    // Les bricolages n'ont plus de fournitures à prix (v1.0) : pas de poste « Atelier ».
     return YearBudget(
         editionId = edition.id,
         year = edition.year,
@@ -114,12 +113,6 @@ fun computeYearBudget(edition: ChristmasEdition, source: BudgetSource, today: Lo
                 meals.sumOf { it.estimatedCostCents ?: 0 },
                 source.dishes.filter { d -> meals.any { it.id == d.mealId } }.sumOf { it.realCostCents ?: 0 },
                 meals.mapNotNull { it.estimatedCostCents }.takeIf { it.isNotEmpty() }?.sum(),
-            ),
-            PostBudget(
-                BudgetPost.CRAFTS,
-                craftSupplies.sumOf { it.priceCents ?: 0 },
-                craftSupplies.filter { (edition.id to it.id) in source.craftBought }.sumOf { it.priceCents ?: 0 },
-                null,
             ),
             PostBudget(BudgetPost.OTHER, expenses.sumOf { it.amountCents }, expenses.filter { it.paid }.sumOf { it.amountCents }, null),
         ),
