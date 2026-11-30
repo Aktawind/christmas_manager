@@ -232,13 +232,11 @@ private fun BookContent(book: YearBook, modifier: Modifier, onOpenMoment: (Strin
             item {
                 Page {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        // Juste le titre et pour qui.
                         book.calendars.forEach { c ->
-                            val detail = if (c.calendar.isReadyMade) {
-                                stringResource(R.string.book_calendar_ready_made)
-                            } else {
-                                stringResource(R.string.book_calendar_boxes, c.calendar.boxCount)
-                            }
-                            Text("🗓️  ${c.calendar.name} · $detail")
+                            val forWhom = c.forNames.takeIf { it.isNotEmpty() }
+                                ?.let { stringResource(R.string.book_calendar_for, it.joinToString(", ")) }
+                            Text(listOfNotNull("🗓️  ${c.calendar.name}", forWhom).joinToString(" · "))
                         }
                     }
                 }
@@ -363,6 +361,7 @@ private fun StatTile(emoji: String, value: String, label: String, before: String
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MomentCard(entry: JournalEntry, onClick: () -> Unit) {
     val secondary = LocalMonNoelColors.current.secondaryText
@@ -372,8 +371,9 @@ private fun MomentCard(entry: JournalEntry, onClick: () -> Unit) {
             if (header.isNotBlank()) Text(header, style = MaterialTheme.typography.labelLarge, color = secondary)
             if (entry.text.isNotBlank()) Text(entry.text, style = MaterialTheme.typography.bodyLarge)
             if (entry.photoPaths.isNotEmpty()) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    entry.photoPaths.take(4).forEach { PhotoImage(it, null, size = 120.dp, shape = RectangleShape, placeholder = "📸") }
+                // Les photos du moment, en grand.
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    entry.photoPaths.forEach { PhotoImage(it, null, size = 240.dp, shape = RectangleShape, placeholder = "📸") }
                 }
             }
         }

@@ -93,3 +93,11 @@
 - `SetItemInfoUseCase` remplace `SetTraditionDateUseCase` ; « au programme » ne dépend plus que
   de l'interrupteur ou du bouton.
 
+## Complément (test 9)
+
+- **Comptes** : bandeau dégradé vert sapin, chiffres en doré, `SoftBar` arrondie ; postes en
+  tuiles teintées (couleur du poste) ; dépenses en cartes.
+- **Livre** : `BookCalendar.forNames` (prénoms des destinataires) ; photos du journal 240 dp / 240 pt.
+- **PDF** : les emojis (repas, types d'inspiration) sont dessinés en image (`emojiText`), car
+  certains lecteurs PDF n'affichent pas les emojis écrits comme du texte.
+

@@ -21,7 +21,6 @@
     <string name="traditions_empty_message">Ajoutez celles de la famille, ou piochez dans les idées.</string>
     <string name="tradition_plan">+ Au programme</string>
     <string name="tradition_planned">Au programme ✓</string>
-    <string name="tradition_done_years">Déjà fait en %1$s</string>
     <string name="tradition_new_title">Nouvelle tradition</string>
     <string name="tradition_edit_title">Tradition</string>
     <string name="tradition_delete_confirm">Supprimer cette tradition et ses souvenirs ?</string>

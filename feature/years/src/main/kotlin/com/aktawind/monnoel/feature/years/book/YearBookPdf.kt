@@ -101,7 +101,7 @@ object YearBookPdf {
             if (header.isNotBlank()) writer.text(header, size = 10f, color = HAZEL, bold = true)
             if (entry.text.isNotBlank()) writer.text(entry.text)
             // Les photos du moment, en carrés (jusqu'à 4 par rangée).
-            writer.photoGrid(entry.photoPaths.map { it to "" }, size = 120f, captions = false)
+            writer.photoGrid(entry.photoPaths.map { it to "" }, size = 240f, captions = false)
             writer.gap(8f)
         }
         if (book.traditions.isNotEmpty()) {
@@ -115,7 +115,7 @@ object YearBookPdf {
             writer.section(context.getString(R.string.book_inspirations))
             // Groupées par type : « Films & dessins animés », puis leurs titres.
             book.inspirations.groupBy { it.kind }.toSortedMap().forEach { (kind, list) ->
-                writer.text("${kind.emoji}  ${context.getString(kind.label)}", size = 11f, color = FIR, bold = true)
+                writer.emojiText(kind.emoji, context.getString(kind.label), size = 11f, color = FIR, bold = true)
                 writer.text(list.joinToString(" · ") { it.title })
                 writer.gap(4f)
             }
@@ -126,14 +126,12 @@ object YearBookPdf {
         }
         if (book.calendars.isNotEmpty()) {
             writer.section(context.getString(R.string.book_calendars))
+            // Juste le titre et pour qui.
             writer.twoColumns(
                 book.calendars.map { c ->
-                    val detail = if (c.calendar.isReadyMade) {
-                        context.getString(R.string.book_calendar_ready_made)
-                    } else {
-                        context.getString(R.string.book_calendar_boxes, c.calendar.boxCount)
-                    }
-                    c.calendar.coverPhotoPath to "${c.calendar.name} · $detail"
+                    val forWhom = c.forNames.takeIf { it.isNotEmpty() }
+                        ?.let { context.getString(R.string.book_calendar_for, it.joinToString(", ")) }
+                    c.calendar.coverPhotoPath to listOfNotNull(c.calendar.name, forWhom).joinToString(" · ")
                 },
             )
         }
@@ -150,8 +148,9 @@ object YearBookPdf {
         if (book.meals.isNotEmpty()) {
             writer.section(context.getString(R.string.book_meals))
             book.meals.forEach { m ->
-                writer.text(
-                    "${m.meal.type.emoji}  " + listOfNotNull(m.meal.name, m.meal.date?.format(longDateFormat)).joinToString(" · "),
+                writer.emojiText(
+                    m.meal.type.emoji,
+                    listOfNotNull(m.meal.name, m.meal.date?.format(longDateFormat)).joinToString(" · "),
                     bold = true,
                 )
                 if (m.dishes.isNotEmpty()) writer.text(m.dishes.joinToString(" · ") { it.name }, color = HAZEL)
@@ -299,6 +298,38 @@ object YearBookPdf {
             layout.draw(canvas)
             canvas.restore()
             y = start + maxOf(size, layout.height.toFloat()) + 6f
+        }
+
+        /**
+         * Une petite icône (emoji) puis un texte. L'emoji est dessiné en image : certains lecteurs
+         * PDF n'affichent pas les emojis écrits comme du texte.
+         */
+        fun emojiText(emoji: String, text: String, size: Float = 11f, color: Int = INK, bold: Boolean = false) {
+            val icon = size * 1.5f
+            ensure(icon + 4f)
+            val scale = 4
+            val bitmap = Bitmap.createBitmap((icon * scale).toInt(), (icon * scale).toInt(), Bitmap.Config.ARGB_8888)
+            val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+                textSize = icon * scale * 0.8f
+                textAlign = Paint.Align.CENTER
+            }
+            val baseline = bitmap.height / 2f - (paint.descent() + paint.ascent()) / 2
+            Canvas(bitmap).drawText(emoji, bitmap.width / 2f, baseline, paint)
+            canvas.drawBitmap(bitmap, null, RectF(MARGIN, y, MARGIN + icon, y + icon), Paint(Paint.FILTER_BITMAP_FLAG))
+            bitmap.recycle()
+            val start = y
+            val textPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+                this.color = color
+                textSize = size
+                typeface = Typeface.create(Typeface.SANS_SERIF, if (bold) Typeface.BOLD else Typeface.NORMAL)
+            }
+            val left = MARGIN + icon + 8f
+            val layout = StaticLayout.Builder.obtain(text, 0, text.length, textPaint, (WIDTH - MARGIN - left).toInt()).build()
+            canvas.save()
+            canvas.translate(left, start + (icon - layout.height).coerceAtLeast(0f) / 2)
+            layout.draw(canvas)
+            canvas.restore()
+            y = start + maxOf(icon, layout.height.toFloat()) + 3f
         }
 
         /** Petite étoile dorée à cinq branches. */

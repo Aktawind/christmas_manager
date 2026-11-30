@@ -69,7 +69,7 @@ class YearBookTest {
         val budgets = ObserveBudgetsUseCase(observeEditions, gifts, advent, meals, FakeExpenses(), crafts, FixedTime())
         val observe = ObserveYearBookUseCase(
             observeEditions, gifts, advent, meals, com.aktawind.monnoel.core.domain.cooking.FakeCookingRepository(), traditions, crafts,
-            journal, budgets,
+            journal, budgets, com.aktawind.monnoel.core.domain.gifts.FakePersons(),
         )
 
         val book = observe("e26").first()!!

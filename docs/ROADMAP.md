@@ -197,6 +197,8 @@ Pas de dates ni de priorités (ADR 0006).
 | S-008 | Livre (écran et PDF) dans l'ordre : chiffres, journal, traditions, vu-lu-écouté, bricolages, calendriers, préparations, repas, cadeaux ; journal toujours dans le PDF | 🧪 |
 | X-008 | Toutes les cases à cocher rebondissent et lancent des étincelles dorées (`MagicCheckbox`) | 🧪 |
 | S-009 | Livre : préparations en images dans le PDF, « Vu, lu, écouté » groupé par type, icône du type de repas | 🧪 |
+| B-020 | Comptes plus chaleureux : bandeau vert étoilé, tuiles colorées par poste, dépenses en petites cartes | 🧪 |
+| S-010 | Livre : calendriers = titre et pour qui ; photos du journal en grand ; icônes du PDF dessinées en images | 🧪 |
 | S-007 | Accueil « Le livre de Noël » (Raconter un moment), recherche dans le journal, sauvegarde | ✅ |
 
 ## v1.0.0 — Noël magique ✨

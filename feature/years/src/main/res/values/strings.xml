@@ -47,8 +47,7 @@
     <string name="book_gifts">Les cadeaux offerts</string>
     <string name="book_someone">Quelqu’un</string>
     <string name="book_calendars">Les calendriers de l’Avent</string>
-    <string name="book_calendar_boxes">%1$d cases</string>
-    <string name="book_calendar_ready_made">tout prêt</string>
+    <string name="book_calendar_for">pour %1$s</string>
     <string name="book_meals">Les repas</string>
     <string name="book_meal_guests">Avec %1$s</string>
     <string name="book_traditions">Les traditions de l’année</string>

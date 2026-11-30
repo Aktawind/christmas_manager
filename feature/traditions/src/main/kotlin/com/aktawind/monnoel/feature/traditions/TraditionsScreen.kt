@@ -59,6 +59,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aktawind.monnoel.core.designsystem.component.SparkleBurst
@@ -392,7 +393,6 @@ private fun WishList(
             WishCard(
                 card,
                 planned = memory != null,
-                years = state.doneYears[card.kind to card.id].orEmpty(),
                 canPlan = state.canPlan,
                 onClick = { onOpen(card) },
                 onPlanned = { onPlanned(card, it) },
@@ -405,7 +405,6 @@ private fun WishList(
 private fun WishCard(
     card: WishCardData,
     planned: Boolean,
-    years: List<Int>,
     canPlan: Boolean,
     onClick: () -> Unit,
     onPlanned: (Boolean) -> Unit,
@@ -437,18 +436,12 @@ private fun WishCard(
                     card.date?.let { "📅 " + it.format(shortDateFormat) },
                     card.place.ifBlank { null }?.let { "📍 $it" },
                 ).joinToString("\n"),
-                style = MaterialTheme.typography.bodySmall,
+                // Un peu d'air entre la date et le lieu.
+                style = MaterialTheme.typography.bodySmall.copy(lineHeight = 20.sp),
                 color = secondary,
                 maxLines = 2,
                 minLines = 2,
                 overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                if (years.isEmpty()) "" else stringResource(R.string.tradition_done_years, years.joinToString(", ")),
-                style = MaterialTheme.typography.bodySmall,
-                color = secondary,
-                maxLines = 1,
-                minLines = 1,
             )
             if (canPlan) {
                 FilterChip(
@@ -594,7 +587,8 @@ private fun ProgramCard(card: WishCardData, memory: ProgramMemory, readOnly: Boo
             ).joinToString("\n").ifBlank { memory.note }
             Text(
                 detail.ifBlank { card.subtitle },
-                style = MaterialTheme.typography.bodySmall,
+                // Un peu d'air entre la date et le lieu.
+                style = MaterialTheme.typography.bodySmall.copy(lineHeight = 20.sp),
                 color = colors.secondaryText,
                 maxLines = 2,
                 minLines = 2,
