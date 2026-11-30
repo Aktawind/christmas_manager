@@ -374,6 +374,7 @@ private fun WishList(
                 card,
                 planned = memory != null,
                 date = memory?.date,
+                place = memory?.place.orEmpty(),
                 years = state.doneYears[card.kind to card.id].orEmpty(),
                 canPlan = state.canPlan,
                 onClick = { onOpen(card) },
@@ -388,6 +389,7 @@ private fun WishCard(
     card: WishCardData,
     planned: Boolean,
     date: LocalDate?,
+    place: String,
     years: List<Int>,
     canPlan: Boolean,
     onClick: () -> Unit,
@@ -414,7 +416,15 @@ private fun WishCard(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            // Ligne toujours présente : toutes les cartes gardent la même hauteur.
+            // Le lieu de cette année ; lignes toujours présentes : toutes les cartes gardent la même hauteur.
+            Text(
+                place.ifBlank { null }?.let { "📍 $it" }.orEmpty(),
+                style = MaterialTheme.typography.bodySmall,
+                color = secondary,
+                maxLines = 1,
+                minLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             Text(
                 if (years.isEmpty()) "" else stringResource(R.string.tradition_done_years, years.joinToString(", ")),
                 style = MaterialTheme.typography.bodySmall,

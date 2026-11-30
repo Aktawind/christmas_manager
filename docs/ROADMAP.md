@@ -192,7 +192,7 @@ Pas de dates ni de priorités (ADR 0006).
 | S-005 | Comparaison avec le Noël précédent, dans le bilan (sans jugement)                | ✅ |
 | S-006 | Export PDF du livre de l'année                                                   | ⏸️ |
 | T-028 | Bricolages sans fournitures ni prix (juste des notes) ; plus de poste « Atelier » dans les comptes | 🧪 |
-| T-026 | Un lieu (facultatif) au programme, affiché sous la date sur la carte | 🧪 |
+| T-026 | Un lieu (facultatif) au programme, affiché sur les cartes (programme et listes) | 🧪 |
 | T-027 | « Fait » bien visible : contour vert, rond vert avec coche blanche, voile vert sur la photo | 🧪 |
 | S-008 | Livre (écran et PDF) dans l'ordre : chiffres, journal, traditions, vu-lu-écouté, bricolages, calendriers, préparations, repas, cadeaux ; journal toujours dans le PDF | 🧪 |
 | S-007 | Accueil « Le livre de Noël » (Raconter un moment), recherche dans le journal, sauvegarde | ✅ |
@@ -218,7 +218,7 @@ Pas de dates ni de priorités (ADR 0006).
 | G-042 | Onglet Idées retiré : les idées, comme les idées soufflées, seulement dans la fiche de chaque personne | 🧪 |
 | G-043 | « C'est bon pour cette personne » : coche et contour verts sur sa photo | 🧪 |
 | M-020 | Repas : coût réel de chaque plat ; comptes : prévu = estimé, dépensé = réel     | 🧪 |
-| X-007 | Petite valse originale (68 s, stéréo : boîte à musique, cordes, contrebasse, flûte, célesta, balais), coupée en arrière-plan ; réglage « Petite musique » | 🧪 |
+| X-007 | Petite valse originale (2 min 17, stéréo, 4 parties dont un pont en ré mineur, reprise en fondu : boîte à musique, cordes, contrebasse, flûte, célesta, balais), coupée en arrière-plan ; réglage « Petite musique » | 🧪 |
 | H-020 | Accueil : sous le chemin vers Noël, petites tuiles colorées en grille (grand emoji, sans boutons) au lieu de grandes cartes | 🧪 |
 | T-025 | Cartes carrées plus petites : programme (titre sur une ligne) et listes (une carte de plus par ligne, portrait compris) | 🧪 |
 | S-007 | Livre : bilan centré, cadeaux / traditions / préparations / bricolages en images ; PDF en grilles de photos, calendriers sur 2 colonnes, type des inspirations, étoiles | 🧪 |

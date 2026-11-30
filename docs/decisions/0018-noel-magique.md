@@ -68,3 +68,10 @@
 - **Cartes** : titre sur une ligne (retour utilisatrice : deux lignes laissaient un blanc sous les
   titres courts) ; les deux lignes de détail (date, lieu) gardent l'alignement.
 
+## Complément (test 6)
+
+- **Musique** : quatre parties A1 · A2 · B (pont en ré mineur) · A3 (berceuse decrescendo),
+  2 min 17, ~1,3 Mo. La dernière note et les cordes de A3 se prolongent sous le début de A1,
+  qui monte en fondu sur deux mesures : la boucle ne s'entend plus.
+- **Lieu** : affiché aussi sur les cartes des listes (ligne toujours présente pour l'alignement).
+
