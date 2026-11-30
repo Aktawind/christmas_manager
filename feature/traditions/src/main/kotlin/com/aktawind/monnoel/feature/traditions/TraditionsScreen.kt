@@ -462,10 +462,11 @@ private fun ProgramTab(
             )
     }.filter { it.second.isNotEmpty() }
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(240.dp),
+        // Des cartes plus petites : beaucoup de traditions tiennent à l'écran.
+        columns = GridCells.Adaptive(170.dp),
         contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 48.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
         if (edition == null || (groups.isEmpty() && !state.loading)) {
@@ -517,35 +518,35 @@ private fun ProgramCard(card: WishCardData, memory: ProgramMemory, readOnly: Boo
             PhotoImage(
                 memory.photoPath ?: card.photoPath,
                 null,
-                modifier = Modifier.fillMaxWidth().aspectRatio(1.3f).alpha(if (memory.done) 0.75f else 1f),
-                size = 220.dp,
+                modifier = Modifier.fillMaxWidth().aspectRatio(1.6f).alpha(if (memory.done) 0.75f else 1f),
+                size = 160.dp,
                 shape = RectangleShape,
                 placeholder = card.placeholder,
             )
             val label = stringResource(if (memory.done) R.string.program_done_label else R.string.program_todo_label, card.title)
-            SparkleBurst(memory.done, Modifier.align(Alignment.TopEnd).size(64.dp))
+            SparkleBurst(memory.done, Modifier.align(Alignment.TopEnd).size(52.dp))
             IconButton(
                 onClick = { onDone(!memory.done) },
                 enabled = !readOnly,
-                modifier = Modifier.align(Alignment.TopEnd).padding(6.dp)
+                modifier = Modifier.align(Alignment.TopEnd).padding(2.dp)
                     .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f), CircleShape),
             ) {
                 Icon(
                     if (memory.done) Icons.Filled.CheckCircle else Icons.Outlined.OutlinedCheckCircle,
                     contentDescription = label,
                     tint = if (memory.done) MaterialTheme.colorScheme.primary else colors.secondaryText,
-                    modifier = Modifier.size(30.dp),
+                    modifier = Modifier.size(24.dp),
                 )
             }
         }
-        Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(
                 card.title,
-                style = MaterialTheme.typography.titleMedium.copy(
+                style = MaterialTheme.typography.titleSmall.copy(
                     textDecoration = if (memory.done) TextDecoration.LineThrough else TextDecoration.None,
                 ),
                 color = if (memory.done) colors.secondaryText else MaterialTheme.colorScheme.onSurface,
-                maxLines = 2,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             val detail = listOfNotNull(memory.date?.let { "📅 " + it.format(shortDateFormat) }, memory.note.ifBlank { null })

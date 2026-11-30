@@ -205,12 +205,12 @@ Pas de dates ni de priorités (ADR 0006).
 | X-006 | Accessibilité : descriptions TalkBack des boutons, contrastes, grandes polices   | 🧪 |
 | S-006 | Export PDF du livre de Noël (partage : Fichiers, Drive, messagerie…)              | 🧪 |
 | T-020 | Traditions : 4 onglets (Au programme · Traditions · Inspirations · Bricolages) gérés pareil ; cartes ; « + Au programme » ; date ; souvenir | 🧪 |
-| T-021 | Au programme : groupes Traditions / Inspirations / Bricolages, grandes images, faits à la fin cochés | 🧪 |
+| T-021 | Au programme : groupes Traditions / Inspirations / Bricolages, cartes illustrées compactes, faits à la fin cochés | 🧪 |
 | T-022 | Inspirations : dessins animés → films, activités retirées, la décoration devient une inspiration (onglet Décoration retiré) | 🧪 |
 | T-023 | Traditions sans « avec qui » ni favori ; bricolages sans « En cours » ; ~40 idées de bricolages | 🧪 |
 | T-024 | Historique figé : un élément déjà fait un Noël est archivé (et non effacé) quand on le retire | 🧪 |
 | G-040 | Écran unique Cadeau / Idée / Idée soufflée (le type se change, « de la part de » pour une idée soufflée) | 🧪 |
 | G-041 | Petite croix pour supprimer un cadeau, une idée, une idée soufflée ; dupliquer pour les trois | 🧪 |
-| G-042 | Onglet Idées retiré : idées dans la fiche personne, « Idées pour qui ? » dans Personnes | 🧪 |
+| G-042 | Onglet Idées retiré : les idées, comme les idées soufflées, seulement dans la fiche de chaque personne | 🧪 |
 | G-043 | « C'est bon pour cette personne » : coche et contour verts sur sa photo | 🧪 |
 | M-020 | Repas : coût réel de chaque plat ; comptes : prévu = estimé, dépensé = réel     | 🧪 |

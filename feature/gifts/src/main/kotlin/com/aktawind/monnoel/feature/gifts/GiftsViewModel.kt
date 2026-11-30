@@ -6,7 +6,6 @@ import com.aktawind.monnoel.core.common.AppResult
 import com.aktawind.monnoel.core.domain.edition.ObserveEditionsUseCase
 import com.aktawind.monnoel.core.domain.gifts.ChangeGiftStatusUseCase
 import com.aktawind.monnoel.core.domain.gifts.DeleteGiftUseCase
-import com.aktawind.monnoel.core.domain.gifts.DeleteIdeaUseCase
 import com.aktawind.monnoel.core.domain.gifts.GiftBudgetSummary
 import com.aktawind.monnoel.core.domain.gifts.IdeaRequestRepository
 import com.aktawind.monnoel.core.domain.gifts.OfferIdeaUseCase
@@ -76,7 +75,6 @@ class GiftsViewModel @Inject constructor(
     private val tasks: TaskRepository,
     private val setRequestDone: SetIdeaRequestDoneUseCase,
     private val deleteGift: DeleteGiftUseCase,
-    private val deleteIdea: DeleteIdeaUseCase,
 ) : ViewModel() {
     private val message = MutableStateFlow<UiMessage?>(null)
 
@@ -143,10 +141,6 @@ class GiftsViewModel @Inject constructor(
 
     fun deleteGift(id: String) = viewModelScope.launch {
         (deleteGift.invoke(id) as? AppResult.Failure)?.let { message.value = it.error.toUiMessage() }
-    }
-
-    fun deleteIdea(id: String) = viewModelScope.launch {
-        (deleteIdea.invoke(id) as? AppResult.Failure)?.let { message.value = it.error.toUiMessage() }
     }
 
     fun messageShown() {

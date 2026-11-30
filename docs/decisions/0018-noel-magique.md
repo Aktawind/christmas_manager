@@ -7,7 +7,7 @@
 
 - **Traditions, inspirations, bricolages gérés de la même façon** (retour utilisatrice) : trois
   listes d'envies en cartes, une puce « + Au programme » ; le programme de chaque Noël vit dans
-  l'onglet « Au programme », groupé par sorte, avec date, « fait », photo souvenir et petit mot.
+  l'onglet « Au programme », groupé par sorte, en cartes illustrées compactes, avec date, « fait », photo souvenir et petit mot.
   Données : `tradition_year`, `inspiration_year` (remplace `inspiration_done` et
   `inspiration_date`), `craft_year` (Au programme / Fait ; « En cours » supprimé, + note et date).
   Cas d'usage communs : `SetProgramPlannedUseCase`, `SaveProgramMemoryUseCase` (`ProgramKind`).
@@ -20,8 +20,8 @@
   ne touche jamais aux années passées.
 - **Cadeaux** : un seul écran pour un cadeau, une idée ou une idée soufflée ; changer le type
   transforme l'élément (l'ancien disparaît, sa photo est copiée). Croix de suppression rapide,
-  « Dupliquer » pour les trois. Onglet Idées supprimé (idées dans la fiche personne, idées sans
-  personne dans « Idées pour qui ? »). « C'est bon pour cette personne » par Noël
+  « Dupliquer » pour les trois. Onglet Idées supprimé : les idées, comme les idées soufflées, ne
+  sont que dans la fiche de chaque personne. « C'est bon pour cette personne » par Noël
   (`person_gifts_done`), affiché par une coche et un contour verts.
 - **Repas** : coût réel par plat (`meal_dish.real_cost_cents`) ; prévu = estimé, dépensé = réel.
 - **Touches féériques** : neige croissante jusqu'à Noël sur le compte à rebours, étincelle dorée

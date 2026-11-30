@@ -64,9 +64,7 @@ import com.aktawind.monnoel.core.model.Person
 import com.aktawind.monnoel.core.model.PlannedGift
 import com.aktawind.monnoel.core.ui.EmptyState
 import com.aktawind.monnoel.core.ui.PersonAvatar
-import com.aktawind.monnoel.core.ui.PhotoImage
 import com.aktawind.monnoel.core.ui.resolve
-import com.aktawind.monnoel.feature.gifts.components.DeleteCross
 import com.aktawind.monnoel.feature.gifts.components.EnvelopeProgress
 import com.aktawind.monnoel.feature.gifts.components.GiftRow
 import com.aktawind.monnoel.feature.gifts.components.label
@@ -112,7 +110,6 @@ fun GiftsRoute(
         onOpenIdea = onOpenIdea,
         onStatus = viewModel::setStatus,
         onDeleteGift = viewModel::deleteGift,
-        onDeleteIdea = viewModel::deleteIdea,
         onRequestDone = viewModel::setRequestDone,
         onMessageShown = viewModel::messageShown,
         requestedTab = requestedTab,
@@ -130,7 +127,6 @@ internal fun GiftsScreen(
     onOpenIdea: (String) -> Unit,
     onStatus: (String, GiftStatus) -> Unit,
     onDeleteGift: (String) -> Unit,
-    onDeleteIdea: (String) -> Unit,
     onRequestDone: (String, Boolean) -> Unit,
     onMessageShown: () -> Unit,
     requestedTab: String? = null,
@@ -184,7 +180,7 @@ internal fun GiftsScreen(
         Box(Modifier.fillMaxSize().padding(padding)) {
             when (tab) {
                 GiftsTab.GIFTS -> GiftsTabContent(state, onOpenGift, onStatus, onDeleteGift)
-                GiftsTab.PERSONS -> PersonsTabContent(state, onOpenPerson, onOpenIdea, onDeleteIdea)
+                GiftsTab.PERSONS -> PersonsTabContent(state, onOpenPerson)
                 GiftsTab.LISTS -> ListsTabContent(state, onOpenPerson, onRequestDone)
             }
         }
@@ -394,12 +390,7 @@ private fun GroupingSelector(selected: Grouping, onSelect: (Grouping) -> Unit) {
 }
 
 @Composable
-private fun PersonsTabContent(
-    state: GiftsUiState,
-    onOpenPerson: (String) -> Unit,
-    onOpenIdea: (String) -> Unit,
-    onDeleteIdea: (String) -> Unit,
-) {
+private fun PersonsTabContent(state: GiftsUiState, onOpenPerson: (String) -> Unit) {
     if (state.persons.isEmpty() && !state.loading) {
         EmptyState(
             emoji = "🧑‍🎄",
@@ -408,8 +399,6 @@ private fun PersonsTabContent(
         )
         return
     }
-    // Les idées notées sans personne (ajout rapide, partage) restent visibles ici.
-    val orphanIdeas = state.ideas.filter { idea -> idea.personIds.none { id -> state.persons.any { it.id == id } } }
     LazyVerticalGrid(
         columns = GridCells.Adaptive(300.dp),
         contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 96.dp),
@@ -424,40 +413,6 @@ private fun PersonsTabContent(
                 done = person.id in state.donePersons,
                 onClick = { onOpenPerson(person.id) },
             )
-        }
-        if (orphanIdeas.isNotEmpty()) {
-            fullWidth {
-                Text(
-                    stringResource(R.string.ideas_without_person),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    modifier = Modifier.padding(top = 16.dp).semantics { heading() },
-                )
-            }
-            items(orphanIdeas, key = { "idea-" + it.id }) { idea ->
-                Card(
-                    onClick = { onOpenIdea(idea.id) },
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                ) {
-                    Row(
-                        Modifier.padding(start = 12.dp, top = 8.dp, bottom = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        PhotoImage(idea.photoPath, null, size = 48.dp, shape = MaterialTheme.shapes.small, placeholder = "💡")
-                        Column(Modifier.weight(1f)) {
-                            Text(idea.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            idea.estimatedPriceCents?.let {
-                                Text(
-                                    formatEuro(it),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = LocalMonNoelColors.current.secondaryText,
-                                )
-                            }
-                        }
-                        DeleteCross(idea.title) { onDeleteIdea(idea.id) }
-                    }
-                }
-            }
         }
     }
 }
