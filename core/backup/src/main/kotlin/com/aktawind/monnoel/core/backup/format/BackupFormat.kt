@@ -7,7 +7,7 @@ import kotlinx.serialization.json.Json
  * Version du format de sauvegarde (ADR 0004). À incrémenter à chaque changement de
  * structure de `data.json`, en ajoutant la conversion dans [BackupMigrations].
  */
-const val BACKUP_FORMAT_VERSION = 13
+const val BACKUP_FORMAT_VERSION = 14
 
 const val MANIFEST_ENTRY = "manifest.json"
 const val DATA_ENTRY = "data.json"
@@ -378,6 +378,8 @@ data class TraditionDto(
     val createdAt: Long,
     val updatedAt: Long,
     val archived: Boolean = false,
+    val date: String? = null,
+    val place: String = "",
 )
 
 @Serializable
@@ -407,6 +409,8 @@ data class InspirationDto(
     val createdAt: Long,
     val updatedAt: Long,
     val archived: Boolean = false,
+    val date: String? = null,
+    val place: String = "",
 )
 
 @Serializable
@@ -439,6 +443,8 @@ data class CraftDto(
     val createdAt: Long,
     val updatedAt: Long,
     val archived: Boolean = false,
+    val date: String? = null,
+    val place: String = "",
 )
 
 @Serializable

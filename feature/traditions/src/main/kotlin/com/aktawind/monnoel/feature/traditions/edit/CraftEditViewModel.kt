@@ -49,8 +49,6 @@ data class CraftEditUiState(
     val status: CraftStatus? = null,
     val resultPhotoPath: String? = null,
     val memoryNote: String = "",
-    val place: String = "",
-    val date: java.time.LocalDate? = null,
     /** Fournitures achetées pour ce Noël. */
     val bought: Set<String> = emptySet(),
     /** Années où il a été terminé. */
@@ -110,13 +108,13 @@ class CraftEditViewModel @Inject constructor(
                 it.copy(
                     loading = false,
                     edition = edition,
-                    form = craft?.let { c -> CraftDraft(c.title, c.category, c.photoPath, c.tutorialUrl, c.notes) } ?: CraftDraft(""),
+                    form =
+                    craft?.let { c -> CraftDraft(c.title, c.category, c.photoPath, c.tutorialUrl, c.notes, c.date, c.place) }
+                        ?: CraftDraft(""),
                     supplies = supplies.map { s -> SupplyForm(s.id, s.name, s.priceCents) },
                     status = year?.status,
                     resultPhotoPath = year?.resultPhotoPath,
                     memoryNote = year?.memoryNote.orEmpty(),
-                    place = year?.place.orEmpty(),
-                    date = year?.date,
                     bought = bought,
                     history = history,
                 )
@@ -128,10 +126,8 @@ class CraftEditViewModel @Inject constructor(
 
     /** Au programme cette année (un bricolage déjà fait le reste). */
     fun setPlanned(planned: Boolean) = state.update {
-        it.copy(status = if (planned) it.status ?: CraftStatus.PLANNED else null, date = if (planned) it.date else null)
+        it.copy(status = if (planned) it.status ?: CraftStatus.PLANNED else null)
     }
-
-    fun setDate(date: java.time.LocalDate?) = state.update { it.copy(date = date, status = it.status ?: CraftStatus.PLANNED) }
 
     fun addSupply(name: String, priceCents: Long?) {
         if (name.isBlank()) return
@@ -176,8 +172,6 @@ class CraftEditViewModel @Inject constructor(
                         current.status == CraftStatus.DONE,
                         current.resultPhotoPath,
                         current.memoryNote,
-                        current.date,
-                        current.place,
                     )
                 saveMemory(ProgramKind.CRAFT, edition.id, craft.id, memory)
             }

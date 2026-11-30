@@ -83,6 +83,11 @@ fun CraftEditRoute(onDone: () -> Unit, onOpenCopy: (String) -> Unit, viewModel: 
             }
         }
 
+        // Date et lieu : de simples informations, sans lien avec « au programme ».
+        DateField(form.date, { d ->
+            viewModel.update { copy(date = d) }
+        }, defaultDateFor(state.edition?.year ?: java.time.LocalDate.now().year))
+        TextInput(form.place, { v -> viewModel.update { copy(place = v) } }, stringResource(R.string.memory_place), Modifier.fillMaxWidth())
         val edition = state.edition
         if (edition != null) {
             SectionTitle(stringResource(R.string.craft_year_title, edition.year))
@@ -94,7 +99,6 @@ fun CraftEditRoute(onDone: () -> Unit, onOpenCopy: (String) -> Unit, viewModel: 
                 )
                 Switch(checked = state.status != null, onCheckedChange = viewModel::setPlanned, enabled = state.canEditYear)
             }
-            DateField(state.date, viewModel::setDate, defaultDateFor(edition.year), enabled = state.canEditYear)
         }
 
         // Plus de fournitures ni de prix (choix utilisatrice) : juste des notes.

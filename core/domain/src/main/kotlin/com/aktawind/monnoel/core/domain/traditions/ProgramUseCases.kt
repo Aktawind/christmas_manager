@@ -1,5 +1,6 @@
 package com.aktawind.monnoel.core.domain.traditions
 
+import com.aktawind.monnoel.core.common.AppError
 import com.aktawind.monnoel.core.common.AppResult
 import com.aktawind.monnoel.core.common.IdGenerator
 import com.aktawind.monnoel.core.common.TimeProvider
@@ -16,7 +17,7 @@ import javax.inject.Inject
 enum class ProgramKind { TRADITION, INSPIRATION, CRAFT }
 
 /** Ce qu'on retient d'un élément au programme d'un Noël. */
-data class ProgramMemory(val done: Boolean, val photoPath: String?, val note: String, val date: LocalDate?, val place: String = "")
+data class ProgramMemory(val done: Boolean, val photoPath: String?, val note: String)
 
 /** Met un élément (tradition, inspiration, bricolage) au programme d'un Noël, ou l'en retire. */
 class SetProgramPlannedUseCase @Inject constructor(
@@ -62,7 +63,7 @@ class SetProgramPlannedUseCase @Inject constructor(
     }
 }
 
-/** Fait ou non, photo souvenir, petit mot, date et lieu d'un élément au programme (il y passe s'il n'y était pas). */
+/** Fait ou non, photo souvenir et petit mot d'un élément au programme (il y passe s'il n'y était pas). */
 class SaveProgramMemoryUseCase @Inject constructor(
     private val traditions: TraditionRepository,
     private val crafts: CraftRepository,
@@ -75,14 +76,13 @@ class SaveProgramMemoryUseCase @Inject constructor(
         guard.check(editionId)?.let { return AppResult.Failure(it) }
         val now = time.now()
         val note = memory.note.trim()
-        val place = memory.place.trim()
         when (kind) {
             ProgramKind.TRADITION -> {
                 val existing = traditions.getYear(editionId, itemId)
                 existing?.memoryPhotoPath?.takeIf { it != memory.photoPath }?.let { photos.deletePhoto(it) }
                 val year = existing ?: TraditionYear(ids.newId(), editionId, itemId, false, null, "", now)
                 traditions.saveYear(
-                    year.copy(done = memory.done, memoryPhotoPath = memory.photoPath, memoryNote = note, date = memory.date, place = place),
+                    year.copy(done = memory.done, memoryPhotoPath = memory.photoPath, memoryNote = note),
                 )
             }
             ProgramKind.INSPIRATION -> {
@@ -90,7 +90,7 @@ class SaveProgramMemoryUseCase @Inject constructor(
                 existing?.memoryPhotoPath?.takeIf { it != memory.photoPath }?.let { photos.deletePhoto(it) }
                 val year = existing ?: InspirationYear(ids.newId(), editionId, itemId, false, null, "", now)
                 traditions.saveInspirationYear(
-                    year.copy(done = memory.done, memoryPhotoPath = memory.photoPath, memoryNote = note, date = memory.date, place = place),
+                    year.copy(done = memory.done, memoryPhotoPath = memory.photoPath, memoryNote = note),
                 )
             }
             ProgramKind.CRAFT -> {
@@ -102,12 +102,30 @@ class SaveProgramMemoryUseCase @Inject constructor(
                         status = if (memory.done) CraftStatus.DONE else CraftStatus.PLANNED,
                         resultPhotoPath = memory.photoPath,
                         memoryNote = note,
-                        date = memory.date,
-                        place = place,
                     ),
                 )
             }
         }
+        return AppResult.Success(Unit)
+    }
+}
+
+/**
+ * Date et lieu d'une tradition, d'une inspiration ou d'un bricolage : de simples informations,
+ * qui ne le mettent pas au programme.
+ */
+class SetItemInfoUseCase @Inject constructor(
+    private val traditions: TraditionRepository,
+    private val crafts: CraftRepository,
+) {
+    suspend operator fun invoke(kind: ProgramKind, itemId: String, date: LocalDate?, place: String): AppResult<Unit> {
+        val clean = place.trim()
+        when (kind) {
+            ProgramKind.TRADITION -> traditions.getTradition(itemId)?.let { traditions.saveTradition(it.copy(date = date, place = clean)) }
+            ProgramKind.INSPIRATION ->
+                traditions.getInspiration(itemId)?.let { traditions.saveInspiration(it.copy(date = date, place = clean)) }
+            ProgramKind.CRAFT -> crafts.getCraft(itemId)?.let { crafts.saveCraft(it.copy(date = date, place = clean)) }
+        } ?: return AppResult.Failure(AppError.NotFound)
         return AppResult.Success(Unit)
     }
 }

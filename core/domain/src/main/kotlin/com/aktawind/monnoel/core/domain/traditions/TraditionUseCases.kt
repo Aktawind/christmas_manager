@@ -24,6 +24,8 @@ data class TraditionDraft(
     val personIds: Set<String> = emptySet(),
     val notes: String = "",
     val favorite: Boolean = false,
+    val date: LocalDate? = null,
+    val place: String = "",
 )
 
 /** Une idée de tradition à piocher (ajoutée seulement si on la choisit). */
@@ -113,6 +115,8 @@ class SaveTraditionUseCase @Inject constructor(
             favorite = draft.favorite,
             createdAt = existing?.createdAt ?: now,
             updatedAt = now,
+            date = draft.date,
+            place = draft.place.trim(),
         )
         traditions.saveTradition(tradition)
         return AppResult.Success(tradition)
@@ -202,6 +206,8 @@ data class InspirationDraft(
     val photoPath: String? = null,
     val url: String = "",
     val notes: String = "",
+    val date: LocalDate? = null,
+    val place: String = "",
 )
 
 class SaveInspirationUseCase @Inject constructor(
@@ -224,6 +230,8 @@ class SaveInspirationUseCase @Inject constructor(
             draft.notes.trim(),
             existing?.createdAt ?: now,
             now,
+            date = draft.date,
+            place = draft.place.trim(),
         )
         traditions.saveInspiration(inspiration)
         return AppResult.Success(inspiration)
@@ -242,24 +250,6 @@ class DeleteInspirationUseCase @Inject constructor(private val traditions: Tradi
             traditions.deleteInspiration(id)
             (listOfNotNull(inspiration.photoPath) + years.mapNotNull { it.memoryPhotoPath }).forEach { photos.deletePhoto(it) }
         }
-        return AppResult.Success(Unit)
-    }
-}
-
-/** Date prévue d'une tradition pour un Noël ; elle passe au programme si besoin. */
-class SetTraditionDateUseCase @Inject constructor(
-    private val traditions: TraditionRepository,
-    private val guard: EditionGuard,
-    private val time: TimeProvider,
-    private val ids: IdGenerator,
-) {
-    suspend operator fun invoke(editionId: String, traditionId: String, date: LocalDate?, place: String? = null): AppResult<Unit> {
-        guard.check(editionId)?.let { return AppResult.Failure(it) }
-        val existing = traditions.getYear(editionId, traditionId)
-        if (existing == null && date == null && place.isNullOrBlank()) return AppResult.Success(Unit)
-        val year = existing ?: TraditionYear(ids.newId(), editionId, traditionId, false, null, "", time.now())
-        // Sans lieu donné, on garde celui déjà saisi.
-        traditions.saveYear(year.copy(date = date, place = place?.trim() ?: year.place))
         return AppResult.Success(Unit)
     }
 }

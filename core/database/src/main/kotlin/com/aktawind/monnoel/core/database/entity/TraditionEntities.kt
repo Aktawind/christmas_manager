@@ -27,6 +27,8 @@ data class TraditionEntity(
     @ColumnInfo(name = "created_at") val createdAt: Long,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
     @ColumnInfo(defaultValue = "0") val archived: Boolean = false,
+    val date: String? = null,
+    @ColumnInfo(defaultValue = "''") val place: String = "",
 )
 
 @Entity(
@@ -75,6 +77,8 @@ data class InspirationEntity(
     @ColumnInfo(name = "created_at") val createdAt: Long,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
     @ColumnInfo(defaultValue = "0") val archived: Boolean = false,
+    val date: String? = null,
+    @ColumnInfo(defaultValue = "''") val place: String = "",
 )
 
 /** Une inspiration au programme d'un Noël, faite ou non, avec un souvenir et une date. */
@@ -108,11 +112,13 @@ fun TraditionEntity.asModel(personIds: Set<String>) = Tradition(
     runCatching { TraditionCategory.valueOf(category) }.getOrDefault(TraditionCategory.OTHER),
     runCatching { TraditionPeriod.valueOf(period) }.getOrDefault(TraditionPeriod.ADVENT),
     personIds, notes, favorite, Instant.ofEpochMilli(createdAt), Instant.ofEpochMilli(updatedAt), archived,
+    date?.let { runCatching { LocalDate.parse(it) }.getOrNull() }, place,
 )
 
 fun Tradition.asEntity() =
     TraditionEntity(
         id, name, photoPath, category.name, period.name, notes, favorite, createdAt.toEpochMilli(), updatedAt.toEpochMilli(), archived,
+        date?.toString(), place,
     )
 
 fun TraditionYearEntity.asModel() = TraditionYear(
@@ -140,6 +146,8 @@ fun InspirationEntity.asModel() = Inspiration(
     Instant.ofEpochMilli(createdAt),
     Instant.ofEpochMilli(updatedAt),
     archived,
+    date?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
+    place,
 )
 
 fun Inspiration.asEntity() = InspirationEntity(
@@ -152,6 +160,8 @@ fun Inspiration.asEntity() = InspirationEntity(
     createdAt.toEpochMilli(),
     updatedAt.toEpochMilli(),
     archived,
+    date?.toString(),
+    place,
 )
 
 /** Les anciens « dessins animés » sont des films ; type inconnu = film. */

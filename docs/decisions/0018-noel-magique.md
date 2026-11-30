@@ -82,3 +82,14 @@
 - **Livre** : inspirations groupées par type ; préparations en `photoGrid` dans le PDF ; emoji
   du type de repas devant son titre.
 
+## Complément (test 8) : date et lieu, simples informations
+
+- Retour utilisatrice : saisir un lieu ou une date ne doit pas mettre au programme (un marché
+  de Noël a un lieu, mais on n'y va pas tous les ans).
+- La date et le lieu passent sur l'élément réutilisable (`tradition`, `inspiration`, `craft` :
+  colonnes `date`, `place`, base v23, migration 22→23 qui reprend ceux de l'année la plus
+  récente). Les colonnes des lignes d'année restent mais ne sont plus utilisées.
+- Sauvegarde format 14 : conversion 13→14 qui fait de même.
+- `SetItemInfoUseCase` remplace `SetTraditionDateUseCase` ; « au programme » ne dépend plus que
+  de l'interrupteur ou du bouton.
+

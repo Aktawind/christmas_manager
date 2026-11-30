@@ -24,6 +24,8 @@ data class CraftEntity(
     @ColumnInfo(name = "created_at") val createdAt: Long,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
     @ColumnInfo(defaultValue = "0") val archived: Boolean = false,
+    val date: String? = null,
+    @ColumnInfo(defaultValue = "''") val place: String = "",
 )
 
 @Entity(
@@ -91,6 +93,8 @@ fun CraftEntity.asModel() = Craft(
     Instant.ofEpochMilli(createdAt),
     Instant.ofEpochMilli(updatedAt),
     archived,
+    date?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
+    place,
 )
 
 fun Craft.asEntity() = CraftEntity(
@@ -103,6 +107,8 @@ fun Craft.asEntity() = CraftEntity(
     createdAt.toEpochMilli(),
     updatedAt.toEpochMilli(),
     archived,
+    date?.toString(),
+    place,
 )
 
 fun CraftSupplyEntity.asModel() = CraftSupply(id, craftId, name, priceCents, sortOrder)

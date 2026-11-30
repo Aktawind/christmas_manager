@@ -20,6 +20,8 @@ data class CraftDraft(
     val photoPath: String? = null,
     val tutorialUrl: String = "",
     val notes: String = "",
+    val date: java.time.LocalDate? = null,
+    val place: String = "",
 )
 
 /** Une idée de bricolage à piocher, avec ses fournitures de base. */
@@ -110,6 +112,8 @@ class SaveCraftUseCase @Inject constructor(
             draft.notes.trim(),
             existing?.createdAt ?: now,
             now,
+            date = draft.date,
+            place = draft.place.trim(),
         )
         crafts.saveCraft(craft)
         return AppResult.Success(craft)

@@ -203,10 +203,11 @@ class ScreenshotTool {
             ProgramKind.INSPIRATION,
             edition.id,
             film.id,
-            ProgramMemory(true, null, "", java.time.LocalDate.of(2026, 12, 19)),
+            ProgramMemory(true, null, ""),
         )
-        data.setTraditionDate()(edition.id, marche.id, java.time.LocalDate.of(2026, 12, 6), "Strasbourg")
-        data.setTraditionDate()(edition.id, lutin.id, null, "Valencin")
+        data.setItemInfo()(ProgramKind.TRADITION, marche.id, java.time.LocalDate.of(2026, 12, 6), "Strasbourg")
+        data.setItemInfo()(ProgramKind.TRADITION, lutin.id, null, "Valencin")
+        data.setItemInfo()(ProgramKind.INSPIRATION, film.id, java.time.LocalDate.of(2026, 12, 19), "")
         seedWorkshop(data, edition.id, past.id)
         val moment = data.saveJournalEntry()
         moment(

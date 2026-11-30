@@ -83,6 +83,9 @@ internal data class WishCardData(
     val photoPath: String?,
     val placeholder: String,
     val subtitle: String,
+    /** Date et lieu : de simples informations, affichées s'il y en a. */
+    val date: LocalDate? = null,
+    val place: String = "",
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -242,11 +245,13 @@ fun TraditionsRoute(
             ProgramMemoryDialog(
                 title = card.title,
                 memory = state.memory(kind, id),
+                initialDate = card.date,
+                initialPlace = card.place,
                 defaultDate = defaultDate,
                 placeholder = card.placeholder,
                 onImportPhoto = viewModel::importPhoto,
-                onSave = {
-                    viewModel.saveMemory(kind, id, it)
+                onSave = { memory, date, place ->
+                    viewModel.saveMemory(kind, id, memory, date, place)
                     memoryFor = null
                 },
                 onRemove = if (state.canPlan) {
@@ -282,6 +287,7 @@ fun TraditionsRoute(
             InspirationDialog(
                 inspiration = inspiration,
                 initialKind = kindFilter ?: InspirationKind.FILM,
+                defaultDate = defaultDate,
                 onDuplicate = inspiration?.let { i ->
                     { viewModel.duplicateInspiration(i.id, copyTitle.format(i.title)) { inspirationOpen = it } }
                 },
@@ -316,10 +322,21 @@ private fun rememberCards(state: TraditionsUiState): Map<ProgramKind, List<WishC
             it.photoPath,
             it.category.emoji,
             "${stringResource(it.category.label)} · ${stringResource(it.period.label)}",
+            it.date,
+            it.place,
         )
     },
     ProgramKind.INSPIRATION to state.inspirations.map {
-        WishCardData(ProgramKind.INSPIRATION, it.id, it.title, it.photoPath, it.kind.emoji, stringResource(it.kind.label))
+        WishCardData(
+            ProgramKind.INSPIRATION,
+            it.id,
+            it.title,
+            it.photoPath,
+            it.kind.emoji,
+            stringResource(it.kind.label),
+            it.date,
+            it.place,
+        )
     },
     ProgramKind.CRAFT to state.crafts.map { craft ->
         WishCardData(
@@ -329,6 +346,8 @@ private fun rememberCards(state: TraditionsUiState): Map<ProgramKind, List<WishC
             craft.photoPath,
             craft.category.emoji,
             stringResource(craft.category.label),
+            craft.date,
+            craft.place,
         )
     },
 )
@@ -373,8 +392,6 @@ private fun WishList(
             WishCard(
                 card,
                 planned = memory != null,
-                date = memory?.date,
-                place = memory?.place.orEmpty(),
                 years = state.doneYears[card.kind to card.id].orEmpty(),
                 canPlan = state.canPlan,
                 onClick = { onOpen(card) },
@@ -388,8 +405,6 @@ private fun WishList(
 private fun WishCard(
     card: WishCardData,
     planned: Boolean,
-    date: LocalDate?,
-    place: String,
     years: List<Int>,
     canPlan: Boolean,
     onClick: () -> Unit,
@@ -416,13 +431,16 @@ private fun WishCard(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            // Le lieu de cette année ; lignes toujours présentes : toutes les cartes gardent la même hauteur.
+            // La date et le lieu (simples informations) ; lignes toujours présentes : toutes les cartes gardent la même hauteur.
             Text(
-                place.ifBlank { null }?.let { "📍 $it" }.orEmpty(),
+                listOfNotNull(
+                    card.date?.let { "📅 " + it.format(shortDateFormat) },
+                    card.place.ifBlank { null }?.let { "📍 $it" },
+                ).joinToString("\n"),
                 style = MaterialTheme.typography.bodySmall,
                 color = secondary,
-                maxLines = 1,
-                minLines = 1,
+                maxLines = 2,
+                minLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
@@ -438,7 +456,6 @@ private fun WishCard(
                     onClick = { onPlanned(!planned) },
                     label = {
                         val label = when {
-                            date != null -> stringResource(R.string.tradition_planned_on, date.format(dayMonthFormat))
                             planned -> stringResource(R.string.tradition_planned)
                             else -> stringResource(R.string.tradition_plan)
                         }
@@ -466,7 +483,7 @@ private fun ProgramTab(
     val groups = ProgramKind.entries.map { kind ->
         kind to cards.getValue(kind).filter { state.memory(kind, it.id) != null }
             .sortedWith(
-                compareBy({ state.memory(it.kind, it.id)?.done == true }, { state.memory(it.kind, it.id)?.date ?: LocalDate.MAX }),
+                compareBy({ state.memory(it.kind, it.id)?.done == true }, { it.date ?: LocalDate.MAX }),
             )
     }.filter { it.second.isNotEmpty() }
     LazyVerticalGrid(
@@ -512,7 +529,7 @@ private fun LazyGridScope.programGroup(
         }
     }
     items(list, key = { "${kind.name}-${it.id}" }) { card ->
-        val memory = state.memory(kind, card.id) ?: ProgramMemory(false, null, "", null)
+        val memory = state.memory(kind, card.id) ?: ProgramMemory(false, null, "")
         ProgramCard(card, memory, state.readOnly, onDone = { onDone(card, it) }, onClick = { onOpen(card) })
     }
 }
@@ -572,8 +589,8 @@ private fun ProgramCard(card: WishCardData, memory: ProgramMemory, readOnly: Boo
             )
             // La date, puis le lieu en dessous : toujours deux lignes, toutes les cartes gardent la même hauteur.
             val detail = listOfNotNull(
-                memory.date?.let { "📅 " + it.format(shortDateFormat) },
-                memory.place.ifBlank { null }?.let { "📍 $it" },
+                card.date?.let { "📅 " + it.format(shortDateFormat) },
+                card.place.ifBlank { null }?.let { "📍 $it" },
             ).joinToString("\n").ifBlank { memory.note }
             Text(
                 detail.ifBlank { card.subtitle },
@@ -593,9 +610,6 @@ private val ProgramKind.groupTitle: Int
         ProgramKind.INSPIRATION -> R.string.program_group_inspirations
         ProgramKind.CRAFT -> R.string.program_group_crafts
     }
-
-/** « 6 déc. », assez court pour la puce d'une carte. */
-private val dayMonthFormat = java.time.format.DateTimeFormatter.ofPattern("d MMM", java.util.Locale.FRENCH)
 
 /** Date proposée à l'ouverture du calendrier : aujourd'hui pendant la saison, sinon le 1er décembre. */
 internal fun defaultDateFor(year: Int): LocalDate {

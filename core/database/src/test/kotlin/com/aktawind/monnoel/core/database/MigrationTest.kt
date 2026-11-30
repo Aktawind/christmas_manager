@@ -524,4 +524,30 @@ class MigrationTest {
             }
         }
     }
+
+    @Test
+    fun `migration 22 vers 23 met la date et le lieu sur la tradition`() {
+        helper.createDatabase(dbName, 22).use { db ->
+            listOf(
+                "INSERT INTO christmas_edition (id, year, status, planned_budget_cents, created_at, updated_at) " +
+                    "VALUES ('a', 2025, 'ARCHIVED', NULL, 1, 1)",
+                "INSERT INTO christmas_edition (id, year, status, planned_budget_cents, created_at, updated_at) " +
+                    "VALUES ('b', 2026, 'ACTIVE', NULL, 1, 1)",
+                "INSERT INTO tradition VALUES ('t', 'Illuminations', NULL, 'OUTINGS', 'ADVENT', '', 0, 1, 1, 0)",
+                "INSERT INTO tradition VALUES ('u', 'Lutin', NULL, 'HOME', 'ADVENT', '', 0, 1, 1, 0)",
+                "INSERT INTO tradition_year VALUES ('y1', 'a', 't', 1, NULL, '', 1, '2025-12-10', 'Lyon')",
+                "INSERT INTO tradition_year VALUES ('y2', 'b', 't', 0, NULL, '', 1, '2026-12-12', 'Valencin')",
+            ).forEach(db::execSQL)
+        }
+        helper.runMigrationsAndValidate(dbName, 23, true, Migrations.MIGRATION_22_23).use { db ->
+            db.query("SELECT id, date, place FROM tradition ORDER BY id").use { c ->
+                c.moveToFirst()
+                assertEquals("2026-12-12", c.getString(1))
+                assertEquals("Valencin", c.getString(2))
+                c.moveToNext()
+                assertEquals(null, c.getString(1))
+                assertEquals("", c.getString(2))
+            }
+        }
+    }
 }

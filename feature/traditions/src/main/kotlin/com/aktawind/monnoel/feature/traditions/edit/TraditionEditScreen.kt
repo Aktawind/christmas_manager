@@ -73,6 +73,11 @@ fun TraditionEditRoute(onDone: () -> Unit, onOpenCopy: (String) -> Unit, viewMod
                 modifier = Modifier.weight(1f),
             )
         }
+        // Date et lieu : de simples informations, sans lien avec « au programme ».
+        DateField(form.date, { d ->
+            viewModel.update { copy(date = d) }
+        }, defaultDateFor(state.edition?.year ?: java.time.LocalDate.now().year))
+        TextInput(form.place, { v -> viewModel.update { copy(place = v) } }, stringResource(R.string.memory_place), Modifier.fillMaxWidth())
         state.edition?.let { edition ->
             SectionTitle(stringResource(R.string.tradition_this_year, edition.year))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -83,8 +88,6 @@ fun TraditionEditRoute(onDone: () -> Unit, onOpenCopy: (String) -> Unit, viewMod
                 )
                 Switch(checked = state.planned, onCheckedChange = viewModel::setPlanned)
             }
-            DateField(state.date, viewModel::setDate, defaultDateFor(edition.year))
-            TextInput(state.place, viewModel::setPlace, stringResource(R.string.memory_place), Modifier.fillMaxWidth())
         }
         TextInput(
             form.notes,

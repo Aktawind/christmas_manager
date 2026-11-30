@@ -114,7 +114,7 @@ import com.aktawind.monnoel.core.database.entity.WhisperEntity
         JournalEntryEntity::class,
         JournalPhotoEntity::class,
     ],
-    version = 22,
+    version = 23,
     exportSchema = true,
 )
 abstract class MonNoelDatabase : RoomDatabase() {

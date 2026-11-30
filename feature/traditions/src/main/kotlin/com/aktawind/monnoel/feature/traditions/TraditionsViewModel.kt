@@ -33,6 +33,7 @@ import com.aktawind.monnoel.core.ui.UiMessage
 import com.aktawind.monnoel.core.ui.toUiMessage
 import com.aktawind.monnoel.feature.traditions.navigation.TraditionsDestination
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.LocalDate
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -84,6 +85,7 @@ class TraditionsViewModel @Inject constructor(
     private val photos: PhotoRepository,
     private val setPlanned: SetProgramPlannedUseCase,
     private val saveMemory: SaveProgramMemoryUseCase,
+    private val setInfo: com.aktawind.monnoel.core.domain.traditions.SetItemInfoUseCase,
     private val addIdeas: AddTraditionIdeasUseCase,
     private val addCraftIdeas: AddCraftIdeasUseCase,
     private val saveInspiration: SaveInspirationUseCase,
@@ -118,21 +120,21 @@ class TraditionsViewModel @Inject constructor(
                 Triple(
                     it.editionId,
                     ProgramKind.TRADITION to it.traditionId,
-                    ProgramMemory(it.done, it.memoryPhotoPath, it.memoryNote, it.date, it.place),
+                    ProgramMemory(it.done, it.memoryPhotoPath, it.memoryNote),
                 )
             } +
                 iy.map {
                     Triple(
                         it.editionId,
                         ProgramKind.INSPIRATION to it.inspirationId,
-                        ProgramMemory(it.done, it.memoryPhotoPath, it.memoryNote, it.date, it.place),
+                        ProgramMemory(it.done, it.memoryPhotoPath, it.memoryNote),
                     )
                 } +
                 cy.map {
                     Triple(
                         it.editionId,
                         ProgramKind.CRAFT to it.craftId,
-                        ProgramMemory(it.done, it.resultPhotoPath, it.memoryNote, it.date, it.place),
+                        ProgramMemory(it.done, it.resultPhotoPath, it.memoryNote),
                     )
                 }
         Years(
@@ -177,12 +179,13 @@ class TraditionsViewModel @Inject constructor(
     fun setDone(kind: ProgramKind, id: String, done: Boolean) = viewModelScope.launch {
         val state = uiState.value
         val edition = state.edition ?: return@launch
-        val current = state.memory(kind, id) ?: ProgramMemory(false, null, "", null)
+        val current = state.memory(kind, id) ?: ProgramMemory(false, null, "")
         report(saveMemory.invoke(kind, edition.id, id, current.copy(done = done)))
     }
 
-    fun saveMemory(kind: ProgramKind, id: String, memory: ProgramMemory) = viewModelScope.launch {
+    fun saveMemory(kind: ProgramKind, id: String, memory: ProgramMemory, date: LocalDate?, place: String) = viewModelScope.launch {
         val edition = uiState.value.edition ?: return@launch
+        setInfo(kind, id, date, place)
         val result = saveMemory.invoke(kind, edition.id, id, memory)
         if (result is AppResult.Success) drafts.committed(memory.photoPath)
         report(result)

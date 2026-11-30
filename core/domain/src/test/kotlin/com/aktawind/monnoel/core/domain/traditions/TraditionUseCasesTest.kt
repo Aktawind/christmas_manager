@@ -17,6 +17,7 @@ import com.aktawind.monnoel.core.model.TraditionYear
 import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -166,12 +167,9 @@ class TraditionUseCasesTest {
         plan(ProgramKind.INSPIRATION, "e", film.id, true)
         assertEquals(false, repo.getInspirationYear("e", film.id)?.done)
         assertTrue(repo.inspirationYears.value.none { it.editionId == "next" })
-        val date = java.time.LocalDate.of(2026, 12, 19)
-        memory(ProgramKind.INSPIRATION, "e", film.id, ProgramMemory(true, null, " Super ", date, " Valencin "))
-        assertEquals("Valencin", repo.getInspirationYear("e", film.id)?.place)
+        memory(ProgramKind.INSPIRATION, "e", film.id, ProgramMemory(true, null, " Super "))
         assertEquals(true, repo.getInspirationYear("e", film.id)?.done)
         assertEquals("Super", repo.getInspirationYear("e", film.id)?.memoryNote)
-        assertEquals(date, repo.getInspirationYear("e", film.id)?.date)
         // Retirée de la liste après avoir été vue : archivée, son souvenir reste.
         DeleteInspirationUseCase(repo, photos)(film.id)
         assertEquals(true, repo.getInspiration(film.id)?.archived)
@@ -185,16 +183,19 @@ class TraditionUseCasesTest {
     fun `date prevue d'une tradition et d'une inspiration`() = runTest {
         setUp()
         val lutin = (save(null, TraditionDraft("Le lutin")) as AppResult.Success).value
-        val setDate = SetTraditionDateUseCase(repo, guard, time, ids)
+        val setInfo = SetItemInfoUseCase(repo, FakeCraftRepository())
         val date = java.time.LocalDate.of(2026, 12, 6)
-        setDate("e", lutin.id, date)
-        // La tradition passe au programme avec sa date ; le souvenir la garde.
-        assertEquals(date, repo.getYear("e", lutin.id)?.date)
+        setInfo(ProgramKind.TRADITION, lutin.id, date, " Valencin ")
+        // Date et lieu sont de simples informations : la tradition ne passe pas au programme.
+        assertEquals(date, repo.getTradition(lutin.id)?.date)
+        assertEquals("Valencin", repo.getTradition(lutin.id)?.place)
+        assertNull(repo.getYear("e", lutin.id))
+        // Enregistrer la tradition garde sa date et son lieu.
+        save(lutin.id, TraditionDraft("Le lutin", date = date, place = "Valencin"))
+        assertEquals("Valencin", repo.getTradition(lutin.id)?.place)
+        setInfo(ProgramKind.TRADITION, lutin.id, null, "")
+        assertEquals(null, repo.getTradition(lutin.id)?.date)
         SaveTraditionMemoryUseCase(repo, photos, guard, time, ids)("e", lutin.id, true, null, "Magique")
-        assertEquals(date, repo.getYear("e", lutin.id)?.date)
-        setDate("e", lutin.id, null)
-        assertEquals(null, repo.getYear("e", lutin.id)?.date)
-        assertEquals(AppResult.Failure(AppError.ReadOnly), setDate("old", lutin.id, date))
         // Faite, puis retirée de la liste : archivée, ses souvenirs restent pour les Noëls passés.
         DeleteTraditionUseCase(repo, photos)(lutin.id)
         assertEquals(true, repo.getTradition(lutin.id)?.archived)

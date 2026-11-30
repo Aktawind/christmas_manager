@@ -48,18 +48,20 @@ import java.time.LocalDate
 internal fun ProgramMemoryDialog(
     title: String,
     memory: ProgramMemory?,
+    initialDate: LocalDate?,
+    initialPlace: String,
     defaultDate: LocalDate,
     placeholder: String,
     onImportPhoto: (String, (String) -> Unit) -> Unit,
-    onSave: (ProgramMemory) -> Unit,
+    onSave: (ProgramMemory, LocalDate?, String) -> Unit,
     onRemove: (() -> Unit)?,
     onDismiss: () -> Unit,
 ) {
     var done by rememberSaveable { mutableStateOf(memory?.done ?: false) }
-    var date by rememberSaveable { mutableStateOf(memory?.date) }
+    var date by rememberSaveable { mutableStateOf(initialDate) }
     var photo by rememberSaveable { mutableStateOf(memory?.photoPath) }
     var note by rememberSaveable { mutableStateOf(memory?.note.orEmpty()) }
-    var place by rememberSaveable { mutableStateOf(memory?.place.orEmpty()) }
+    var place by rememberSaveable { mutableStateOf(initialPlace) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
@@ -84,7 +86,7 @@ internal fun ProgramMemoryDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(ProgramMemory(done, photo, note, date, place)) }) { Text(stringResource(UiR.string.action_save)) }
+            TextButton(onClick = { onSave(ProgramMemory(done, photo, note), date, place) }) { Text(stringResource(UiR.string.action_save)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.action_cancel)) } },
     )
@@ -165,6 +167,7 @@ internal fun CraftIdeasDialog(ideas: List<CraftIdea>, onAdd: (List<CraftIdea>) -
 internal fun InspirationDialog(
     inspiration: Inspiration?,
     initialKind: InspirationKind,
+    defaultDate: LocalDate,
     onDuplicate: (() -> Unit)?,
     onImportPhoto: (String, (String) -> Unit) -> Unit,
     onSave: (InspirationDraft) -> Unit,
@@ -176,6 +179,8 @@ internal fun InspirationDialog(
     var photo by rememberSaveable { mutableStateOf(inspiration?.photoPath) }
     var url by rememberSaveable { mutableStateOf(inspiration?.url.orEmpty()) }
     var notes by rememberSaveable { mutableStateOf(inspiration?.notes.orEmpty()) }
+    var date by rememberSaveable { mutableStateOf(inspiration?.date) }
+    var place by rememberSaveable { mutableStateOf(inspiration?.place.orEmpty()) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(if (inspiration == null) R.string.inspiration_new else R.string.inspiration_edit)) },
@@ -196,6 +201,8 @@ internal fun InspirationDialog(
                 PhotoField(path = photo, onPicked = { uri ->
                     onImportPhoto(uri) { photo = it }
                 }, onRemove = { photo = null }, placeholder = kind.emoji)
+                DateField(date, { date = it }, defaultDate)
+                TextInput(place, { place = it }, stringResource(R.string.memory_place), Modifier.fillMaxWidth())
                 TextInput(notes, { notes = it }, stringResource(R.string.field_notes), Modifier.fillMaxWidth(), singleLine = false)
                 if (onDuplicate != null) {
                     OutlinedButton(onClick = onDuplicate) { Text(stringResource(UiR.string.action_duplicate)) }
@@ -203,7 +210,7 @@ internal fun InspirationDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(InspirationDraft(title, kind, photo, url, notes)) }, enabled = title.isNotBlank()) {
+            TextButton(onClick = { onSave(InspirationDraft(title, kind, photo, url, notes, date, place)) }, enabled = title.isNotBlank()) {
                 Text(stringResource(UiR.string.action_save))
             }
         },

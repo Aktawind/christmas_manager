@@ -192,7 +192,7 @@ Pas de dates ni de priorités (ADR 0006).
 | S-005 | Comparaison avec le Noël précédent, dans le bilan (sans jugement)                | ✅ |
 | S-006 | Export PDF du livre de l'année                                                   | ⏸️ |
 | T-028 | Bricolages sans fournitures ni prix (juste des notes) ; plus de poste « Atelier » dans les comptes | 🧪 |
-| T-026 | Un lieu (facultatif) au programme, affiché sur les cartes (programme et listes) | 🧪 |
+| T-026 | Date et lieu facultatifs pour chaque tradition, inspiration, bricolage : de simples informations, sans lien avec « au programme », affichées sur les cartes | 🧪 |
 | T-027 | « Fait » bien visible : contour vert, rond vert avec coche blanche, voile vert sur la photo | 🧪 |
 | S-008 | Livre (écran et PDF) dans l'ordre : chiffres, journal, traditions, vu-lu-écouté, bricolages, calendriers, préparations, repas, cadeaux ; journal toujours dans le PDF | 🧪 |
 | X-008 | Toutes les cases à cocher rebondissent et lancent des étincelles dorées (`MagicCheckbox`) | 🧪 |

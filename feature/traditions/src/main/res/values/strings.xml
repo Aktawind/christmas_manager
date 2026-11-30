@@ -76,7 +76,7 @@
     <string name="craft_year_title">Noël %1$d</string>
     <string name="craft_result_photo">La photo du résultat</string>
     <string name="craft_history">Déjà fait</string>
-    <string name="memory_date">Date prévue cette année</string>
+    <string name="memory_date">Date (facultative)</string>
     <string name="memory_place">Lieu (facultatif), ex. Valencin</string>
     <string name="tradition_this_year">Noël %1$d</string>
     <string name="tradition_in_program">Au programme cette année</string>
@@ -87,5 +87,4 @@
     <string name="program_group_progress">%1$d sur %2$d faits</string>
     <string name="program_done_label">%1$s : fait. Toucher pour décocher</string>
     <string name="program_todo_label">%1$s : à faire. Toucher pour cocher</string>
-    <string name="tradition_planned_on">📅 %1$s ✓</string>
 </resources>

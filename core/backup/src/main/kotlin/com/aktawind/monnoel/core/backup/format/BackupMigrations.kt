@@ -57,6 +57,8 @@ internal object BackupMigrations {
         12 to { json -> json },
         // v12 -> v13 (v1.0.0) : traditions, inspirations et bricolages gérés de la même façon.
         13 to { json -> unifyProgram(json) },
+        // v13 -> v14 (v1.0.0) : date et lieu portés par la tradition / l'inspiration / le bricolage.
+        14 to { json -> moveDateAndPlace(json) },
     )
 
     fun upgrade(data: JsonObject, fromVersion: Int): JsonObject {
@@ -66,6 +68,33 @@ internal object BackupMigrations {
             current = step(current)
         }
         return current
+    }
+
+    /** Chaque élément reprend la date et le lieu de son année la plus récente. */
+    private fun moveDateAndPlace(json: JsonObject): JsonObject {
+        fun JsonElement.str(key: String) = (this as? JsonObject)?.get(key)?.jsonPrimitive?.contentOrNull
+        val yearOf = json["editions"]?.jsonArray.orEmpty().associate { it.str("id") to (it.str("year")?.toIntOrNull() ?: 0) }
+        val result = json.toMutableMap()
+        listOf(
+            Triple("traditions", "traditionYears", "traditionId"),
+            Triple("inspirations", "inspirationYears", "inspirationId"),
+            Triple("crafts", "craftYears", "craftId"),
+        ).forEach { (items, years, key) ->
+            val byItem = json[years]?.jsonArray.orEmpty()
+                .sortedByDescending { yearOf[it.str("editionId")] ?: 0 }
+                .groupBy { it.str(key) }
+            val list = json[items]?.jsonArray ?: return@forEach
+            result[items] = JsonArray(
+                list.map { element ->
+                    val o = element.jsonObject.toMutableMap()
+                    val rows = byItem[element.str("id")].orEmpty()
+                    rows.firstNotNullOfOrNull { it.str("date") }?.let { o["date"] = JsonPrimitive(it) }
+                    rows.firstNotNullOfOrNull { it.str("place")?.takeIf(String::isNotBlank) }?.let { o["place"] = JsonPrimitive(it) }
+                    JsonObject(o)
+                },
+            )
+        }
+        return JsonObject(result)
     }
 
     /**

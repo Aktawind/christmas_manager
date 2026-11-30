@@ -142,6 +142,8 @@ class BackupArchiveTest {
         assertEquals(true, year.done)
         assertEquals("2026-12-19", year.date)
         assertEquals("PLANNED", decoded.craftYears.single().status)
+        // v14 : la date devient une information de l'inspiration elle-même.
+        assertEquals("2026-12-19", decoded.inspirations.first().date)
     }
 
     private fun zipOf(vararg entries: Pair<String, String>): ByteArray {
