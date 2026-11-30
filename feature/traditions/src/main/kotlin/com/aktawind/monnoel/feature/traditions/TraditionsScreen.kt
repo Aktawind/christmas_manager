@@ -1,34 +1,33 @@
 package com.aktawind.monnoel.feature.traditions
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.items as lazyItems
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.outlined.CheckCircle as OutlinedCheckCircle
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -50,6 +49,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -61,21 +61,29 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.aktawind.monnoel.core.designsystem.component.SparkleBurst
 import com.aktawind.monnoel.core.designsystem.theme.LocalMonNoelColors
-import com.aktawind.monnoel.core.model.DecorPlace
-import com.aktawind.monnoel.core.model.Inspiration
+import com.aktawind.monnoel.core.domain.traditions.ProgramKind
+import com.aktawind.monnoel.core.domain.traditions.ProgramMemory
 import com.aktawind.monnoel.core.model.InspirationKind
-import com.aktawind.monnoel.core.model.Tradition
-import com.aktawind.monnoel.core.model.TraditionYear
 import com.aktawind.monnoel.core.ui.EmptyState
 import com.aktawind.monnoel.core.ui.PhotoImage
 import com.aktawind.monnoel.core.ui.R as UiR
 import com.aktawind.monnoel.core.ui.emoji
 import com.aktawind.monnoel.core.ui.label
-import com.aktawind.monnoel.core.ui.longDateFormat
 import com.aktawind.monnoel.core.ui.resolve
 import com.aktawind.monnoel.core.ui.shortDateFormat
 import java.time.LocalDate
+
+/** Ce qu'une carte affiche, pour les trois listes d'envies. */
+internal data class WishCardData(
+    val kind: ProgramKind,
+    val id: String,
+    val title: String,
+    val photoPath: String?,
+    val placeholder: String,
+    val subtitle: String,
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -87,20 +95,16 @@ fun TraditionsRoute(
     viewModel: TraditionsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    // 0 : au programme ; 1 : nos traditions ; 2 : inspirations ; 3 : bricolages ; 4 : décoration.
+    // 0 : au programme ; 1 : traditions ; 2 : inspirations ; 3 : bricolages.
     var tab by rememberSaveable { mutableIntStateOf(viewModel.initialTab) }
+    // Élément dont on ouvre le souvenir : "KIND:id".
     var memoryFor by rememberSaveable { mutableStateOf<String?>(null) }
     var picking by rememberSaveable { mutableStateOf(false) }
     var pickingCrafts by rememberSaveable { mutableStateOf(false) }
-    // null : fermé ; "" : nouvelle déco ; sinon son id.
-    var decorOpen by rememberSaveable { mutableStateOf(viewModel.initialDecorId) }
-    // Filtres remontés ici : « + Inspiration » / « + Déco » reprennent l'étiquette choisie.
-    var kindFilter by rememberSaveable { mutableStateOf<InspirationKind?>(null) }
-    var decorFilter by remember { mutableStateOf<DecorFilter>(DecorFilter.All) }
-    val defaultDate = state.edition?.year?.let { defaultDateFor(it) } ?: LocalDate.now()
-    val copyTitle = stringResource(UiR.string.copy_title, "%s")
     // null : fermé ; "" : nouvelle inspiration ; sinon son id.
     var inspirationOpen by rememberSaveable { mutableStateOf(viewModel.initialInspirationId) }
+    // Le filtre remonté ici : « + Inspiration » reprend l'étiquette choisie.
+    var kindFilter by rememberSaveable { mutableStateOf<InspirationKind?>(null) }
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
     LaunchedEffect(state.message) {
@@ -109,6 +113,9 @@ fun TraditionsRoute(
             viewModel.messageShown()
         }
     }
+    val cards = rememberCards(state)
+    val defaultDate = state.edition?.year?.let { defaultDateFor(it) } ?: LocalDate.now()
+    val copyTitle = stringResource(UiR.string.copy_title, "%s")
     Scaffold(
         topBar = {
             Column {
@@ -121,13 +128,7 @@ fun TraditionsRoute(
                     },
                 )
                 PrimaryScrollableTabRow(selectedTabIndex = tab, edgePadding = 16.dp) {
-                    listOf(
-                        R.string.tab_program,
-                        R.string.tab_traditions,
-                        R.string.tab_inspirations,
-                        R.string.tab_crafts,
-                        R.string.tab_decor,
-                    )
+                    listOf(R.string.tab_program, R.string.tab_traditions, R.string.tab_inspirations, R.string.tab_crafts)
                         .forEachIndexed { index, title ->
                             Tab(selected = tab == index, onClick = { tab = index }, text = { Text(stringResource(title)) })
                         }
@@ -142,8 +143,7 @@ fun TraditionsRoute(
                         when (tab) {
                             TAB_TRADITIONS -> onNewTradition()
                             TAB_INSPIRATIONS -> inspirationOpen = ""
-                            TAB_CRAFTS -> onNewCraft()
-                            else -> decorOpen = ""
+                            else -> onNewCraft()
                         }
                     },
                     icon = { Icon(Icons.Filled.Add, contentDescription = null) },
@@ -151,8 +151,7 @@ fun TraditionsRoute(
                         val label = when (tab) {
                             TAB_TRADITIONS -> R.string.fab_tradition
                             TAB_INSPIRATIONS -> R.string.fab_inspiration
-                            TAB_CRAFTS -> R.string.fab_craft
-                            else -> R.string.fab_decor
+                            else -> R.string.fab_craft
                         }
                         Text(stringResource(label))
                     },
@@ -161,58 +160,102 @@ fun TraditionsRoute(
         },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
+            val onPlanned = { card: WishCardData, planned: Boolean ->
+                viewModel.setPlanned(card.kind, card.id, planned)
+                Unit
+            }
             when (tab) {
-                0 -> ProgramTab(
+                TAB_PROGRAM -> ProgramTab(
                     state,
-                    onDone = { id, done ->
-                        val year = state.program[id]
-                        viewModel.saveMemory(id, done, year?.memoryPhotoPath, year?.memoryNote.orEmpty(), year?.date)
-                    },
-                    onMemory = { memoryFor = it },
-                    onGoToCatalog = { tab = 1 },
+                    cards,
+                    onDone = { card, done -> viewModel.setDone(card.kind, card.id, done) },
+                    onOpen = { memoryFor = "${it.kind.name}:${it.id}" },
+                    onGoToLists = { tab = TAB_TRADITIONS },
                 )
-                1 -> TraditionsTab(
+                TAB_TRADITIONS -> WishList(
                     state,
-                    onOpen = onOpenTradition,
-                    onFavorite = viewModel::toggleFavorite,
-                    onPlanned = { id, planned -> viewModel.setPlanned(id, planned) },
+                    cards.getValue(ProgramKind.TRADITION),
+                    header = stringResource(R.string.catalog_title),
+                    ideasCount = state.ideas.size,
                     onPick = { picking = true },
+                    empty = {
+                        EmptyState("❤️", stringResource(R.string.traditions_empty_title), stringResource(R.string.traditions_empty_message))
+                    },
+                    onOpen = { onOpenTradition(it.id) },
+                    onPlanned = onPlanned,
                 )
-                TAB_INSPIRATIONS -> InspirationsTab(
+                TAB_INSPIRATIONS -> WishList(
                     state,
-                    kindFilter = kindFilter,
-                    onFilter = { kindFilter = it },
-                    onOpen = { inspirationOpen = it },
-                    onDone = { id, done -> viewModel.setInspirationDone(id, done) },
+                    cards.getValue(ProgramKind.INSPIRATION).filter { c ->
+                        kindFilter == null || state.inspirations.firstOrNull { it.id == c.id }?.kind == kindFilter
+                    },
+                    header = null,
+                    ideasCount = 0,
+                    onPick = {},
+                    filters = {
+                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilterChip(
+                                selected = kindFilter == null,
+                                onClick = { kindFilter = null },
+                                label = { Text(stringResource(R.string.filter_everything)) },
+                            )
+                            InspirationKind.entries.forEach { k ->
+                                FilterChip(
+                                    selected = kindFilter == k,
+                                    onClick = { kindFilter = k },
+                                    label = { Text("${k.emoji} ${stringResource(k.label)}") },
+                                )
+                            }
+                        }
+                    },
+                    empty = {
+                        EmptyState(
+                            "🎬",
+                            stringResource(R.string.inspirations_empty_title),
+                            stringResource(R.string.inspirations_empty_message),
+                        )
+                    },
+                    onOpen = { inspirationOpen = it.id },
+                    onPlanned = onPlanned,
                 )
-                TAB_CRAFTS -> CraftsTab(
+                else -> WishList(
                     state,
-                    onOpen = onOpenCraft,
-                    onStatus = { id, status -> viewModel.setCraftStatus(id, status) },
+                    cards.getValue(ProgramKind.CRAFT),
+                    header = stringResource(R.string.crafts_title),
+                    ideasCount = state.craftIdeas.size,
                     onPick = { pickingCrafts = true },
-                )
-                else -> DecorTab(
-                    state,
-                    filter = decorFilter,
-                    onFilter = { decorFilter = it },
-                    onOpen = { decorOpen = it },
-                    onFavorite = viewModel::toggleDecorFavorite,
+                    empty = {
+                        EmptyState("✂️", stringResource(R.string.crafts_empty_title), stringResource(R.string.crafts_empty_message))
+                    },
+                    onOpen = { onOpenCraft(it.id) },
+                    onPlanned = onPlanned,
                 )
             }
         }
     }
 
-    memoryFor?.let { id ->
-        val tradition = state.traditions.firstOrNull { it.id == id }
-        if (tradition != null) {
-            MemoryDialog(
-                tradition = tradition,
-                year = state.program[id],
+    memoryFor?.let { key ->
+        val kind = ProgramKind.valueOf(key.substringBefore(':'))
+        val id = key.substringAfter(':')
+        val card = cards[kind]?.firstOrNull { it.id == id }
+        if (card != null) {
+            ProgramMemoryDialog(
+                title = card.title,
+                memory = state.memory(kind, id),
                 defaultDate = defaultDate,
+                placeholder = card.placeholder,
                 onImportPhoto = viewModel::importPhoto,
-                onSave = { done, photo, note, date ->
-                    viewModel.saveMemory(id, done, photo, note, date)
+                onSave = {
+                    viewModel.saveMemory(kind, id, it)
                     memoryFor = null
+                },
+                onRemove = if (state.canPlan) {
+                    {
+                        viewModel.setPlanned(kind, id, false)
+                        memoryFor = null
+                    }
+                } else {
+                    null
                 },
                 onDismiss = {
                     viewModel.discardPhotos()
@@ -222,52 +265,16 @@ fun TraditionsRoute(
         }
     }
     if (picking) {
-        IdeasDialog(
-            ideas = state.ideas,
-            onAdd = {
-                viewModel.addIdeas(it)
-                picking = false
-            },
-            onDismiss = { picking = false },
-        )
+        IdeasDialog(state.ideas, onAdd = {
+            viewModel.addIdeas(it)
+            picking = false
+        }, onDismiss = { picking = false })
     }
     if (pickingCrafts) {
-        CraftIdeasDialog(
-            ideas = state.craftIdeas,
-            onAdd = {
-                viewModel.addCraftIdeas(it)
-                pickingCrafts = false
-            },
-            onDismiss = { pickingCrafts = false },
-        )
-    }
-    decorOpen?.let { id ->
-        val decor = state.decor.firstOrNull { it.id == id }
-        if (id.isEmpty() || decor != null) {
-            DecorDialog(
-                decor = decor,
-                initialPlace = (decorFilter as? DecorFilter.Place)?.place ?: DecorPlace.TREE,
-                initialFavorite = decorFilter == DecorFilter.Favorites,
-                onDuplicate = decor?.let { d ->
-                    { viewModel.duplicateDecor(d.id, if (d.title.isBlank()) "" else copyTitle.format(d.title)) { decorOpen = it } }
-                },
-                onImportPhoto = viewModel::importPhoto,
-                onSave = { draft ->
-                    viewModel.saveDecor(decor?.id, draft)
-                    decorOpen = null
-                },
-                onDelete = decor?.let { d ->
-                    {
-                        viewModel.deleteDecor(d.id)
-                        decorOpen = null
-                    }
-                },
-                onDismiss = {
-                    viewModel.discardPhotos()
-                    decorOpen = null
-                },
-            )
-        }
+        CraftIdeasDialog(state.craftIdeas, onAdd = {
+            viewModel.addCraftIdeas(it)
+            pickingCrafts = false
+        }, onDismiss = { pickingCrafts = false })
     }
     inspirationOpen?.let { id ->
         val inspiration = state.inspirations.firstOrNull { it.id == id }
@@ -275,15 +282,12 @@ fun TraditionsRoute(
             InspirationDialog(
                 inspiration = inspiration,
                 initialKind = kindFilter ?: InspirationKind.FILM,
-                date = inspiration?.let { state.inspirationDates[it.id] },
-                canDate = state.edition != null && !state.readOnly,
-                defaultDate = defaultDate,
                 onDuplicate = inspiration?.let { i ->
                     { viewModel.duplicateInspiration(i.id, copyTitle.format(i.title)) { inspirationOpen = it } }
                 },
                 onImportPhoto = viewModel::importPhoto,
-                onSave = { draft, date ->
-                    viewModel.saveInspiration(inspiration?.id, draft, date)
+                onSave = { draft ->
+                    viewModel.saveInspiration(inspiration?.id, draft)
                     inspirationOpen = null
                 },
                 onDelete = inspiration?.let { i ->
@@ -301,301 +305,272 @@ fun TraditionsRoute(
     }
 }
 
+/** Les cartes des trois listes, avec leur sous-titre. */
 @Composable
-private fun ProgramTab(state: TraditionsUiState, onDone: (String, Boolean) -> Unit, onMemory: (String) -> Unit, onGoToCatalog: () -> Unit) {
-    val secondary = LocalMonNoelColors.current.secondaryText
-    val planned = state.traditions.filter { it.id in state.program }
-    LazyColumn(
-        Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 48.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        val edition = state.edition
-        if (edition == null || (planned.isEmpty() && !state.loading)) {
-            item {
-                EmptyState("🗓️", stringResource(R.string.program_empty_title), stringResource(R.string.program_empty_message)) {
-                    OutlinedButton(onClick = onGoToCatalog) { Text(stringResource(R.string.program_go_catalog)) }
-                }
-            }
-            return@LazyColumn
-        }
-        item {
-            val done = planned.count { state.program[it.id]?.done == true }
-            Column(Modifier.widthIn(max = 840.dp).fillMaxWidth()) {
-                Text(
-                    stringResource(R.string.program_title, edition.year),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    modifier = Modifier.semantics { heading() },
-                )
-                Text(
-                    stringResource(R.string.program_progress, done, planned.size),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = secondary,
-                )
-            }
-        }
-        // À faire : d'abord celles qui ont une date (dans l'ordre), puis par période.
-        // Les traditions faites descendent dans « Faites cette année ».
-        val (doneList, todo) = planned.partition { state.program[it.id]?.done == true }
-        val order = compareBy<Tradition>({ state.program[it.id]?.date ?: LocalDate.MAX }, { it.period.ordinal })
-        lazyItems(todo.sortedWith(order), key = { it.id }) { tradition ->
-            Box(Modifier.widthIn(max = 840.dp).fillMaxWidth()) {
-                ProgramRow(
-                    tradition,
-                    state.program.getValue(tradition.id),
-                    state.readOnly,
-                    onDone = { onDone(tradition.id, it) },
-                    onClick = { onMemory(tradition.id) },
-                )
-            }
-        }
-        if (doneList.isNotEmpty()) {
-            item(key = "done-title") {
-                Text(
-                    stringResource(R.string.program_done_group, doneList.size),
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                    color = secondary,
-                    modifier = Modifier.widthIn(max = 840.dp).fillMaxWidth().padding(top = 20.dp, bottom = 4.dp).semantics { heading() },
-                )
-            }
-            lazyItems(doneList.sortedWith(order), key = { it.id }) { tradition ->
-                Box(Modifier.widthIn(max = 840.dp).fillMaxWidth()) {
-                    ProgramRow(
-                        tradition,
-                        state.program.getValue(tradition.id),
-                        state.readOnly,
-                        onDone = { onDone(tradition.id, it) },
-                        onClick = { onMemory(tradition.id) },
-                    )
-                }
-            }
-        }
-    }
+private fun rememberCards(state: TraditionsUiState): Map<ProgramKind, List<WishCardData>> {
+    val supplies = stringResource(R.string.craft_supplies_short)
+    return mapOf(
+        ProgramKind.TRADITION to state.traditions.map {
+            WishCardData(
+                ProgramKind.TRADITION,
+                it.id,
+                it.name,
+                it.photoPath,
+                it.category.emoji,
+                "${stringResource(it.category.label)} · ${stringResource(it.period.label)}",
+            )
+        },
+        ProgramKind.INSPIRATION to state.inspirations.map {
+            WishCardData(ProgramKind.INSPIRATION, it.id, it.title, it.photoPath, it.kind.emoji, stringResource(it.kind.label))
+        },
+        ProgramKind.CRAFT to state.crafts.map { craft ->
+            val list = state.craftSupplies[craft.id].orEmpty()
+            val detail = if (list.isEmpty()) null else "${list.count { it.id in state.craftBought }}/${list.size} $supplies"
+            WishCardData(
+                ProgramKind.CRAFT,
+                craft.id,
+                craft.title,
+                craft.photoPath,
+                craft.category.emoji,
+                listOfNotNull(stringResource(craft.category.label), detail).joinToString(" · "),
+            )
+        },
+    )
 }
 
+/** Une liste d'envies : des cartes, plusieurs par ligne, avec « Au programme » à toucher. */
 @Composable
-private fun TraditionsTab(
+private fun WishList(
     state: TraditionsUiState,
-    onOpen: (String) -> Unit,
-    onFavorite: (Tradition) -> Unit,
-    onPlanned: (String, Boolean) -> Unit,
+    cards: List<WishCardData>,
+    header: String?,
+    ideasCount: Int,
     onPick: () -> Unit,
+    empty: @Composable () -> Unit,
+    onOpen: (WishCardData) -> Unit,
+    onPlanned: (WishCardData, Boolean) -> Unit,
+    filters: (@Composable () -> Unit)? = null,
 ) {
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(320.dp),
+        columns = GridCells.Adaptive(210.dp),
         contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 96.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
-        val edition = state.edition
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    stringResource(R.string.catalog_title),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    modifier = Modifier.weight(1f).semantics { heading() },
-                )
-                if (state.ideas.isNotEmpty()) {
-                    OutlinedButton(onClick = onPick) { Text(stringResource(R.string.ideas_pick, state.ideas.size)) }
+        if (header != null) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        header,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        modifier = Modifier.weight(1f).semantics { heading() },
+                    )
+                    if (ideasCount > 0) OutlinedButton(onClick = onPick) { Text(stringResource(R.string.ideas_pick, ideasCount)) }
                 }
             }
         }
-        if (state.traditions.isEmpty() && !state.loading) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                EmptyState("❤️", stringResource(R.string.traditions_empty_title), stringResource(R.string.traditions_empty_message))
-            }
-        }
-        items(state.traditions, key = { it.id }) { tradition ->
-            TraditionCard(
-                tradition,
-                planned = tradition.id in state.program,
-                date = state.program[tradition.id]?.date,
-                years = state.doneYears[tradition.id].orEmpty(),
-                canPlan = edition != null && !state.readOnly,
-                onClick = { onOpen(tradition.id) },
-                onFavorite = { onFavorite(tradition) },
-                onPlanned = { onPlanned(tradition.id, it) },
+        if (filters != null) item(span = { GridItemSpan(maxLineSpan) }) { filters() }
+        if (cards.isEmpty() && !state.loading) item(span = { GridItemSpan(maxLineSpan) }) { empty() }
+        items(cards, key = { it.id }) { card ->
+            val memory = state.memory(card.kind, card.id)
+            WishCard(
+                card,
+                planned = memory != null,
+                date = memory?.date,
+                years = state.doneYears[card.kind to card.id].orEmpty(),
+                canPlan = state.canPlan,
+                onClick = { onOpen(card) },
+                onPlanned = { onPlanned(card, it) },
             )
         }
     }
 }
 
 @Composable
-private fun ProgramRow(tradition: Tradition, year: TraditionYear, readOnly: Boolean, onDone: (Boolean) -> Unit, onClick: () -> Unit) {
-    val secondary = LocalMonNoelColors.current.secondaryText
-    Column(Modifier.fillMaxWidth()) {
-        Row(
-            Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Checkbox(checked = year.done, onCheckedChange = if (readOnly) null else onDone)
-            PhotoImage(
-                year.memoryPhotoPath ?: tradition.photoPath,
-                null,
-                size = 44.dp,
-                shape = MaterialTheme.shapes.small,
-                placeholder = tradition.category.emoji,
-            )
-            Column(Modifier.weight(1f)) {
-                Text(
-                    tradition.name,
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                        textDecoration = if (year.done) TextDecoration.LineThrough else TextDecoration.None,
-                    ),
-                    color = if (year.done) secondary else MaterialTheme.colorScheme.onSurface,
-                )
-                val detail = listOfNotNull(
-                    year.date?.let { "📅 " + it.format(longDateFormat) },
-                    year.memoryNote.ifBlank { null } ?: stringResource(tradition.period.label),
-                ).joinToString(" · ")
-                Text(detail, style = MaterialTheme.typography.bodySmall, color = secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-    }
-}
-
-@Composable
-private fun TraditionCard(
-    tradition: Tradition,
+private fun WishCard(
+    card: WishCardData,
     planned: Boolean,
     date: LocalDate?,
     years: List<Int>,
     canPlan: Boolean,
     onClick: () -> Unit,
-    onFavorite: () -> Unit,
     onPlanned: (Boolean) -> Unit,
 ) {
     val secondary = LocalMonNoelColors.current.secondaryText
     Card(onClick = onClick, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            PhotoImage(tradition.photoPath, null, size = 96.dp, shape = RectangleShape, placeholder = tradition.category.emoji)
-            Column(
-                Modifier.weight(1f).padding(start = 12.dp, top = 6.dp, bottom = 6.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(tradition.name, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(
-                    "${stringResource(tradition.category.label)} · ${stringResource(tradition.period.label)}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = secondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (years.isNotEmpty()) {
-                    Text(
-                        stringResource(R.string.tradition_done_years, years.joinToString(", ")),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = secondary,
-                    )
-                }
-                if (canPlan) {
-                    FilterChip(
-                        selected = planned,
-                        onClick = { onPlanned(!planned) },
-                        label = {
-                            val label = stringResource(if (planned) R.string.tradition_planned else R.string.tradition_plan)
-                            Text(date?.let { "$label · 📅 ${it.format(shortDateFormat)}" } ?: label)
-                        },
-                    )
-                }
-            }
-            IconButton(onClick = onFavorite) {
-                Icon(
-                    if (tradition.favorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                    contentDescription = stringResource(
-                        if (tradition.favorite) R.string.tradition_unfavorite else R.string.tradition_favorite,
-                    ),
-                    tint = if (tradition.favorite) LocalMonNoelColors.current.burgundy else secondary,
+        PhotoImage(
+            card.photoPath,
+            null,
+            modifier = Modifier.fillMaxWidth().aspectRatio(1.5f),
+            size = 200.dp,
+            shape = RectangleShape,
+            placeholder = card.placeholder,
+        )
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(card.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                card.subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = secondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            // Ligne toujours présente : toutes les cartes gardent la même hauteur.
+            Text(
+                if (years.isEmpty()) "" else stringResource(R.string.tradition_done_years, years.joinToString(", ")),
+                style = MaterialTheme.typography.bodySmall,
+                color = secondary,
+                maxLines = 1,
+                minLines = 1,
+            )
+            if (canPlan) {
+                FilterChip(
+                    selected = planned,
+                    onClick = { onPlanned(!planned) },
+                    label = {
+                        val label = when {
+                            date != null -> stringResource(R.string.tradition_planned_on, date.format(dayMonthFormat))
+                            planned -> stringResource(R.string.tradition_planned)
+                            else -> stringResource(R.string.tradition_plan)
+                        }
+                        Text(label, maxLines = 1)
+                    },
                 )
             }
         }
     }
 }
 
+/**
+ * Au programme cette année : traditions, inspirations et bricolages, chacun dans son groupe.
+ * Ce qui a été fait reste dans son groupe, à la fin, coché.
+ */
 @Composable
-private fun InspirationsTab(
+private fun ProgramTab(
     state: TraditionsUiState,
-    kindFilter: InspirationKind?,
-    onFilter: (InspirationKind?) -> Unit,
-    onOpen: (String) -> Unit,
-    onDone: (String, Boolean) -> Unit,
+    cards: Map<ProgramKind, List<WishCardData>>,
+    onDone: (WishCardData, Boolean) -> Unit,
+    onOpen: (WishCardData) -> Unit,
+    onGoToLists: () -> Unit,
 ) {
-    val visible = state.inspirations.filter { kindFilter == null || it.kind == kindFilter }
+    val edition = state.edition
+    val groups = ProgramKind.entries.map { kind ->
+        kind to cards.getValue(kind).filter { state.memory(kind, it.id) != null }
+            .sortedWith(
+                compareBy({ state.memory(it.kind, it.id)?.done == true }, { state.memory(it.kind, it.id)?.date ?: LocalDate.MAX }),
+            )
+    }.filter { it.second.isNotEmpty() }
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(300.dp),
-        contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 96.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        columns = GridCells.Adaptive(240.dp),
+        contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 48.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = kindFilter == null, onClick = {
-                    onFilter(null)
-                }, label = { Text(stringResource(R.string.filter_everything)) })
-                InspirationKind.entries.forEach { k ->
-                    FilterChip(selected = kindFilter == k, onClick = {
-                        onFilter(k)
-                    }, label = { Text("${k.emoji} ${stringResource(k.label)}") })
+        if (edition == null || (groups.isEmpty() && !state.loading)) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                EmptyState("🗓️", stringResource(R.string.program_empty_title), stringResource(R.string.program_empty_message)) {
+                    OutlinedButton(onClick = onGoToLists) { Text(stringResource(R.string.program_go_catalog)) }
                 }
             }
+            return@LazyVerticalGrid
         }
-        if (state.inspirations.isEmpty() && !state.loading) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                EmptyState("🎬", stringResource(R.string.inspirations_empty_title), stringResource(R.string.inspirations_empty_message))
+        groups.forEach { (kind, list) -> programGroup(kind, list, state, onDone, onOpen) }
+    }
+}
+
+private fun LazyGridScope.programGroup(
+    kind: ProgramKind,
+    list: List<WishCardData>,
+    state: TraditionsUiState,
+    onDone: (WishCardData, Boolean) -> Unit,
+    onOpen: (WishCardData) -> Unit,
+) {
+    item(span = { GridItemSpan(maxLineSpan) }, key = "title-$kind") {
+        val done = list.count { state.memory(kind, it.id)?.done == true }
+        Column(Modifier.padding(top = 8.dp)) {
+            Text(
+                stringResource(kind.groupTitle),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(
+                stringResource(R.string.program_group_progress, done, list.size),
+                style = MaterialTheme.typography.bodySmall,
+                color = LocalMonNoelColors.current.secondaryText,
+            )
+        }
+    }
+    items(list, key = { "${kind.name}-${it.id}" }) { card ->
+        val memory = state.memory(kind, card.id) ?: ProgramMemory(false, null, "", null)
+        ProgramCard(card, memory, state.readOnly, onDone = { onDone(card, it) }, onClick = { onOpen(card) })
+    }
+}
+
+/** Une grande carte du programme : la photo (ou le souvenir), la date, le petit mot, et le rond « fait ». */
+@Composable
+private fun ProgramCard(card: WishCardData, memory: ProgramMemory, readOnly: Boolean, onDone: (Boolean) -> Unit, onClick: () -> Unit) {
+    val colors = LocalMonNoelColors.current
+    Card(onClick = onClick, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+        Box {
+            PhotoImage(
+                memory.photoPath ?: card.photoPath,
+                null,
+                modifier = Modifier.fillMaxWidth().aspectRatio(1.3f).alpha(if (memory.done) 0.75f else 1f),
+                size = 220.dp,
+                shape = RectangleShape,
+                placeholder = card.placeholder,
+            )
+            val label = stringResource(if (memory.done) R.string.program_done_label else R.string.program_todo_label, card.title)
+            SparkleBurst(memory.done, Modifier.align(Alignment.TopEnd).size(64.dp))
+            IconButton(
+                onClick = { onDone(!memory.done) },
+                enabled = !readOnly,
+                modifier = Modifier.align(Alignment.TopEnd).padding(6.dp)
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f), CircleShape),
+            ) {
+                Icon(
+                    if (memory.done) Icons.Filled.CheckCircle else Icons.Outlined.OutlinedCheckCircle,
+                    contentDescription = label,
+                    tint = if (memory.done) MaterialTheme.colorScheme.primary else colors.secondaryText,
+                    modifier = Modifier.size(30.dp),
+                )
             }
         }
-        items(visible, key = { it.id }) { inspiration ->
-            InspirationCard(
-                inspiration,
-                done = inspiration.id in state.inspirationsDone,
-                date = state.inspirationDates[inspiration.id],
-                canCheck = state.edition != null && !state.readOnly,
-                onClick = { onOpen(inspiration.id) },
-                onDone = { onDone(inspiration.id, it) },
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                card.title,
+                style = MaterialTheme.typography.titleMedium.copy(
+                    textDecoration = if (memory.done) TextDecoration.LineThrough else TextDecoration.None,
+                ),
+                color = if (memory.done) colors.secondaryText else MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            val detail = listOfNotNull(memory.date?.let { "📅 " + it.format(shortDateFormat) }, memory.note.ifBlank { null })
+                .joinToString(" · ")
+            Text(
+                detail.ifBlank { card.subtitle },
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.secondaryText,
+                maxLines = 1,
+                minLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
 }
 
-@Composable
-private fun InspirationCard(
-    inspiration: Inspiration,
-    done: Boolean,
-    date: LocalDate?,
-    canCheck: Boolean,
-    onClick: () -> Unit,
-    onDone: (Boolean) -> Unit,
-) {
-    Card(onClick = onClick, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            PhotoImage(inspiration.photoPath, null, size = 84.dp, shape = RectangleShape, placeholder = inspiration.kind.emoji)
-            Column(Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(inspiration.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(
-                    listOfNotNull(
-                        stringResource(inspiration.kind.label),
-                        date?.let {
-                            "📅 " + it.format(shortDateFormat)
-                        },
-                    ).joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = LocalMonNoelColors.current.secondaryText,
-                )
-                if (canCheck) {
-                    FilterChip(
-                        selected = done,
-                        onClick = { onDone(!done) },
-                        label = { Text(stringResource(if (done) R.string.inspiration_done else R.string.inspiration_todo)) },
-                    )
-                }
-            }
-        }
+private val ProgramKind.groupTitle: Int
+    get() = when (this) {
+        ProgramKind.TRADITION -> R.string.program_group_traditions
+        ProgramKind.INSPIRATION -> R.string.program_group_inspirations
+        ProgramKind.CRAFT -> R.string.program_group_crafts
     }
-}
+
+/** « 6 déc. », assez court pour la puce d'une carte. */
+private val dayMonthFormat = java.time.format.DateTimeFormatter.ofPattern("d MMM", java.util.Locale.FRENCH)
 
 /** Date proposée à l'ouverture du calendrier : aujourd'hui pendant la saison, sinon le 1er décembre. */
 internal fun defaultDateFor(year: Int): LocalDate {

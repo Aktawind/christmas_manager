@@ -144,3 +144,18 @@ data class PersonBudgetEntity(
     @ColumnInfo(name = "person_id") val personId: String,
     @ColumnInfo(name = "amount_cents") val amountCents: Long,
 )
+
+/** « C'est bon pour cette personne » : tous ses cadeaux sont trouvés pour ce Noël. */
+@Entity(
+    tableName = "person_gifts_done",
+    primaryKeys = ["edition_id", "person_id"],
+    foreignKeys = [
+        ForeignKey(entity = EditionEntity::class, parentColumns = ["id"], childColumns = ["edition_id"], onDelete = ForeignKey.CASCADE),
+        ForeignKey(entity = PersonEntity::class, parentColumns = ["id"], childColumns = ["person_id"], onDelete = ForeignKey.CASCADE),
+    ],
+    indices = [Index("person_id")],
+)
+data class PersonGiftsDoneEntity(
+    @ColumnInfo(name = "edition_id") val editionId: String,
+    @ColumnInfo(name = "person_id") val personId: String,
+)

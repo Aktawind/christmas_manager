@@ -61,6 +61,11 @@ interface PlannedGiftRepository {
     fun observeBudgets(editionId: String): Flow<List<PersonBudget>>
 
     suspend fun setBudget(editionId: String, personId: String, amountCents: Long?)
+
+    /** Personnes pour qui « c'est bon » (tous les cadeaux trouvés) pour un Noël. */
+    fun observeDonePersons(editionId: String): Flow<Set<String>>
+
+    suspend fun setPersonDone(editionId: String, personId: String, done: Boolean)
 }
 
 /** Stockage des photos (redimensionnées) dans le dossier des médias. */

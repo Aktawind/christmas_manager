@@ -2,6 +2,7 @@ package com.aktawind.monnoel.core.data.repository
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
@@ -30,6 +31,12 @@ class DataStoreUserPreferences @Inject constructor(private val store: DataStore<
         }
     }
 
+    override val fairyAnimations: Flow<Boolean> = store.data.map { it[FAIRY] ?: true }
+
+    override suspend fun setFairyAnimations(enabled: Boolean) {
+        store.edit { it[FAIRY] = enabled }
+    }
+
     override suspend fun setTheme(theme: ThemePreference) {
         store.edit { it[THEME] = theme.name }
     }
@@ -42,6 +49,7 @@ class DataStoreUserPreferences @Inject constructor(private val store: DataStore<
 
     private companion object {
         val THEME = stringPreferencesKey("theme")
+        val FAIRY = booleanPreferencesKey("fairy_animations")
         val SELECTED_EDITION = stringPreferencesKey("selected_edition_id")
         val DISABLED_SUGGESTIONS = stringSetPreferencesKey("disabled_suggestions")
     }

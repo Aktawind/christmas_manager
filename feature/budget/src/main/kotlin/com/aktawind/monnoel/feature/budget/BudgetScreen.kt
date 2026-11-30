@@ -281,7 +281,13 @@ private fun PostRow(post: PostBudget) {
         val budgetCents = post.budgetCents
         if (budgetCents != null) {
             Text(
-                stringResource(if (post.post == BudgetPost.GIFTS) R.string.post_envelopes else R.string.post_budgets),
+                stringResource(
+                    when (post.post) {
+                        BudgetPost.GIFTS -> R.string.post_envelopes
+                        BudgetPost.MEALS -> R.string.post_meals_estimated
+                        else -> R.string.post_budgets
+                    },
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.secondaryText,
                 modifier = Modifier.padding(start = 22.dp),
@@ -295,14 +301,6 @@ private fun PostRow(post: PostBudget) {
                     modifier = Modifier.fillMaxWidth().padding(start = 22.dp, top = 4.dp),
                 )
             }
-        }
-        if (post.post == BudgetPost.MEALS && post.plannedCents > post.spentCents) {
-            Text(
-                stringResource(R.string.post_meals_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.secondaryText,
-                modifier = Modifier.padding(start = 22.dp),
-            )
         }
     }
 }

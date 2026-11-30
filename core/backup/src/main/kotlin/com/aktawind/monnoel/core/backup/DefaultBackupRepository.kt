@@ -6,8 +6,10 @@ import androidx.core.net.toUri
 import androidx.documentfile.provider.DocumentFile
 import com.aktawind.monnoel.core.backup.data.BackupDataSource
 import com.aktawind.monnoel.core.backup.format.BackupArchive
+import com.aktawind.monnoel.core.backup.format.BackupData
 import com.aktawind.monnoel.core.backup.format.BackupException
 import com.aktawind.monnoel.core.backup.format.BackupManifest
+import com.aktawind.monnoel.core.backup.format.backupJson
 import com.aktawind.monnoel.core.common.AppError
 import com.aktawind.monnoel.core.common.AppInfo
 import com.aktawind.monnoel.core.common.AppResult
@@ -169,6 +171,19 @@ class DefaultBackupRepository @Inject constructor(
             .forEach { it.delete() }
     }
 
+    override suspend fun cleanUnusedPhotos(): AppResult<Int> = guarded {
+        // Tous les chemins de photos cités dans les données (cadeaux, cases, souvenirs, journal…).
+        val json = backupJson.encodeToString(BackupData.serializer(), dataSource.snapshot())
+        val used = PHOTO_PATH.findAll(json).map { it.groupValues[1] }.toSet()
+        val root = AppDirectories.media(context)
+        // Une photo toute récente peut appartenir à une saisie en cours : on la laisse.
+        val limit = System.currentTimeMillis() - 60 * 60 * 1000
+        root.walkTopDown().filter { it.isFile && it.lastModified() < limit }.count { file ->
+            val relative = file.relativeTo(root).invariantSeparatorsPath
+            relative !in used && file.delete()
+        }
+    }
+
     private suspend fun <T> guarded(block: suspend () -> T): AppResult<T> = withContext(io) {
         mutex.withLock {
             try {
@@ -199,3 +214,5 @@ class DefaultBackupRepository @Inject constructor(
         const val KEEP_SAFETY = 5
     }
 }
+
+private val PHOTO_PATH = Regex("\"(photos/[^\"]+)\"")

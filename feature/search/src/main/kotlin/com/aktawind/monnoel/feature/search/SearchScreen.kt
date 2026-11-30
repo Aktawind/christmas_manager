@@ -2,6 +2,7 @@ package com.aktawind.monnoel.feature.search
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -12,11 +13,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -66,7 +69,6 @@ private val LinkType.emoji: String
         LinkType.TRADITION -> "❤️"
         LinkType.INSPIRATION -> "🎬"
         LinkType.CRAFT -> "✂️"
-        LinkType.DECOR -> "🎄"
         LinkType.JOURNAL -> "📖"
     }
 
@@ -87,7 +89,6 @@ private val LinkType.groupLabel: Int
         LinkType.TRADITION -> R.string.search_traditions
         LinkType.INSPIRATION -> R.string.search_inspirations
         LinkType.CRAFT -> R.string.search_crafts
-        LinkType.DECOR -> R.string.search_decor
         LinkType.JOURNAL -> R.string.search_journal
     }
 
@@ -98,6 +99,14 @@ fun SearchRoute(onOpen: (LinkType, String) -> Unit, onBack: () -> Unit, viewMode
     var text by rememberSaveable { mutableStateOf("") }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    // Filtres : un type de résultats, un Noël (null = tout).
+    var typeFilter by rememberSaveable { mutableStateOf<LinkType?>(null) }
+    var yearFilter by rememberSaveable { mutableStateOf<Int?>(null) }
+    val years = state.results.values.flatten().mapNotNull { it.year }.distinct().sortedDescending()
+    val shown = state.results
+        .filterKeys { typeFilter == null || it == typeFilter }
+        .mapValues { (_, list) -> list.filter { yearFilter == null || it.year == null || it.year == yearFilter } }
+        .filterValues { it.isNotEmpty() }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -154,7 +163,46 @@ fun SearchRoute(onOpen: (LinkType, String) -> Unit, onBack: () -> Unit, viewMode
                 )
             }
         }
-        state.results.entries.forEachIndexed { index, (type, list) ->
+        if (state.results.isNotEmpty() && (state.results.size > 1 || years.size > 1)) {
+            item(key = "filters") {
+                Column(
+                    Modifier.widthIn(max = 840.dp).fillMaxWidth().padding(top = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = typeFilter == null,
+                            onClick = { typeFilter = null },
+                            label = { Text(stringResource(R.string.search_filter_all)) },
+                        )
+                        state.results.keys.forEach { t ->
+                            FilterChip(
+                                selected = typeFilter == t,
+                                onClick = { typeFilter = if (typeFilter == t) null else t },
+                                label = { Text("${t.emoji} ${stringResource(t.groupLabel)}") },
+                            )
+                        }
+                    }
+                    if (years.size > 1) {
+                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilterChip(
+                                selected = yearFilter == null,
+                                onClick = { yearFilter = null },
+                                label = { Text(stringResource(R.string.search_filter_all_years)) },
+                            )
+                            years.forEach { y ->
+                                FilterChip(
+                                    selected = yearFilter == y,
+                                    onClick = { yearFilter = if (yearFilter == y) null else y },
+                                    label = { Text(stringResource(R.string.search_filter_year, y)) },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        shown.entries.forEachIndexed { index, (type, list) ->
             item(key = "h-$type") {
                 Column(Modifier.widthIn(max = 840.dp).fillMaxWidth().padding(top = if (index == 0) 20.dp else 24.dp, bottom = 4.dp)) {
                     if (index >

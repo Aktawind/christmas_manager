@@ -52,4 +52,6 @@ data class MealDish(
     val ordered: Boolean,
     val sortOrder: Int,
     val createdAt: Instant,
+    /** Ce que le plat a vraiment coûté (facultatif). */
+    val realCostCents: Long? = null,
 )

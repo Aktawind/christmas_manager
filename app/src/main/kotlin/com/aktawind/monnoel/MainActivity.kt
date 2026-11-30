@@ -50,7 +50,13 @@ class MainActivity : ComponentActivity() {
                 ThemePreference.LIGHT -> false
                 ThemePreference.DARK -> true
             }
-            MonNoelTheme(darkTheme = dark) {
+            // Animations féériques : le réglage de l'app, et rien si Android supprime les animations.
+            val systemAnimations = android.provider.Settings.Global.getFloat(
+                contentResolver,
+                android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
+                1f,
+            ) != 0f
+            MonNoelTheme(darkTheme = dark, fairyAnimations = ready.fairyAnimations && systemAnimations) {
                 MonNoelApp(hasEditions = ready.hasEditions)
                 val sharedLoading by viewModel.sharedLoading.collectAsStateWithLifecycle()
                 if (sharedLoading) SharedLoadingDialog(onSkip = viewModel::skipSharedLoading)
@@ -69,7 +75,6 @@ class MainActivity : ComponentActivity() {
                             onDismiss = viewModel::dismissSharedIdea,
                             onSaveRecipe = viewModel::saveSharedRecipe,
                             onSaveInspiration = viewModel::saveSharedInspiration,
-                            onSaveDecor = viewModel::saveSharedDecor,
                         )
                     }
                 }
@@ -79,7 +84,6 @@ class MainActivity : ComponentActivity() {
                         val text = when (it) {
                             SharedSaved.RECIPE -> R.string.share_recipe_saved
                             SharedSaved.INSPIRATION -> R.string.share_inspiration_saved
-                            SharedSaved.DECOR -> R.string.share_decor_saved
                             SharedSaved.IDEA -> R.string.share_saved
                         }
                         Toast.makeText(this@MainActivity, text, Toast.LENGTH_SHORT).show()

@@ -64,16 +64,6 @@ internal fun ListsTabContent(state: GiftsUiState, onOpenPerson: (String) -> Unit
                 )
             }
         }
-        if (state.requests.isNotEmpty()) {
-            item {
-                Text(
-                    stringResource(R.string.lists_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = LocalMonNoelColors.current.secondaryText,
-                    modifier = Modifier.widthIn(max = 840.dp).fillMaxWidth().padding(top = 16.dp),
-                )
-            }
-        }
     }
 }
 

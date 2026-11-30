@@ -5,25 +5,23 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.aktawind.monnoel.core.common.AppResult
-import com.aktawind.monnoel.core.common.ApplicationScope
 import com.aktawind.monnoel.core.domain.edition.ObserveEditionsUseCase
 import com.aktawind.monnoel.core.domain.gifts.ChangeGiftStatusUseCase
 import com.aktawind.monnoel.core.domain.gifts.CreateIdeaRequestUseCase
+import com.aktawind.monnoel.core.domain.gifts.DeleteGiftUseCase
 import com.aktawind.monnoel.core.domain.gifts.DeleteIdeaRequestUseCase
+import com.aktawind.monnoel.core.domain.gifts.DeleteIdeaUseCase
 import com.aktawind.monnoel.core.domain.gifts.DeleteWhisperUseCase
 import com.aktawind.monnoel.core.domain.gifts.IdeaRequestRepository
 import com.aktawind.monnoel.core.domain.gifts.OfferIdeaUseCase
 import com.aktawind.monnoel.core.domain.gifts.PersonGiftBudget
-import com.aktawind.monnoel.core.domain.gifts.SaveWhisperUseCase
 import com.aktawind.monnoel.core.domain.gifts.SetIdeaRequestDoneUseCase
 import com.aktawind.monnoel.core.domain.gifts.SetPersonBudgetUseCase
-import com.aktawind.monnoel.core.domain.gifts.WhisperDraft
 import com.aktawind.monnoel.core.domain.gifts.WhisperRepository
 import com.aktawind.monnoel.core.domain.gifts.computeGiftBudget
 import com.aktawind.monnoel.core.domain.gifts.parseEuroToCents
 import com.aktawind.monnoel.core.domain.repository.GiftIdeaRepository
 import com.aktawind.monnoel.core.domain.repository.PersonRepository
-import com.aktawind.monnoel.core.domain.repository.PhotoRepository
 import com.aktawind.monnoel.core.domain.repository.PlannedGiftRepository
 import com.aktawind.monnoel.core.domain.tasks.TaskRepository
 import com.aktawind.monnoel.core.model.ChristmasEdition
@@ -38,11 +36,9 @@ import com.aktawind.monnoel.core.model.WhisperedIdea
 import com.aktawind.monnoel.core.ui.UiMessage
 import com.aktawind.monnoel.core.ui.toUiMessage
 import com.aktawind.monnoel.feature.gifts.R
-import com.aktawind.monnoel.feature.gifts.edit.PhotoDrafts
 import com.aktawind.monnoel.feature.gifts.navigation.PersonDestination
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -68,6 +64,8 @@ data class PersonUiState(
     val persons: List<Person> = emptyList(),
     /** Demandes d'idées rangées dans cette fiche, avec leur avancement (celui de leur tâche). */
     val requests: List<Pair<IdeaRequest, Boolean>> = emptyList(),
+    /** « C'est bon pour cette personne » pour le Noël affiché. */
+    val done: Boolean = false,
     val message: UiMessage? = null,
 ) {
     val readOnly: Boolean get() = edition?.isReadOnly == true
@@ -84,17 +82,15 @@ class PersonViewModel @Inject constructor(
     private val changeStatus: ChangeGiftStatusUseCase,
     private val offerIdea: OfferIdeaUseCase,
     whispers: WhisperRepository,
-    private val saveWhisper: SaveWhisperUseCase,
     private val deleteWhisper: DeleteWhisperUseCase,
+    private val deleteGift: DeleteGiftUseCase,
+    private val deleteIdea: DeleteIdeaUseCase,
     ideaRequests: IdeaRequestRepository,
     tasks: TaskRepository,
     private val createRequest: CreateIdeaRequestUseCase,
     private val setRequestDone: SetIdeaRequestDoneUseCase,
     private val deleteRequest: DeleteIdeaRequestUseCase,
-    private val photos: PhotoRepository,
-    @ApplicationScope appScope: CoroutineScope,
 ) : ViewModel() {
-    private val drafts = PhotoDrafts(photos, appScope)
 
     private val personId = savedStateHandle.toRoute<PersonDestination>().personId
     private val message = MutableStateFlow<UiMessage?>(null)
@@ -130,17 +126,23 @@ class PersonViewModel @Inject constructor(
     }
 
     private val whisperFlow = editionsState.flatMapLatest { state ->
-        val edition = state.current ?: return@flatMapLatest flowOf(emptyList<WhisperedIdea>() to emptyList<Pair<IdeaRequest, Boolean>>())
-        combine(whispers.observeWhispers(edition.id), ideaRequests.observeRequests(edition.id), tasks.observeTasks(edition.id)) { w, r, t ->
+        val edition =
+            state.current ?: return@flatMapLatest flowOf(Triple(emptyList<WhisperedIdea>(), emptyList<Pair<IdeaRequest, Boolean>>(), false))
+        combine(
+            whispers.observeWhispers(edition.id),
+            ideaRequests.observeRequests(edition.id),
+            tasks.observeTasks(edition.id),
+            gifts.observeDonePersons(edition.id),
+        ) { w, r, t, donePersons ->
             val done = t.associate { it.id to (it.status == TaskStatus.DONE) }
-            w to r.filter { it.personId == personId }.map { it to (it.taskId?.let(done::get) ?: false) }
+            Triple(w, r.filter { it.personId == personId }.map { it to (it.taskId?.let(done::get) ?: false) }, personId in donePersons)
         }
     }
 
     val uiState: StateFlow<PersonUiState> = combine(baseState, budgetFlow, whisperFlow, persons.observePersons(), message) {
             base,
             budget,
-            (edition, requestRows),
+            (edition, requestRows, isDone),
             people,
             msg,
         ->
@@ -151,6 +153,7 @@ class PersonViewModel @Inject constructor(
             editionWhispers = edition,
             persons = people,
             requests = requestRows,
+            done = isDone,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PersonUiState())
 
@@ -176,30 +179,19 @@ class PersonViewModel @Inject constructor(
         }
     }
 
-    fun saveWhisper(id: String?, draft: WhisperDraft) = viewModelScope.launch {
+    /** « C'est bon pour cette personne » : tous ses cadeaux sont trouvés ce Noël. */
+    fun setDone(done: Boolean) = viewModelScope.launch {
         val edition = uiState.value.edition ?: return@launch
-        when (val result = saveWhisper.invoke(id, edition.id, draft)) {
-            is AppResult.Success -> drafts.committed(draft.photoPath.takeUnless { draft.photoFromIdea })
-            is AppResult.Failure -> message.value = result.error.toUiMessage()
-        }
+        if (edition.isReadOnly) return@launch
+        gifts.setPersonDone(edition.id, personId, done)
     }
 
-    /** Importe une photo pour une idée soufflée ; [onImported] reçoit son chemin. */
-    fun importWhisperPhoto(uri: String, onImported: (String) -> Unit) = viewModelScope.launch {
-        when (val result = photos.importPhoto(uri)) {
-            is AppResult.Success -> {
-                drafts.added(result.value)
-                onImported(result.value)
-            }
-            is AppResult.Failure -> message.value = UiMessage(com.aktawind.monnoel.core.ui.R.string.photo_error)
-        }
+    fun deleteGift(id: String) = viewModelScope.launch {
+        (deleteGift.invoke(id) as? AppResult.Failure)?.let { message.value = it.error.toUiMessage() }
     }
 
-    /** Fenêtre fermée sans enregistrer : les photos importées sont jetées. */
-    fun discardWhisperPhotos() = drafts.discard()
-
-    override fun onCleared() {
-        drafts.discard()
+    fun deleteIdea(id: String) = viewModelScope.launch {
+        (deleteIdea.invoke(id) as? AppResult.Failure)?.let { message.value = it.error.toUiMessage() }
     }
 
     fun deleteWhisper(id: String) = viewModelScope.launch {

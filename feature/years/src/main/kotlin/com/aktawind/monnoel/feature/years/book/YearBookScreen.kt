@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -86,6 +87,23 @@ fun YearBookRoute(onBack: () -> Unit, viewModel: YearBookViewModel = hiltViewMod
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.book_back))
+                    }
+                },
+                actions = {
+                    if (book != null) {
+                        val chooser = stringResource(R.string.book_pdf_share)
+                        IconButton(onClick = {
+                            viewModel.exportPdf { uri ->
+                                val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                    type = "application/pdf"
+                                    putExtra(android.content.Intent.EXTRA_STREAM, uri)
+                                    addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                }
+                                runCatching { context.startActivity(android.content.Intent.createChooser(send, chooser)) }
+                            }
+                        }) {
+                            Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.book_pdf_share))
+                        }
                     }
                 },
             )
@@ -204,6 +222,22 @@ private fun BookContent(book: YearBook, modifier: Modifier, onOpenMoment: (Strin
                         if (m.dishes.isNotEmpty()) Text(m.dishes.joinToString(" · ") { it.name }, color = secondary)
                         if (m.meal.guests.isNotEmpty()) {
                             Text(stringResource(R.string.book_meal_guests, m.meal.guests.joinToString(", ")), color = secondary)
+                        }
+                    }
+                }
+            }
+        }
+        if (book.productions.isNotEmpty()) {
+            item { Section(stringResource(R.string.book_productions)) }
+            item {
+                Page {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        book.productions.forEach { p ->
+                            Column(Modifier.width(140.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                PhotoImage(p.photoPath ?: p.recipePhotoPath, null, size = 120.dp, placeholder = "🧁")
+                                val title = if (p.quantity > 1) "${p.recipeName} × ${p.quantity}" else p.recipeName
+                                Text(title, maxLines = 2, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall)
+                            }
                         }
                     }
                 }

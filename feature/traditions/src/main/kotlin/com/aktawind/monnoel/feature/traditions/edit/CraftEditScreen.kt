@@ -14,6 +14,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,7 +37,7 @@ import com.aktawind.monnoel.core.designsystem.theme.LocalMonNoelColors
 import com.aktawind.monnoel.core.domain.gifts.formatEuro
 import com.aktawind.monnoel.core.domain.gifts.parseEuroToCents
 import com.aktawind.monnoel.core.model.CraftCategory
-import com.aktawind.monnoel.core.model.CraftStatus
+import com.aktawind.monnoel.core.ui.DateField
 import com.aktawind.monnoel.core.ui.DropdownField
 import com.aktawind.monnoel.core.ui.EditorScaffold
 import com.aktawind.monnoel.core.ui.MoneyInput
@@ -45,9 +46,7 @@ import com.aktawind.monnoel.core.ui.SectionTitle
 import com.aktawind.monnoel.core.ui.TextInput
 import com.aktawind.monnoel.feature.traditions.LinkChip
 import com.aktawind.monnoel.feature.traditions.R
-import com.aktawind.monnoel.feature.traditions.craftStatusChoices
-import com.aktawind.monnoel.feature.traditions.craftStatusEmoji
-import com.aktawind.monnoel.feature.traditions.craftStatusLabel
+import com.aktawind.monnoel.feature.traditions.defaultDateFor
 import com.aktawind.monnoel.feature.traditions.emoji
 import com.aktawind.monnoel.feature.traditions.label
 
@@ -104,25 +103,15 @@ fun CraftEditRoute(onDone: () -> Unit, onOpenCopy: (String) -> Unit, viewModel: 
         val edition = state.edition
         if (edition != null) {
             SectionTitle(stringResource(R.string.craft_year_title, edition.year))
-            DropdownField(
-                label = stringResource(R.string.field_craft_status),
-                selected = state.status,
-                options = craftStatusChoices,
-                optionLabel = { "${craftStatusEmoji(it)}  ${stringResource(craftStatusLabel(it))}" },
-                onSelect = viewModel::setStatus,
-                modifier = Modifier.fillMaxWidth(),
-                enabled = state.canEditYear,
-            )
-            if (state.status == CraftStatus.DONE) {
-                Text(stringResource(R.string.craft_result_photo), style = MaterialTheme.typography.titleSmall)
-                PhotoField(
-                    path = state.resultPhotoPath,
-                    onPicked = viewModel::importResultPhoto,
-                    onRemove = viewModel::removeResultPhoto,
-                    enabled = state.canEditYear,
-                    placeholder = "📸",
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.tradition_in_program),
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.weight(1f),
                 )
+                Switch(checked = state.status != null, onCheckedChange = viewModel::setPlanned, enabled = state.canEditYear)
             }
+            DateField(state.date, viewModel::setDate, defaultDateFor(edition.year), enabled = state.canEditYear)
         }
 
         SectionTitle(stringResource(R.string.craft_supplies))

@@ -9,7 +9,6 @@ import com.aktawind.monnoel.core.database.entity.CraftEntity
 import com.aktawind.monnoel.core.database.entity.CraftSupplyBoughtEntity
 import com.aktawind.monnoel.core.database.entity.CraftSupplyEntity
 import com.aktawind.monnoel.core.database.entity.CraftYearEntity
-import com.aktawind.monnoel.core.database.entity.DecorIdeaEntity
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -85,25 +84,4 @@ interface CraftDao {
 
     @Query("DELETE FROM craft_supply_bought WHERE edition_id = :editionId AND supply_id = :supplyId")
     suspend fun deleteBought(editionId: String, supplyId: String)
-
-    @Query("SELECT * FROM decor_idea ORDER BY favorite DESC, created_at DESC")
-    fun observeDecor(): Flow<List<DecorIdeaEntity>>
-
-    @Query("SELECT * FROM decor_idea")
-    suspend fun getAllDecor(): List<DecorIdeaEntity>
-
-    @Query("SELECT * FROM decor_idea WHERE id = :id")
-    suspend fun getDecor(id: String): DecorIdeaEntity?
-
-    @Upsert
-    suspend fun upsertDecor(entity: DecorIdeaEntity)
-
-    @Insert(onConflict = OnConflictStrategy.ABORT)
-    suspend fun insertDecor(entities: List<DecorIdeaEntity>)
-
-    @Query("DELETE FROM decor_idea WHERE id = :id")
-    suspend fun deleteDecor(id: String)
-
-    @Query("DELETE FROM decor_idea")
-    suspend fun deleteAllDecor()
 }

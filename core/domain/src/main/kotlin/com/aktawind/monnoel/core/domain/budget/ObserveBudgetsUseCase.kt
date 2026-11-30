@@ -37,12 +37,12 @@ class ObserveBudgetsUseCase @Inject constructor(
         val modules = combine(
             gifts.observeAllGifts(),
             combine(advent.observeAllCalendars(), advent.observeAllBoxes(), advent.observeAllSupplies()) { c, b, s -> Triple(c, b, s) },
-            meals.observeAllMeals(),
+            combine(meals.observeAllMeals(), meals.observeAllDishes()) { m, d -> m to d },
             expenses.observeAllExpenses(),
             combine(crafts.observeYears(), crafts.observeSupplies(), crafts.observeBought()) { y, s, b -> Triple(y, s, b) },
-        ) { g, (c, b, s), m, e, (cy, cs, cb) ->
+        ) { g, (c, b, s), (m, d), e, (cy, cs, cb) ->
             BudgetSource(
-                gifts = g, calendars = c, boxes = b, supplies = s, meals = m, expenses = e,
+                gifts = g, calendars = c, boxes = b, supplies = s, meals = m, dishes = d, expenses = e,
                 craftYears = cy, craftSupplies = cs, craftBought = cb,
             )
         }

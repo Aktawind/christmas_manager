@@ -20,6 +20,7 @@ import com.aktawind.monnoel.core.designsystem.theme.LocalMonNoelColors
 import com.aktawind.monnoel.core.model.CourseType
 import com.aktawind.monnoel.core.ui.DropdownField
 import com.aktawind.monnoel.core.ui.EditorScaffold
+import com.aktawind.monnoel.core.ui.MoneyInput
 import com.aktawind.monnoel.core.ui.PhotoImage
 import com.aktawind.monnoel.core.ui.TextInput
 import com.aktawind.monnoel.core.ui.emoji
@@ -74,6 +75,13 @@ fun DishEditRoute(onDone: () -> Unit, viewModel: DishEditViewModel = hiltViewMod
             form.broughtBy,
             { v -> viewModel.update { copy(broughtBy = v) } },
             stringResource(R.string.field_brought_by),
+            Modifier.fillMaxWidth(),
+            enabled = editable,
+        )
+        MoneyInput(
+            form.realCost,
+            { v -> viewModel.update { copy(realCost = v) } },
+            stringResource(R.string.field_dish_real_cost),
             Modifier.fillMaxWidth(),
             enabled = editable,
         )

@@ -37,6 +37,7 @@ data class CarryOverOffer(val fromEditionId: String, val fromYear: Int, val coun
 @StringRes
 private fun CarryOver.label(): Int = when (this) {
     CarryOver.TRADITIONS -> R.string.carry_traditions
+    CarryOver.INSPIRATIONS -> R.string.carry_inspirations
     CarryOver.ENVELOPES -> R.string.carry_envelopes
     CarryOver.CALENDARS -> R.string.carry_calendars
     CarryOver.MEALS -> R.string.carry_meals

@@ -1,7 +1,6 @@
 package com.aktawind.monnoel.feature.gifts.person
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,16 +8,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -36,6 +33,7 @@ import com.aktawind.monnoel.core.ui.PersonAvatar
 import com.aktawind.monnoel.core.ui.PhotoImage
 import com.aktawind.monnoel.core.ui.SectionTitle
 import com.aktawind.monnoel.feature.gifts.R
+import com.aktawind.monnoel.feature.gifts.components.DeleteCross
 import com.aktawind.monnoel.feature.gifts.components.EnvelopeProgress
 import com.aktawind.monnoel.feature.gifts.components.GiftRow
 import com.aktawind.monnoel.feature.gifts.components.emoji
@@ -48,6 +46,8 @@ fun PersonRoute(
     onNewGift: (String) -> Unit,
     onOpenIdea: (String) -> Unit,
     onNewIdea: (String) -> Unit,
+    onOpenWhisper: (String) -> Unit,
+    onNewWhisper: (String) -> Unit,
     viewModel: PersonViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -68,7 +68,7 @@ fun PersonRoute(
         onDelete = null,
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
-            PersonAvatar(person.photoPath, person.initials, size = 96.dp)
+            PersonAvatar(person.photoPath, person.initials, size = 96.dp, done = state.done)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(person.displayName, style = MaterialTheme.typography.headlineMedium)
                 if (person.interests.isNotBlank()) {
@@ -91,6 +91,14 @@ fun PersonRoute(
         }
 
         state.edition?.let { edition ->
+            // « C'est bon pour cette personne » : tous ses cadeaux sont trouvés (coche verte sur sa photo).
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.person_done, person.firstName), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.person_done_hint), style = MaterialTheme.typography.bodySmall, color = secondary)
+                }
+                Switch(checked = state.done, onCheckedChange = viewModel::setDone, enabled = !state.readOnly)
+            }
             SectionTitle(stringResource(R.string.person_envelope_title, edition.year))
             var envelope by rememberSaveable(state.budget?.envelopeCents) {
                 mutableStateOf(centsToInput(state.budget?.envelopeCents))
@@ -114,6 +122,7 @@ fun PersonRoute(
                     readOnly = state.readOnly,
                     onClick = { onOpenGift(gift.id) },
                     onStatus = { viewModel.setStatus(gift.id, it) },
+                    onDelete = { viewModel.deleteGift(gift.id) },
                 )
             }
             if (!state.readOnly) {
@@ -127,60 +136,31 @@ fun PersonRoute(
             onDone = { id, done -> viewModel.setRequestDone(id, done) },
             onRemove = { viewModel.removeRequest(it) },
         )
-        var whisperIdeaId by rememberSaveable { mutableStateOf<String?>(null) }
         WhisperSections(
             state,
-            onSave = viewModel::saveWhisper,
+            onOpen = onOpenWhisper,
+            onNew = { onNewWhisper(person.id) },
             onDelete = { viewModel.deleteWhisper(it) },
-            onImportPhoto = { uri, done -> viewModel.importWhisperPhoto(uri, done) },
-            onDiscardPhotos = viewModel::discardWhisperPhotos,
-            fromIdea = state.ideas.firstOrNull { it.id == whisperIdeaId },
-            onFromIdeaDone = { whisperIdeaId = null },
         )
 
         SectionTitle(stringResource(R.string.person_ideas_title))
         if (state.ideas.isEmpty()) Text(stringResource(R.string.person_no_idea), color = secondary)
         state.ideas.forEach { idea ->
-            // Toucher l'idée : en faire un cadeau de l'année, une idée soufflée, ou la modifier.
-            var menu by remember { mutableStateOf(false) }
-            Box {
-                Card(
-                    onClick = { if (state.edition != null && !state.readOnly) menu = true else onOpenIdea(idea.id) },
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                    modifier = Modifier.fillMaxWidth(),
+            // Toucher l'idée l'ouvre dans l'écran unique (on peut en faire un cadeau ou une idée soufflée).
+            Card(
+                onClick = { onOpenIdea(idea.id) },
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    Modifier.padding(start = 12.dp, top = 8.dp, bottom = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Row(
-                        Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        PhotoImage(idea.photoPath, null, size = 48.dp, shape = MaterialTheme.shapes.small, placeholder = "💡")
-                        Text(idea.title, modifier = Modifier.weight(1f))
-                        idea.estimatedPriceCents?.let { Text(formatEuro(it), color = secondary) }
-                    }
-                }
-                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.person_idea_to_gift, state.edition?.year ?: 0)) },
-                        onClick = {
-                            menu = false
-                            viewModel.offer(idea)
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.person_idea_to_whisper)) },
-                        onClick = {
-                            menu = false
-                            whisperIdeaId = idea.id
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.person_idea_edit)) },
-                        onClick = {
-                            menu = false
-                            onOpenIdea(idea.id)
-                        },
-                    )
+                    PhotoImage(idea.photoPath, null, size = 48.dp, shape = MaterialTheme.shapes.small, placeholder = "💡")
+                    Text(idea.title, modifier = Modifier.weight(1f))
+                    idea.estimatedPriceCents?.let { Text(formatEuro(it), color = secondary) }
+                    DeleteCross(idea.title) { viewModel.deleteIdea(idea.id) }
                 }
             }
         }

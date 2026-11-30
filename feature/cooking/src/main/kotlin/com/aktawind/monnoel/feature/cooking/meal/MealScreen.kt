@@ -204,12 +204,12 @@ private fun DishRow(dish: MealDish, readOnly: Boolean, onClick: () -> Unit, onOr
             PhotoImage(dish.photoPath, null, size = 44.dp, shape = MaterialTheme.shapes.small, placeholder = dish.course.emoji)
             Column(Modifier.weight(1f)) {
                 Text(dish.name, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                if (dish.broughtBy.isNotBlank()) {
-                    Text(
-                        stringResource(R.string.dish_brought_by_value, dish.broughtBy),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = LocalMonNoelColors.current.secondaryText,
-                    )
+                val detail = listOfNotNull(
+                    dish.broughtBy.takeIf { it.isNotBlank() }?.let { stringResource(R.string.dish_brought_by_value, it) },
+                    dish.realCostCents?.let { com.aktawind.monnoel.core.domain.gifts.formatEuro(it) },
+                ).joinToString(" · ")
+                if (detail.isNotBlank()) {
+                    Text(detail, style = MaterialTheme.typography.bodySmall, color = LocalMonNoelColors.current.secondaryText)
                 }
             }
             if (dish.toOrder) {

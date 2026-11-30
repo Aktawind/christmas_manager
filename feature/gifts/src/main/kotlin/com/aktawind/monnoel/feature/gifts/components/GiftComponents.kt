@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -32,6 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.aktawind.monnoel.core.designsystem.component.SparkleBurst
 import com.aktawind.monnoel.core.designsystem.theme.LocalMonNoelColors
 import com.aktawind.monnoel.core.domain.gifts.PersonGiftBudget
 import com.aktawind.monnoel.core.domain.gifts.formatEuro
@@ -108,6 +110,8 @@ fun GiftRow(
     onStatus: (GiftStatus) -> Unit,
     modifier: Modifier = Modifier,
     showDivider: Boolean = true,
+    /** Petite croix pour supprimer vite (comme dans les listes au Père Noël). */
+    onDelete: (() -> Unit)? = null,
 ) {
     Column(modifier.fillMaxWidth()) {
         Row(
@@ -142,7 +146,11 @@ fun GiftRow(
                     )
                 }
             }
-            StatusMenuChip(gift.status, enabled = !readOnly, onChange = onStatus)
+            Box(contentAlignment = Alignment.Center) {
+                StatusMenuChip(gift.status, enabled = !readOnly, onChange = onStatus)
+                SparkleBurst(gift.status == GiftStatus.WRAPPED || gift.status == GiftStatus.GIVEN, Modifier.matchParentSize())
+            }
+            if (onDelete != null && !readOnly) DeleteCross(gift.title, onDelete)
         }
         if (showDivider) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
     }
@@ -170,5 +178,17 @@ fun EnvelopeProgress(budget: PersonGiftBudget?, modifier: Modifier = Modifier) {
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+    }
+}
+
+/** La petite croix de suppression rapide d'un cadeau, d'une idée ou d'une idée soufflée. */
+@Composable
+fun DeleteCross(title: String, onDelete: () -> Unit) {
+    androidx.compose.material3.IconButton(onClick = onDelete) {
+        androidx.compose.material3.Icon(
+            androidx.compose.material.icons.Icons.Filled.Close,
+            contentDescription = stringResource(R.string.item_delete, title),
+            tint = LocalMonNoelColors.current.secondaryText,
+        )
     }
 }

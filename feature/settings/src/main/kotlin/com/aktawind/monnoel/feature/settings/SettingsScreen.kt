@@ -99,7 +99,15 @@ fun SettingsRoute(
         ) {
             Column(Modifier.widthIn(max = 720.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-                PersonalizeSection(state.theme, viewModel::setTheme, onOpenCategories, onOpenRecipeCategories, onOpenPath)
+                PersonalizeSection(
+                    state.theme,
+                    viewModel::setTheme,
+                    state.fairyAnimations,
+                    viewModel::setFairyAnimations,
+                    onOpenCategories,
+                    onOpenRecipeCategories,
+                    onOpenPath,
+                )
                 BackupSection(
                     busy = state.busy,
                     onExport = { exportLauncher.launch(viewModel.suggestedExportName()) },
@@ -111,6 +119,7 @@ fun SettingsRoute(
                     onChooseFolder = { folderLauncher.launch(null) },
                     onToggle = viewModel::setAutoBackupEnabled,
                     onBackupNow = viewModel::backupNow,
+                    onCleanPhotos = viewModel::cleanPhotos,
                 )
                 AboutSection(state.versionName, state.versionCode)
             }
@@ -148,6 +157,8 @@ internal fun SettingsCard(title: String, content: @Composable () -> Unit) {
 private fun PersonalizeSection(
     selected: ThemePreference,
     onSelect: (ThemePreference) -> Unit,
+    fairy: Boolean,
+    onFairy: (Boolean) -> Unit,
     onOpenCategories: () -> Unit,
     onOpenRecipeCategories: () -> Unit,
     onOpenPath: () -> Unit,
@@ -166,6 +177,17 @@ private fun PersonalizeSection(
             onSelect = onSelect,
             modifier = Modifier.fillMaxWidth(),
         )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.settings_fairy), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    stringResource(R.string.settings_fairy_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = LocalMonNoelColors.current.secondaryText,
+                )
+            }
+            Switch(checked = fairy, onCheckedChange = onFairy)
+        }
         SettingsLink(
             title = stringResource(R.string.settings_categories),
             subtitle = stringResource(R.string.settings_categories_explain),
@@ -225,6 +247,7 @@ private fun AutoBackupSection(
     onChooseFolder: () -> Unit,
     onToggle: (Boolean) -> Unit,
     onBackupNow: () -> Unit,
+    onCleanPhotos: () -> Unit,
 ) {
     SettingsCard(stringResource(R.string.settings_auto)) {
         Text(
@@ -261,6 +284,11 @@ private fun AutoBackupSection(
                 Button(onClick = onBackupNow, enabled = !busy) { Text(stringResource(R.string.settings_auto_now)) }
             }
         }
+        SettingsLink(
+            title = stringResource(R.string.settings_clean),
+            subtitle = stringResource(R.string.settings_clean_subtitle),
+            onClick = { if (!busy) onCleanPhotos() },
+        )
     }
 }
 

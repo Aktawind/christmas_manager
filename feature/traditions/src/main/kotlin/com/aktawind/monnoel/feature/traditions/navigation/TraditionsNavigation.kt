@@ -9,11 +9,11 @@ import com.aktawind.monnoel.feature.traditions.edit.TraditionEditRoute
 import kotlinx.serialization.Serializable
 
 /**
- * [inspirationId] / [decorId] : élément à ouvrir directement (depuis la recherche) ;
- * [tab] : onglet à afficher (0 programme, 1 traditions, 2 inspirations, 3 bricolages, 4 décoration).
+ * [inspirationId] : inspiration à ouvrir directement (depuis la recherche) ;
+ * [tab] : onglet à afficher (0 programme, 1 traditions, 2 inspirations, 3 bricolages).
  */
 @Serializable
-data class TraditionsDestination(val inspirationId: String? = null, val tab: Int? = null, val decorId: String? = null)
+data class TraditionsDestination(val inspirationId: String? = null, val tab: Int? = null)
 
 @Serializable
 data class CraftEditDestination(val craftId: String? = null)

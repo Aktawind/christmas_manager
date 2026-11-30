@@ -43,3 +43,8 @@ Désormais, partout (Les comptes, accueil, en-tête Cadeaux) :
   l'onglet Cadeaux (« Total des cadeaux », « 42,90 € de cadeaux · prévu 60,00 € »).
 - Le graphique des années montre le dépensé de chaque Noël.
 
+## Révision (v1.0.0) : les repas
+
+Un repas compte son coût estimé dans le prévu dès qu'il est saisi (plus besoin d'attendre sa date) ;
+chaque plat peut avoir un coût réel, et la somme des coûts réels forme le dépensé des repas.
+

@@ -1,0 +1,36 @@
+# ADR 0018 — Noël magique (v1.0.0)
+
+- Date : 2026-11-30
+- Statut : accepté
+
+## Décision
+
+- **Traditions, inspirations, bricolages gérés de la même façon** (retour utilisatrice) : trois
+  listes d'envies en cartes, une puce « + Au programme » ; le programme de chaque Noël vit dans
+  l'onglet « Au programme », groupé par sorte, avec date, « fait », photo souvenir et petit mot.
+  Données : `tradition_year`, `inspiration_year` (remplace `inspiration_done` et
+  `inspiration_date`), `craft_year` (Au programme / Fait ; « En cours » supprimé, + note et date).
+  Cas d'usage communs : `SetProgramPlannedUseCase`, `SaveProgramMemoryUseCase` (`ProgramKind`).
+- **Inspirations** : Films (dessins animés compris), Livres, Musiques, Sorties, Décoration. Les
+  activités sont retirées ; les idées déco deviennent des inspirations « Décoration » (l'endroit et
+  le favori disparaissent, le commentaire passe en notes). Table `decor_idea` supprimée.
+- **Historique figé** : retirer une tradition, une inspiration ou un bricolage déjà fait un Noël
+  l'**archive** (`archived`) : il quitte les listes mais ses souvenirs restent dans les Noëls passés
+  et leur livre. Jamais fait : il est supprimé. Retirer un élément du programme d'un nouveau Noël
+  ne touche jamais aux années passées.
+- **Cadeaux** : un seul écran pour un cadeau, une idée ou une idée soufflée ; changer le type
+  transforme l'élément (l'ancien disparaît, sa photo est copiée). Croix de suppression rapide,
+  « Dupliquer » pour les trois. Onglet Idées supprimé (idées dans la fiche personne, idées sans
+  personne dans « Idées pour qui ? »). « C'est bon pour cette personne » par Noël
+  (`person_gifts_done`), affiché par une coche et un contour verts.
+- **Repas** : coût réel par plat (`meal_dish.real_cost_cents`) ; prévu = estimé, dépensé = réel.
+- **Touches féériques** : neige croissante jusqu'à Noël sur le compte à rebours, étincelle dorée
+  en cochant ; réglage « Animations féériques », et rien si Android supprime les animations.
+  **Aucune transition** entre les écrans (choix utilisatrice : « j'aime quand ça change vite »).
+- **Export PDF** du livre de Noël (bilan, journal, cadeaux offerts par personne, calendriers,
+  repas, préparations, traditions, bricolages, inspirations, photos) avec `PdfDocument`, partagé
+  par le menu de partage d'Android. Mise en page dessinable aussi en images (tests).
+- **Ménage des photos** inutilisées (Réglages, et après la suppression d'un Noël) ; les photos de
+  moins d'une heure sont gardées (saisie en cours).
+- **Recherche** : filtres par type et par Noël.
+- Base Room v21, format de sauvegarde v13.

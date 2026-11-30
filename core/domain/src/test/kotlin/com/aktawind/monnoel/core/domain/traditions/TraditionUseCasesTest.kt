@@ -11,6 +11,7 @@ import com.aktawind.monnoel.core.model.ChristmasEdition
 import com.aktawind.monnoel.core.model.EditionStatus
 import com.aktawind.monnoel.core.model.Inspiration
 import com.aktawind.monnoel.core.model.InspirationKind
+import com.aktawind.monnoel.core.model.InspirationYear
 import com.aktawind.monnoel.core.model.Tradition
 import com.aktawind.monnoel.core.model.TraditionYear
 import java.time.Instant
@@ -25,7 +26,6 @@ class FakeTraditionRepository : TraditionRepository {
     val traditions = MutableStateFlow<List<Tradition>>(emptyList())
     val years = MutableStateFlow<List<TraditionYear>>(emptyList())
     val inspirations = MutableStateFlow<List<Inspiration>>(emptyList())
-    val done = MutableStateFlow<Set<Pair<String, String>>>(emptySet())
 
     override fun observeTraditions() = traditions
 
@@ -67,21 +67,26 @@ class FakeTraditionRepository : TraditionRepository {
 
     override suspend fun deleteInspiration(id: String) {
         inspirations.value = inspirations.value.filterNot { it.id == id }
+        inspirationYears.value = inspirationYears.value.filterNot { it.inspirationId == id }
     }
 
-    override fun observeDone(editionId: String) = done.map { s -> s.filter { it.first == editionId }.map { it.second }.toSet() }
+    val inspirationYears = MutableStateFlow<List<InspirationYear>>(emptyList())
 
-    override suspend fun setDone(editionId: String, inspirationId: String, done: Boolean) {
-        this.done.value = if (done) this.done.value + (editionId to inspirationId) else this.done.value - (editionId to inspirationId)
+    override fun observeInspirationYears(editionId: String) = inspirationYears.map { l -> l.filter { it.editionId == editionId } }
+
+    override fun observeAllInspirationYears() = inspirationYears
+
+    override suspend fun getInspirationYear(editionId: String, inspirationId: String) =
+        inspirationYears.value.firstOrNull { it.editionId == editionId && it.inspirationId == inspirationId }
+
+    override suspend fun getInspirationYearsOf(inspirationId: String) = inspirationYears.value.filter { it.inspirationId == inspirationId }
+
+    override suspend fun saveInspirationYear(year: InspirationYear) {
+        inspirationYears.value = inspirationYears.value.filterNot { it.id == year.id } + year
     }
 
-    val dates = MutableStateFlow<Map<Pair<String, String>, java.time.LocalDate>>(emptyMap())
-
-    override fun observeInspirationDates(editionId: String) =
-        dates.map { m -> m.filterKeys { it.first == editionId }.mapKeys { it.key.second } }
-
-    override suspend fun setInspirationDate(editionId: String, inspirationId: String, date: java.time.LocalDate?) {
-        dates.value = if (date == null) dates.value - (editionId to inspirationId) else dates.value + ((editionId to inspirationId) to date)
+    override suspend fun deleteInspirationYear(id: String) {
+        inspirationYears.value = inspirationYears.value.filterNot { it.id == id }
     }
 }
 
@@ -156,12 +161,23 @@ class TraditionUseCasesTest {
                 ids,
             )(null, InspirationDraft("Maman, j'ai raté l'avion", InspirationKind.FILM)) as AppResult.Success
             ).value
-        val setDone = SetInspirationDoneUseCase(repo, guard)
-        setDone("e", film.id, true)
-        assertEquals(setOf(film.id), repo.done.value.filter { it.first == "e" }.map { it.second }.toSet())
-        assertTrue(repo.done.value.none { it.first == "next" })
-        setDone("e", film.id, false)
-        assertTrue(repo.done.value.isEmpty())
+        val plan = SetProgramPlannedUseCase(repo, FakeCraftRepository(), photos, guard, time, ids)
+        val memory = SaveProgramMemoryUseCase(repo, FakeCraftRepository(), photos, guard, time, ids)
+        plan(ProgramKind.INSPIRATION, "e", film.id, true)
+        assertEquals(false, repo.getInspirationYear("e", film.id)?.done)
+        assertTrue(repo.inspirationYears.value.none { it.editionId == "next" })
+        val date = java.time.LocalDate.of(2026, 12, 19)
+        memory(ProgramKind.INSPIRATION, "e", film.id, ProgramMemory(true, null, " Super ", date))
+        assertEquals(true, repo.getInspirationYear("e", film.id)?.done)
+        assertEquals("Super", repo.getInspirationYear("e", film.id)?.memoryNote)
+        assertEquals(date, repo.getInspirationYear("e", film.id)?.date)
+        // Retirée de la liste après avoir été vue : archivée, son souvenir reste.
+        DeleteInspirationUseCase(repo, photos)(film.id)
+        assertEquals(true, repo.getInspiration(film.id)?.archived)
+        assertEquals(true, repo.getInspirationYear("e", film.id)?.done)
+        plan(ProgramKind.INSPIRATION, "next", film.id, true)
+        plan(ProgramKind.INSPIRATION, "next", film.id, false)
+        assertTrue(repo.inspirationYears.value.none { it.editionId == "next" })
     }
 
     @Test
@@ -178,15 +194,14 @@ class TraditionUseCasesTest {
         setDate("e", lutin.id, null)
         assertEquals(null, repo.getYear("e", lutin.id)?.date)
         assertEquals(AppResult.Failure(AppError.ReadOnly), setDate("old", lutin.id, date))
-
-        val film = (SaveInspirationUseCase(repo, photos, time, ids)(null, InspirationDraft("Le Grinch"))).let {
-            (it as AppResult.Success).value
-        }
-        val setInspirationDate = SetInspirationDateUseCase(repo, guard)
-        setInspirationDate("e", film.id, date)
-        assertEquals(mapOf(film.id to date), repo.dates.value.filterKeys { it.first == "e" }.mapKeys { it.key.second })
-        setInspirationDate("e", film.id, null)
-        assertTrue(repo.dates.value.isEmpty())
+        // Faite, puis retirée de la liste : archivée, ses souvenirs restent pour les Noëls passés.
+        DeleteTraditionUseCase(repo, photos)(lutin.id)
+        assertEquals(true, repo.getTradition(lutin.id)?.archived)
+        assertEquals(true, repo.getYear("e", lutin.id)?.done)
+        // Jamais faite : vraiment supprimée.
+        val autre = (save(null, TraditionDraft("Autre")) as AppResult.Success).value
+        DeleteTraditionUseCase(repo, photos)(autre.id)
+        assertEquals(null, repo.getTradition(autre.id))
     }
 
     @Test

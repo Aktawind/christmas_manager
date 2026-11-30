@@ -22,7 +22,7 @@ Légende des statuts : ⬜ À faire · 🚧 En cours · 🧪 À tester · ✅ Va
 | v0.8.0  | Les traditions              | Catalogue de traditions, programme annuel, inspirations               | ✅ |
 | v0.9.0  | L'atelier des lutins        | Bricolages avec fournitures, tableau d'inspiration déco, poste Atelier | ✅ |
 | v0.10.0 | La boîte à souvenirs        | Livre de chaque Noël, journal, bilan comparé, assistant « Nouveau Noël » (PDF reporté) | ✅ |
-| v1.0.0  | Noël magique                | Finitions, animations, accessibilité, performances, robustesse        | ⬜ |
+| v1.0.0  | Noël magique                | Neige, PDF du livre, traditions unifiées, écran unique des cadeaux, coûts réels | 🧪 |
 
 Chaque version : un jalon GitHub, une checklist `docs/test-checklists/vX.Y.Z.md`,
 des notes de version `docs/release-notes/vX.Y.Z.md`.
@@ -197,8 +197,20 @@ Pas de dates ni de priorités (ADR 0006).
 
 | ID    | Fonctionnalité                                                                 | Statut |
 | ----- | ------------------------------------------------------------------------------ | ------ |
-| X-001 | Animations et touches féériques (neige légère, transitions)                    | ⬜ |
-| X-002 | Audit accessibilité (TalkBack, contrastes, tailles de police)                  | ⬜ |
-| X-003 | Recherche : filtres avancés                                                     | ⬜ |
-| X-004 | Performances (grandes bibliothèques de photos) et tests de migration complets  | ⬜ |
-| X-005 | Corrections issues des retours                                                  | ⬜ |
+| X-001 | Neige sur le compte à rebours, de plus en plus jusqu'à Noël (texte toujours lisible) | 🧪 |
+| X-002 | Étincelle dorée en cochant (programme, cadeau emballé/offert) ; réglage « Animations féériques » ; coupé si Android supprime les animations | 🧪 |
+| X-003 | Aucune transition entre les écrans (changement immédiat, choix utilisatrice)   | 🧪 |
+| X-004 | Recherche : filtres par type et par Noël                                         | 🧪 |
+| X-005 | Ménage des photos inutilisées (Réglages, et après la suppression d'un Noël)      | 🧪 |
+| X-006 | Accessibilité : descriptions TalkBack des boutons, contrastes, grandes polices   | 🧪 |
+| S-006 | Export PDF du livre de Noël (partage : Fichiers, Drive, messagerie…)              | 🧪 |
+| T-020 | Traditions : 4 onglets (Au programme · Traditions · Inspirations · Bricolages) gérés pareil ; cartes ; « + Au programme » ; date ; souvenir | 🧪 |
+| T-021 | Au programme : groupes Traditions / Inspirations / Bricolages, grandes images, faits à la fin cochés | 🧪 |
+| T-022 | Inspirations : dessins animés → films, activités retirées, la décoration devient une inspiration (onglet Décoration retiré) | 🧪 |
+| T-023 | Traditions sans « avec qui » ni favori ; bricolages sans « En cours » ; ~40 idées de bricolages | 🧪 |
+| T-024 | Historique figé : un élément déjà fait un Noël est archivé (et non effacé) quand on le retire | 🧪 |
+| G-040 | Écran unique Cadeau / Idée / Idée soufflée (le type se change, « de la part de » pour une idée soufflée) | 🧪 |
+| G-041 | Petite croix pour supprimer un cadeau, une idée, une idée soufflée ; dupliquer pour les trois | 🧪 |
+| G-042 | Onglet Idées retiré : idées dans la fiche personne, « Idées pour qui ? » dans Personnes | 🧪 |
+| G-043 | « C'est bon pour cette personne » : coche et contour verts sur sa photo | 🧪 |
+| M-020 | Repas : coût réel de chaque plat ; comptes : prévu = estimé, dépensé = réel     | 🧪 |

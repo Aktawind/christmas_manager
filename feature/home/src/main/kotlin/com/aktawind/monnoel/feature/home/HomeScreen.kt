@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aktawind.monnoel.core.designsystem.component.GoldStar
+import com.aktawind.monnoel.core.designsystem.component.SnowFall
 import com.aktawind.monnoel.core.designsystem.component.StarDivider
 import com.aktawind.monnoel.core.designsystem.theme.FirGreen
 import com.aktawind.monnoel.core.designsystem.theme.FirGreenDark
@@ -223,13 +224,11 @@ private fun CountdownCard(state: HomeUiState.Ready) {
         modifier = Modifier.fillMaxWidth(),
         color = FirGreen,
     ) {
-        Box(
-            Modifier
-                .background(Brush.verticalGradient(listOf(FirGreen, FirGreenDark)))
-                .padding(horizontal = 28.dp, vertical = 32.dp),
-        ) {
+        Box(Modifier.background(Brush.verticalGradient(listOf(FirGreen, FirGreenDark)))) {
+            // De plus en plus de neige à l'approche de Noël, derrière le texte (toujours lisible).
+            SnowFall(snowIntensity(state.countdown), Modifier.matchParentSize())
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 32.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -257,6 +256,12 @@ private fun CountdownCard(state: HomeUiState.Ready) {
             }
         }
     }
+}
+
+/** Quelques flocons deux mois avant Noël, une vraie neige les derniers jours. */
+private fun snowIntensity(countdown: CountdownState): Float = when (countdown) {
+    is CountdownState.DaysLeft -> ((60 - countdown.days) / 60f).coerceIn(0.05f, 1f)
+    else -> 1f
 }
 
 @Composable

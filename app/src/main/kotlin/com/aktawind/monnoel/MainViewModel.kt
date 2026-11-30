@@ -14,11 +14,8 @@ import com.aktawind.monnoel.core.domain.gifts.parseSharedText
 import com.aktawind.monnoel.core.domain.repository.PersonRepository
 import com.aktawind.monnoel.core.domain.repository.PhotoRepository
 import com.aktawind.monnoel.core.domain.repository.UserPreferencesRepository
-import com.aktawind.monnoel.core.domain.traditions.DecorDraft
 import com.aktawind.monnoel.core.domain.traditions.InspirationDraft
-import com.aktawind.monnoel.core.domain.traditions.SaveDecorUseCase
 import com.aktawind.monnoel.core.domain.traditions.SaveInspirationUseCase
-import com.aktawind.monnoel.core.model.DecorPlace
 import com.aktawind.monnoel.core.model.InspirationKind
 import com.aktawind.monnoel.core.model.Person
 import com.aktawind.monnoel.core.model.ThemePreference
@@ -35,12 +32,12 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-enum class SharedSaved { IDEA, RECIPE, INSPIRATION, DECOR }
+enum class SharedSaved { IDEA, RECIPE, INSPIRATION }
 
 sealed interface MainUiState {
     data object Loading : MainUiState
 
-    data class Ready(val theme: ThemePreference, val hasEditions: Boolean) : MainUiState
+    data class Ready(val theme: ThemePreference, val hasEditions: Boolean, val fairyAnimations: Boolean = true) : MainUiState
 }
 
 @HiltViewModel
@@ -53,14 +50,17 @@ class MainViewModel @Inject constructor(
     private val photos: PhotoRepository,
     private val saveRecipe: SaveRecipeUseCase,
     private val saveInspiration: SaveInspirationUseCase,
-    private val saveDecor: SaveDecorUseCase,
     @ApplicationScope private val appScope: CoroutineScope,
 ) : ViewModel() {
     val persons: StateFlow<List<Person>> =
         personRepository.observePersons().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    val uiState: StateFlow<MainUiState> = combine(preferences.theme, observeEditions()) { theme, editions ->
-        MainUiState.Ready(theme = theme, hasEditions = editions.editions.isNotEmpty())
+    val uiState: StateFlow<MainUiState> = combine(preferences.theme, observeEditions(), preferences.fairyAnimations) {
+            theme,
+            editions,
+            fairy,
+        ->
+        MainUiState.Ready(theme = theme, hasEditions = editions.editions.isNotEmpty(), fairyAnimations = fairy)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, MainUiState.Loading)
 
     /** Idée reçue par le partage Android, en attente de confirmation. */
@@ -141,18 +141,6 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch {
             val draft = InspirationDraft(title, kind, shared.photoPath, url)
             if (saveInspiration(null, draft) is AppResult.Success) _sharedSaved.value = SharedSaved.INSPIRATION
-        }
-    }
-
-    /** Le partage rejoint le tableau de déco, avec la photo de la page. */
-    fun saveSharedDecor(title: String, url: String, place: DecorPlace) {
-        val shared = _sharedIdea.value ?: return
-        _sharedIdea.value = null
-        viewModelScope.launch {
-            if (saveDecor(null, DecorDraft(title, place, shared.photoPath, url)) is AppResult.Success) {
-                _sharedSaved.value =
-                    SharedSaved.DECOR
-            }
         }
     }
 

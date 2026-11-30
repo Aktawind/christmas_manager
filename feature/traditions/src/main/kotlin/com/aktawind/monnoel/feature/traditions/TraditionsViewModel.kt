@@ -12,183 +12,154 @@ import com.aktawind.monnoel.core.domain.traditions.AddCraftIdeasUseCase
 import com.aktawind.monnoel.core.domain.traditions.AddTraditionIdeasUseCase
 import com.aktawind.monnoel.core.domain.traditions.CraftIdea
 import com.aktawind.monnoel.core.domain.traditions.CraftRepository
-import com.aktawind.monnoel.core.domain.traditions.DecorDraft
-import com.aktawind.monnoel.core.domain.traditions.DeleteDecorUseCase
 import com.aktawind.monnoel.core.domain.traditions.DeleteInspirationUseCase
-import com.aktawind.monnoel.core.domain.traditions.DuplicateDecorUseCase
 import com.aktawind.monnoel.core.domain.traditions.DuplicateInspirationUseCase
 import com.aktawind.monnoel.core.domain.traditions.InspirationDraft
-import com.aktawind.monnoel.core.domain.traditions.SaveDecorUseCase
+import com.aktawind.monnoel.core.domain.traditions.ProgramKind
+import com.aktawind.monnoel.core.domain.traditions.ProgramMemory
 import com.aktawind.monnoel.core.domain.traditions.SaveInspirationUseCase
-import com.aktawind.monnoel.core.domain.traditions.SaveTraditionMemoryUseCase
-import com.aktawind.monnoel.core.domain.traditions.SetCraftStatusUseCase
-import com.aktawind.monnoel.core.domain.traditions.SetInspirationDateUseCase
-import com.aktawind.monnoel.core.domain.traditions.SetInspirationDoneUseCase
-import com.aktawind.monnoel.core.domain.traditions.SetTraditionDateUseCase
-import com.aktawind.monnoel.core.domain.traditions.SetTraditionFavoriteUseCase
-import com.aktawind.monnoel.core.domain.traditions.SetTraditionPlannedUseCase
+import com.aktawind.monnoel.core.domain.traditions.SaveProgramMemoryUseCase
+import com.aktawind.monnoel.core.domain.traditions.SetProgramPlannedUseCase
 import com.aktawind.monnoel.core.domain.traditions.TraditionIdea
 import com.aktawind.monnoel.core.domain.traditions.TraditionRepository
 import com.aktawind.monnoel.core.domain.traditions.availableCraftIdeas
 import com.aktawind.monnoel.core.domain.traditions.availableTraditionIdeas
 import com.aktawind.monnoel.core.model.ChristmasEdition
 import com.aktawind.monnoel.core.model.Craft
-import com.aktawind.monnoel.core.model.CraftStatus
 import com.aktawind.monnoel.core.model.CraftSupply
-import com.aktawind.monnoel.core.model.CraftYear
-import com.aktawind.monnoel.core.model.DecorIdea
 import com.aktawind.monnoel.core.model.Inspiration
 import com.aktawind.monnoel.core.model.Tradition
-import com.aktawind.monnoel.core.model.TraditionYear
 import com.aktawind.monnoel.core.ui.UiMessage
 import com.aktawind.monnoel.core.ui.toUiMessage
 import com.aktawind.monnoel.feature.traditions.navigation.TraditionsDestination
 import dagger.hilt.android.lifecycle.HiltViewModel
-import java.time.LocalDate
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+
+/** Un élément au programme d'un Noël, quelle que soit sa liste. */
+data class ProgramEntry(val kind: ProgramKind, val itemId: String, val memory: ProgramMemory)
 
 data class TraditionsUiState(
     val loading: Boolean = true,
     val edition: ChristmasEdition? = null,
     val traditions: List<Tradition> = emptyList(),
-    /** Programme du Noël affiché, par tradition. */
-    val program: Map<String, TraditionYear> = emptyMap(),
-    /** Années où chaque tradition a été faite (« faite en 2025, 2026 »). */
-    val doneYears: Map<String, List<Int>> = emptyMap(),
-    val ideas: List<TraditionIdea> = emptyList(),
     val inspirations: List<Inspiration> = emptyList(),
-    /** Inspirations vues / faites ce Noël. */
-    val inspirationsDone: Set<String> = emptySet(),
-    /** Dates prévues des inspirations pour ce Noël. */
-    val inspirationDates: Map<String, LocalDate> = emptyMap(),
     val crafts: List<Craft> = emptyList(),
     val craftSupplies: Map<String, List<CraftSupply>> = emptyMap(),
-    /** Avancement de chaque bricolage pour le Noël affiché (absent = simple idée). */
-    val craftProgram: Map<String, CraftYear> = emptyMap(),
     /** Fournitures achetées pour le Noël affiché. */
     val craftBought: Set<String> = emptySet(),
-    val craftDoneYears: Map<String, List<Int>> = emptyMap(),
+    /** Programme du Noël affiché : (liste, élément) -> ce qu'on en retient. */
+    val program: Map<Pair<ProgramKind, String>, ProgramMemory> = emptyMap(),
+    /** Années où chaque élément a été fait (« fait en 2025, 2026 »). */
+    val doneYears: Map<Pair<ProgramKind, String>, List<Int>> = emptyMap(),
+    val ideas: List<TraditionIdea> = emptyList(),
     val craftIdeas: List<CraftIdea> = emptyList(),
-    val decor: List<DecorIdea> = emptyList(),
     val message: UiMessage? = null,
 ) {
     val readOnly: Boolean get() = edition?.isReadOnly == true
+    val canPlan: Boolean get() = edition != null && !readOnly
+
+    fun memory(kind: ProgramKind, id: String): ProgramMemory? = program[kind to id]
 }
 
-private data class Workshop(
-    val crafts: List<Craft>,
-    val supplies: List<CraftSupply>,
-    val years: List<CraftYear>,
-    val bought: Set<Pair<String, String>>,
-    val decor: List<DecorIdea>,
-)
+private data class Lists(val traditions: List<Tradition>, val inspirations: List<Inspiration>, val crafts: List<Craft>)
 
-private data class YearData(
-    val edition: ChristmasEdition?,
-    val program: List<TraditionYear>,
-    val done: Set<String>,
-    val inspirationDates: Map<String, LocalDate> = emptyMap(),
+private data class Years(
+    val program: Map<Pair<ProgramKind, String>, ProgramMemory>,
+    val doneYears: Map<Pair<ProgramKind, String>, List<Int>>,
 )
 
 @HiltViewModel
 class TraditionsViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     observeEditions: ObserveEditionsUseCase,
-    private val traditions: TraditionRepository,
+    traditions: TraditionRepository,
+    crafts: CraftRepository,
     private val photos: PhotoRepository,
-    private val setFavorite: SetTraditionFavoriteUseCase,
-    private val setPlanned: SetTraditionPlannedUseCase,
-    private val saveMemory: SaveTraditionMemoryUseCase,
+    private val setPlanned: SetProgramPlannedUseCase,
+    private val saveMemory: SaveProgramMemoryUseCase,
     private val addIdeas: AddTraditionIdeasUseCase,
+    private val addCraftIdeas: AddCraftIdeasUseCase,
     private val saveInspiration: SaveInspirationUseCase,
     private val deleteInspiration: DeleteInspirationUseCase,
-    private val setInspirationDone: SetInspirationDoneUseCase,
-    private val setTraditionDate: SetTraditionDateUseCase,
-    private val setInspirationDate: SetInspirationDateUseCase,
     private val duplicateInspiration: DuplicateInspirationUseCase,
-    private val duplicateDecor: DuplicateDecorUseCase,
-    crafts: CraftRepository,
-    private val setCraftStatus: SetCraftStatusUseCase,
-    private val addCraftIdeas: AddCraftIdeasUseCase,
-    private val saveDecor: SaveDecorUseCase,
-    private val deleteDecor: DeleteDecorUseCase,
     @ApplicationScope appScope: CoroutineScope,
 ) : ViewModel() {
-    /** Inspiration à ouvrir à l'arrivée (recherche). */
     private val route = savedStateHandle.toRoute<TraditionsDestination>()
+
+    /** Inspiration à ouvrir à l'arrivée (recherche). */
     val initialInspirationId: String? = route.inspirationId
-    val initialDecorId: String? = route.decorId
-    val initialTab: Int = when {
-        route.inspirationId != null -> TAB_INSPIRATIONS
-        route.decorId != null -> TAB_DECOR
-        else -> route.tab ?: TAB_PROGRAM
-    }
+    val initialTab: Int = if (route.inspirationId != null) TAB_INSPIRATIONS else route.tab ?: TAB_PROGRAM
     private val message = MutableStateFlow<UiMessage?>(null)
     private val drafts = PhotoDrafts(photos, appScope)
     private val editions = observeEditions()
 
-    private val yearData = editions.map { it.current }.flatMapLatest { edition ->
-        if (edition == null) {
-            flowOf(YearData(null, emptyList(), emptySet()))
-        } else {
-            combine(
-                traditions.observeYears(edition.id),
-                traditions.observeDone(edition.id),
-                traditions.observeInspirationDates(edition.id),
-            ) { p, d, dates -> YearData(edition, p, d, dates) }
-        }
+    private val lists = combine(traditions.observeTraditions(), traditions.observeInspirations(), crafts.observeCrafts()) { t, i, c ->
+        // Les éléments archivés (retirés mais gardés pour l'historique) n'apparaissent plus dans les listes.
+        Lists(t.filterNot { it.archived }, i.filterNot { it.archived }, c.filterNot { it.archived })
     }
 
-    private val history = combine(traditions.observeAllYears(), editions) { years, state ->
-        val yearOf = state.editions.associate { it.id to it.year }
-        years.filter { it.done }.groupBy { it.traditionId }.mapValues { (_, l) -> l.mapNotNull { yearOf[it.editionId] }.sorted() }
-    }
-
-    private val workshop = combine(
-        crafts.observeCrafts(),
-        crafts.observeSupplies(),
+    private val years = combine(
+        traditions.observeAllYears(),
+        traditions.observeAllInspirationYears(),
         crafts.observeYears(),
-        crafts.observeBought(),
-        crafts.observeDecor(),
-    ) { c, s, y, b, d -> Workshop(c, s, y, b, d) }
-
-    val uiState: StateFlow<TraditionsUiState> = combine(
-        combine(traditions.observeTraditions(), yearData, history) { list, year, done -> Triple(list, year, done) },
-        traditions.observeInspirations(),
-        workshop,
         editions,
-        message,
-    ) { (list, year, done), inspirations, shop, state, msg ->
-        val editionId = year.edition?.id
+    ) { ty, iy, cy, state ->
+        val current = state.current?.id
         val yearOf = state.editions.associate { it.id to it.year }
+        val all =
+            ty.map {
+                Triple(
+                    it.editionId,
+                    ProgramKind.TRADITION to it.traditionId,
+                    ProgramMemory(it.done, it.memoryPhotoPath, it.memoryNote, it.date),
+                )
+            } +
+                iy.map {
+                    Triple(
+                        it.editionId,
+                        ProgramKind.INSPIRATION to it.inspirationId,
+                        ProgramMemory(it.done, it.memoryPhotoPath, it.memoryNote, it.date),
+                    )
+                } +
+                cy.map {
+                    Triple(
+                        it.editionId,
+                        ProgramKind.CRAFT to it.craftId,
+                        ProgramMemory(it.done, it.resultPhotoPath, it.memoryNote, it.date),
+                    )
+                }
+        Years(
+            program = all.filter { it.first == current }.associate { it.second to it.third },
+            doneYears = all.filter { it.third.done }.groupBy({ it.second }, { yearOf[it.first] })
+                .mapValues { (_, l) -> l.filterNotNull().sorted() },
+        )
+    }
+
+    private val workshop = combine(crafts.observeSupplies(), crafts.observeBought(), editions) { supplies, bought, state ->
+        supplies.groupBy { it.craftId }.mapValues { (_, l) -> l.sortedBy { it.sortOrder } } to
+            bought.filter { it.first == state.current?.id }.map { it.second }.toSet()
+    }
+
+    val uiState: StateFlow<TraditionsUiState> = combine(lists, years, workshop, editions, message) { l, y, (supplies, bought), state, msg ->
         TraditionsUiState(
             loading = false,
-            edition = year.edition,
-            traditions = list,
-            program = year.program.associateBy { it.traditionId },
-            doneYears = done,
-            ideas = availableTraditionIdeas(list),
-            inspirations = inspirations,
-            inspirationsDone = year.done,
-            inspirationDates = year.inspirationDates,
-            crafts = shop.crafts,
-            craftSupplies = shop.supplies.groupBy { it.craftId }.mapValues { (_, l) -> l.sortedBy { it.sortOrder } },
-            craftProgram = shop.years.filter { it.editionId == editionId }.associateBy { it.craftId },
-            craftBought = shop.bought.filter { it.first == editionId }.map { it.second }.toSet(),
-            craftDoneYears = shop.years.filter { it.status == CraftStatus.DONE }.groupBy { it.craftId }
-                .mapValues { (_, l) -> l.mapNotNull { yearOf[it.editionId] }.sorted() },
-            craftIdeas = availableCraftIdeas(shop.crafts),
-            decor = shop.decor,
+            edition = state.current,
+            traditions = l.traditions.sortedBy { it.name.lowercase() },
+            inspirations = l.inspirations.sortedBy { it.title.lowercase() },
+            crafts = l.crafts.sortedBy { it.title.lowercase() },
+            craftSupplies = supplies,
+            craftBought = bought,
+            program = y.program,
+            doneYears = y.doneYears,
+            ideas = availableTraditionIdeas(l.traditions),
+            craftIdeas = availableCraftIdeas(l.crafts),
             message = msg,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TraditionsUiState())
@@ -197,20 +168,23 @@ class TraditionsViewModel @Inject constructor(
         (result as? AppResult.Failure)?.let { message.value = it.error.toUiMessage() }
     }
 
-    fun toggleFavorite(tradition: Tradition) = viewModelScope.launch { report(setFavorite(tradition.id, !tradition.favorite)) }
-
-    fun setPlanned(traditionId: String, planned: Boolean) = viewModelScope.launch {
+    fun setPlanned(kind: ProgramKind, id: String, planned: Boolean) = viewModelScope.launch {
         val edition = uiState.value.edition ?: return@launch
-        report(setPlanned.invoke(edition.id, traditionId, planned))
+        report(setPlanned.invoke(kind, edition.id, id, planned))
     }
 
-    fun saveMemory(traditionId: String, done: Boolean, photoPath: String?, note: String, date: LocalDate?) = viewModelScope.launch {
+    /** La case « fait » : on garde le souvenir, la date et le petit mot. */
+    fun setDone(kind: ProgramKind, id: String, done: Boolean) = viewModelScope.launch {
+        val state = uiState.value
+        val edition = state.edition ?: return@launch
+        val current = state.memory(kind, id) ?: ProgramMemory(false, null, "", null)
+        report(saveMemory.invoke(kind, edition.id, id, current.copy(done = done)))
+    }
+
+    fun saveMemory(kind: ProgramKind, id: String, memory: ProgramMemory) = viewModelScope.launch {
         val edition = uiState.value.edition ?: return@launch
-        val result = saveMemory.invoke(edition.id, traditionId, done, photoPath, note)
-        if (result is AppResult.Success) {
-            drafts.committed(photoPath)
-            report(setTraditionDate(edition.id, traditionId, date))
-        }
+        val result = saveMemory.invoke(kind, edition.id, id, memory)
+        if (result is AppResult.Success) drafts.committed(memory.photoPath)
         report(result)
     }
 
@@ -219,58 +193,22 @@ class TraditionsViewModel @Inject constructor(
         if (count > 0) message.value = UiMessage(R.string.ideas_added, listOf(count))
     }
 
-    fun saveInspiration(id: String?, draft: InspirationDraft, date: LocalDate?) = viewModelScope.launch {
-        val result = saveInspiration.invoke(id, draft)
-        if (result is AppResult.Success) {
-            drafts.committed(draft.photoPath)
-            val state = uiState.value
-            val edition = state.edition
-            if (edition != null && !state.readOnly && date != state.inspirationDates[result.value.id]) {
-                report(setInspirationDate(edition.id, result.value.id, date))
-            }
-        }
-        report(result)
-    }
-
-    fun deleteInspiration(id: String) = viewModelScope.launch { report(deleteInspiration.invoke(id)) }
-
-    fun setInspirationDone(id: String, done: Boolean) = viewModelScope.launch {
-        val edition = uiState.value.edition ?: return@launch
-        report(setInspirationDone.invoke(edition.id, id, done))
-    }
-
-    fun setCraftStatus(craftId: String, status: CraftStatus?) = viewModelScope.launch {
-        val edition = uiState.value.edition ?: return@launch
-        report(setCraftStatus.invoke(edition.id, craftId, status))
-    }
-
     fun addCraftIdeas(ideas: List<CraftIdea>) = viewModelScope.launch {
         val count = addCraftIdeas.invoke(ideas)
         if (count > 0) message.value = UiMessage(R.string.craft_ideas_added, listOf(count))
     }
 
-    fun saveDecor(id: String?, draft: DecorDraft) = viewModelScope.launch {
-        val result = saveDecor.invoke(id, draft)
+    fun saveInspiration(id: String?, draft: InspirationDraft) = viewModelScope.launch {
+        val result = saveInspiration.invoke(id, draft)
         if (result is AppResult.Success) drafts.committed(draft.photoPath)
         report(result)
     }
 
-    fun toggleDecorFavorite(decor: DecorIdea) = viewModelScope.launch {
-        report(saveDecor.invoke(decor.id, DecorDraft(decor.title, decor.place, decor.photoPath, decor.url, decor.comment, !decor.favorite)))
-    }
-
-    fun deleteDecor(id: String) = viewModelScope.launch { report(deleteDecor.invoke(id)) }
+    fun deleteInspiration(id: String) = viewModelScope.launch { report(deleteInspiration.invoke(id)) }
 
     /** Copie de l'inspiration ; [onCopied] reçoit l'identifiant de la copie, à ouvrir. */
     fun duplicateInspiration(id: String, title: String, onCopied: (String) -> Unit) = viewModelScope.launch {
         when (val result = duplicateInspiration.invoke(id, title)) {
-            is AppResult.Success -> onCopied(result.value.id)
-            is AppResult.Failure -> report(result)
-        }
-    }
-
-    fun duplicateDecor(id: String, title: String, onCopied: (String) -> Unit) = viewModelScope.launch {
-        when (val result = duplicateDecor.invoke(id, title)) {
             is AppResult.Success -> onCopied(result.value.id)
             is AppResult.Failure -> report(result)
         }
@@ -301,4 +239,3 @@ internal const val TAB_PROGRAM = 0
 internal const val TAB_TRADITIONS = 1
 internal const val TAB_INSPIRATIONS = 2
 internal const val TAB_CRAFTS = 3
-internal const val TAB_DECOR = 4

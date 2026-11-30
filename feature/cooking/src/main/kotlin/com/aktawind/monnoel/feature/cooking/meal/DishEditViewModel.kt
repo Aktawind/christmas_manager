@@ -7,6 +7,8 @@ import androidx.navigation.toRoute
 import com.aktawind.monnoel.core.common.AppResult
 import com.aktawind.monnoel.core.domain.cooking.CookingRepository
 import com.aktawind.monnoel.core.domain.edition.ObserveEditionsUseCase
+import com.aktawind.monnoel.core.domain.gifts.centsToInput
+import com.aktawind.monnoel.core.domain.gifts.parseEuroToCents
 import com.aktawind.monnoel.core.domain.meals.DeleteDishUseCase
 import com.aktawind.monnoel.core.domain.meals.DishDraft
 import com.aktawind.monnoel.core.domain.meals.MealRepository
@@ -34,6 +36,7 @@ data class DishForm(
     val broughtBy: String = "",
     val toOrder: Boolean = false,
     val ordered: Boolean = false,
+    val realCost: String = "",
 )
 
 data class DishEditUiState(
@@ -76,7 +79,10 @@ class DishEditViewModel @Inject constructor(
                     mealName = meal?.name.orEmpty(),
                     readOnly = edition?.isReadOnly == true,
                     photoPath = dish?.photoPath,
-                    form = dish?.let { d -> DishForm(d.course, d.recipeId, d.name, d.broughtBy, d.toOrder, d.ordered) }
+                    form =
+                    dish?.let { d ->
+                        DishForm(d.course, d.recipeId, d.name, d.broughtBy, d.toOrder, d.ordered, centsToInput(d.realCostCents))
+                    }
                         ?: DishForm(course = initialCourse),
                 )
             }
@@ -96,7 +102,15 @@ class DishEditViewModel @Inject constructor(
             saveDish(
                 route.dishId,
                 route.mealId,
-                DishDraft(form.course, form.recipeId, form.name, form.broughtBy, form.toOrder, form.ordered),
+                DishDraft(
+                    form.course,
+                    form.recipeId,
+                    form.name,
+                    form.broughtBy,
+                    form.toOrder,
+                    form.ordered,
+                    parseEuroToCents(form.realCost),
+                ),
             )
         state.update {
             when (result) {

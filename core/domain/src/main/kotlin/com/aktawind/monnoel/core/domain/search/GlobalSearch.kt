@@ -4,7 +4,6 @@ import com.aktawind.monnoel.core.model.AdventBox
 import com.aktawind.monnoel.core.model.AdventCalendar
 import com.aktawind.monnoel.core.model.Craft
 import com.aktawind.monnoel.core.model.CraftSupply
-import com.aktawind.monnoel.core.model.DecorIdea
 import com.aktawind.monnoel.core.model.Expense
 import com.aktawind.monnoel.core.model.GiftIdea
 import com.aktawind.monnoel.core.model.Inspiration
@@ -28,6 +27,8 @@ data class SearchResult(
     val title: String,
     val subtitle: String,
     val photoPath: String?,
+    /** Le Noël de l'élément (null pour ce qui vaut pour toutes les années : personnes, idées, recettes…). */
+    val year: Int? = null,
 )
 
 /** Tout ce qui peut être cherché. Les années servent à situer cadeaux et calendriers. */
@@ -49,7 +50,6 @@ data class SearchData(
     val inspirations: List<Inspiration> = emptyList(),
     val crafts: List<Craft> = emptyList(),
     val craftSupplies: List<CraftSupply> = emptyList(),
-    val decor: List<DecorIdea> = emptyList(),
     val journal: List<JournalEntry> = emptyList(),
 )
 
@@ -98,6 +98,7 @@ fun searchAll(query: String, data: SearchData, limitPerType: Int = 30): Map<Link
                 gift.title,
                 listOfNotNull(gift.recipientName.ifBlank { null }, year(gift.editionId)).joinToString(" · "),
                 gift.photoPath,
+                data.years[gift.editionId],
             )
         }
     results[LinkType.CALENDAR] = data.calendars.filter { matches(it.name, it.theme, it.description, it.notes) }
@@ -113,6 +114,7 @@ fun searchAll(query: String, data: SearchData, limitPerType: Int = 30): Map<Link
                     year(it.editionId),
                 ).joinToString(" · "),
                 it.coverPhotoPath,
+                data.years[it.editionId],
             )
         }
     // Les cases identiques d'un même calendrier (ex. 24 « Chocolat ») ne font qu'un résultat.
@@ -129,6 +131,7 @@ fun searchAll(query: String, data: SearchData, limitPerType: Int = 30): Map<Link
                 first.title,
                 listOfNotNull(calendarNames[first.calendarId], where, year(calendarEditions[first.calendarId])).joinToString(" · "),
                 group.firstNotNullOfOrNull { it.photoPath },
+                calendarEditions[first.calendarId]?.let { data.years[it] },
             )
         }
     results[LinkType.RECIPE] = data.recipes.filter { matches(it.name) }
@@ -142,6 +145,7 @@ fun searchAll(query: String, data: SearchData, limitPerType: Int = 30): Map<Link
                 if (it.quantity > 1) "${it.recipeName} × ${it.quantity}" else it.recipeName,
                 listOfNotNull(it.destination.ifBlank { null }, year(it.editionId)).joinToString(" · "),
                 it.photoPath ?: it.recipePhotoPath,
+                data.years[it.editionId],
             )
         }
     // Un repas est trouvé par son nom, son lieu, ses invités… ou par l'un de ses plats.
@@ -157,6 +161,7 @@ fun searchAll(query: String, data: SearchData, limitPerType: Int = 30): Map<Link
             meal.name,
             listOfNotNull(detail, year(meal.editionId)).joinToString(" · "),
             dishes.firstNotNullOfOrNull { it.photoPath },
+            data.years[meal.editionId],
         )
     }.sortedByDescending { data.years[it.first.editionId] ?: 0 }.map { it.second }
     val names = data.persons.associate { it.id to it.displayName }
@@ -173,24 +178,20 @@ fun searchAll(query: String, data: SearchData, limitPerType: Int = 30): Map<Link
                     year(it.editionId),
                 ).joinToString(" · "),
                 null,
+                data.years[it.editionId],
             )
         }
-    results[LinkType.TRADITION] = data.traditions.filter { matches(it.name, it.notes) }
+    results[LinkType.TRADITION] = data.traditions.filter { !it.archived && matches(it.name, it.notes) }
         .map { SearchResult(LinkType.TRADITION, it.id, it.name, "", it.photoPath) }
-    results[LinkType.INSPIRATION] = data.inspirations.filter { matches(it.title, it.notes) }
+    results[LinkType.INSPIRATION] = data.inspirations.filter { !it.archived && matches(it.title, it.notes) }
         .map { SearchResult(LinkType.INSPIRATION, it.id, it.title, "", it.photoPath) }
     // Un bricolage est aussi trouvé par l'une de ses fournitures.
     val suppliesByCraft = data.craftSupplies.groupBy { it.craftId }
-    results[LinkType.CRAFT] = data.crafts.mapNotNull { craft ->
+    results[LinkType.CRAFT] = data.crafts.filterNot { it.archived }.mapNotNull { craft ->
         val supplies = suppliesByCraft[craft.id].orEmpty().filter { matches(it.name) }
         if (!matches(craft.title, craft.notes) && supplies.isEmpty()) return@mapNotNull null
         SearchResult(LinkType.CRAFT, craft.id, craft.title, supplies.joinToString(", ") { it.name }, craft.photoPath)
     }
-    results[LinkType.DECOR] = data.decor.filter { matches(it.title, it.comment) }
-        .map {
-            val title = it.title.ifBlank { it.comment.take(40) }
-            SearchResult(LinkType.DECOR, it.id, title, if (it.title.isBlank()) "" else it.comment, it.photoPath)
-        }
     // Un moment du journal ouvre le livre de son Noël.
     results[LinkType.JOURNAL] = data.journal.filter { matches(it.text) }
         .sortedByDescending { data.years[it.editionId] ?: 0 }
@@ -201,12 +202,13 @@ fun searchAll(query: String, data: SearchData, limitPerType: Int = 30): Map<Link
                 it.text.lineSequence().first().take(80),
                 year(it.editionId).orEmpty(),
                 it.photoPaths.firstOrNull(),
+                data.years[it.editionId],
             )
         }
     results[LinkType.EXPENSE] = data.expenses.filter { matches(it.title, it.notes) }
         .sortedByDescending { data.years[it.editionId] ?: 0 }
-        .map { SearchResult(LinkType.EXPENSE, it.id, it.title, year(it.editionId).orEmpty(), null) }
+        .map { SearchResult(LinkType.EXPENSE, it.id, it.title, year(it.editionId).orEmpty(), null, data.years[it.editionId]) }
     results[LinkType.TASK] = data.tasks.filter { matches(it.title, it.description, it.notes) }
-        .map { SearchResult(LinkType.TASK, it.id, it.title, year(it.editionId).orEmpty(), null) }
+        .map { SearchResult(LinkType.TASK, it.id, it.title, year(it.editionId).orEmpty(), null, data.years[it.editionId]) }
     return results.mapValues { it.value.take(limitPerType) }.filterValues { it.isNotEmpty() }
 }

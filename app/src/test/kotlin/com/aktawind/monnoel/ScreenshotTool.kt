@@ -35,15 +35,15 @@ import com.aktawind.monnoel.core.domain.meals.DishDraft
 import com.aktawind.monnoel.core.domain.meals.MealDraft
 import com.aktawind.monnoel.core.domain.tasks.TaskDraft
 import com.aktawind.monnoel.core.domain.traditions.CraftDraft
-import com.aktawind.monnoel.core.domain.traditions.DecorDraft
 import com.aktawind.monnoel.core.domain.traditions.InspirationDraft
+import com.aktawind.monnoel.core.domain.traditions.ProgramKind
+import com.aktawind.monnoel.core.domain.traditions.ProgramMemory
 import com.aktawind.monnoel.core.domain.traditions.TraditionDraft
 import com.aktawind.monnoel.core.model.BoxStatus
 import com.aktawind.monnoel.core.model.CalendarKind
 import com.aktawind.monnoel.core.model.CourseType
 import com.aktawind.monnoel.core.model.CraftCategory
 import com.aktawind.monnoel.core.model.CraftStatus
-import com.aktawind.monnoel.core.model.DecorPlace
 import com.aktawind.monnoel.core.model.ExpenseCategory
 import com.aktawind.monnoel.core.model.GiftStatus
 import com.aktawind.monnoel.core.model.IdeaRequestKind
@@ -59,6 +59,7 @@ import com.aktawind.monnoel.di.TestDataEntryPoint
 import dagger.hilt.android.EntryPointAccessors
 import java.io.File
 import java.time.LocalDate
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assume
 import org.junit.Rule
@@ -117,6 +118,8 @@ class ScreenshotTool {
         val mamie = (data.savePerson()(null, "Mamie", "Jo", null, "Jardinage, thé", "") as AppResult.Success).value
         data.setBudget()(edition.id, lea.id, 6_000)
         data.setBudget()(edition.id, tom.id, 4_000)
+        // Mamie a tous ses cadeaux : coche verte sur sa photo.
+        data.plannedGifts().setPersonDone(edition.id, mamie.id, true)
         val idea = (
             data.saveIdea()(
                 null,
@@ -194,11 +197,15 @@ class ScreenshotTool {
         listOf(lutin, sapin, marche).forEach { data.planTradition()(edition.id, it.id, true) }
         data.saveTraditionMemory()(edition.id, sapin.id, true, null, "Tom a mis l'étoile tout seul")
         val film = (data.saveInspiration()(null, InspirationDraft("Le Pôle Express", InspirationKind.FILM)) as AppResult.Success).value
-        data.saveInspiration()(null, InspirationDraft("Le Grinch", InspirationKind.CARTOON))
+        data.saveInspiration()(null, InspirationDraft("Le Grinch", InspirationKind.FILM))
         data.saveInspiration()(null, InspirationDraft("Patinoire de Noël", InspirationKind.OUTING))
-        data.setInspirationDone()(edition.id, film.id, true)
+        data.saveProgramMemory()(
+            ProgramKind.INSPIRATION,
+            edition.id,
+            film.id,
+            ProgramMemory(true, null, "", java.time.LocalDate.of(2026, 12, 19)),
+        )
         data.setTraditionDate()(edition.id, marche.id, java.time.LocalDate.of(2026, 12, 6))
-        data.setInspirationDate()(edition.id, film.id, java.time.LocalDate.of(2026, 12, 19))
         seedWorkshop(data, edition.id, past.id)
         val moment = data.saveJournalEntry()
         moment(
@@ -233,16 +240,21 @@ class ScreenshotTool {
         val bougies = craft("Bougies parfumées à offrir", CraftCategory.HANDMADE_GIFT, "Cire de soja" to 1_290, "Mèches" to 390)
         val flocons = craft("Flocons en papier", CraftCategory.KIDS, "Papier blanc" to null)
         craft("Étiquettes cadeaux", CraftCategory.WRAPPING, "Papier kraft" to 350)
-        data.setCraftStatus()(editionId, couronne, CraftStatus.IN_PROGRESS)
+        data.setCraftStatus()(editionId, couronne, CraftStatus.PLANNED)
         data.setCraftStatus()(editionId, bougies, CraftStatus.PLANNED)
         data.setCraftStatus()(editionId, flocons, CraftStatus.DONE)
         data.setCraftStatus()(pastId, flocons, CraftStatus.DONE)
         val firstSupply = data.saveCraftSupply()(null, couronne, "Pommes de pin", 0) as AppResult.Success
         data.setCraftSupplyBought()(editionId, firstSupply.value.id, true)
-        data.saveDecor()(null, DecorDraft("Sapin blanc et doré", DecorPlace.TREE, favorite = true, comment = "Boules dorées, ruban crème"))
-        data.saveDecor()(null, DecorDraft("Table nature", DecorPlace.TABLE, comment = "Rondins, eucalyptus et bougies"))
-        data.saveDecor()(null, DecorDraft("Couronne d'entrée", DecorPlace.ENTRANCE))
-        data.saveDecor()(null, DecorDraft("Guirlande de fenêtre", DecorPlace.WINDOWS, favorite = true))
+        val decor = data.saveInspiration()
+        val sapin = (
+            decor(
+                null,
+                InspirationDraft("Sapin blanc et doré", InspirationKind.DECORATION, notes = "Boules dorées"),
+            ) as AppResult.Success
+            ).value
+        decor(null, InspirationDraft("Table nature", InspirationKind.DECORATION, notes = "Rondins, eucalyptus et bougies"))
+        data.setProgramPlanned()(ProgramKind.INSPIRATION, editionId, sapin.id, true)
     }
 
     private suspend fun seedCooking(data: TestDataEntryPoint, editionId: String, family: Set<String>) {
@@ -313,6 +325,39 @@ class ScreenshotTool {
     fun shots() {
         Assume.assumeTrue(System.getenv("SHOT_DIR") != null)
         seed()
+        // Le livre de Noël 2026 en PDF, à regarder avant chaque livraison.
+        runBlocking {
+            val app = ApplicationProvider.getApplicationContext<Application>()
+            val data = EntryPointAccessors.fromApplication(app, TestDataEntryPoint::class.java)
+            val edition = data.observeEditions()().first().editions.first { it.year == 2026 }
+            val book = data.observeYearBook()(edition.id).first()!!
+            // Le moteur PDF d'Android n'existe pas ici : les pages sont dessinées en images.
+            var bitmap: android.graphics.Bitmap? = null
+            var number = 0
+            com.aktawind.monnoel.feature.years.book.YearBookPdf.render(
+                app,
+                book,
+                object : com.aktawind.monnoel.feature.years.book.YearBookPdf.PageSink {
+                    override fun startPage(number: Int, width: Int, height: Int): android.graphics.Canvas {
+                        bitmap = android.graphics.Bitmap.createBitmap(width * 2, height * 2, android.graphics.Bitmap.Config.ARGB_8888)
+                        return android.graphics.Canvas(bitmap!!).apply { scale(2f, 2f) }
+                    }
+
+                    override fun finishPage() {
+                        number++
+                        java.io.File(System.getenv("SHOT_DIR"), "pdf-page-$number.png").outputStream().use {
+                            bitmap!!.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+                        }
+                    }
+                },
+            )
+        }
+        // Comme « Supprimer les animations » d'Android : pas de neige, l'écran peut se mettre au repos.
+        android.provider.Settings.Global.putFloat(
+            ApplicationProvider.getApplicationContext<Application>().contentResolver,
+            android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
+            0f,
+        )
         scenario = ActivityScenario.launch(MainActivity::class.java)
         waitText("avant Noël")
         shot("10-home")
@@ -326,11 +371,6 @@ class ScreenshotTool {
         click("Personnes")
         waitText("Léa Martin")
         shot("13-persons")
-        click("Idées")
-        waitText("Théière")
-        shot("14-ideas")
-        click("Personnes")
-        waitText("Léa Martin")
         click("Léa Martin")
         waitText("Idées pour cette personne")
         shot("15-person")
@@ -339,9 +379,12 @@ class ScreenshotTool {
         compose.onNodeWithText("+ J’attends des idées de Léa").performScrollTo()
         shot("26-requests")
         compose.onAllNodesWithText("Coffret de feutres").onLast().performScrollTo().performClick()
-        click("🤫 En faire une idée soufflée")
+        waitText("C’est…")
+        click("💡 Une idée")
+        click("🤫 Une idée soufflée")
         waitText("De la part de")
         compose.onNode(hasSetTextAction() and hasText("Nom (ex.", substring = true)).performTextInput("Papa")
+        shot("14-unified-editor")
         compose.onAllNodesWithText("Enregistrer").onLast().performClick()
         waitText("de la part de Papa")
         compose.onNodeWithText("Livre de contes").performScrollTo()
@@ -433,7 +476,7 @@ class ScreenshotTool {
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Dépensé chaque Noël"))
         shot("41-budget-years")
         click("Traditions")
-        waitText("Au programme de Noël")
+        waitText("❤️ Traditions")
         shot("42-program")
         click("Nos traditions")
         waitText("Piocher des idées")
@@ -458,9 +501,6 @@ class ScreenshotTool {
         waitText("Ruban velours")
         shot("46-craft-edit")
         compose.onNodeWithContentDescription("Retour").performClick()
-        click("Décoration")
-        waitText("Sapin blanc et doré")
-        shot("47-decor")
         click("Budget")
         waitText("Par poste")
         shot("48-budget-atelier")

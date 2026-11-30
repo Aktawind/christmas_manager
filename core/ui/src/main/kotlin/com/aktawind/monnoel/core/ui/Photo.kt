@@ -5,6 +5,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,6 +13,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -81,24 +84,50 @@ fun PhotoImage(
 
 /** Avatar rond : photo, ou initiales. */
 @Composable
-fun PersonAvatar(path: String?, initials: String, modifier: Modifier = Modifier, size: Dp = 48.dp) {
+fun PersonAvatar(path: String?, initials: String, modifier: Modifier = Modifier, size: Dp = 48.dp, done: Boolean = false) {
     val context = LocalContext.current
-    Box(
-        modifier.size(size).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (path != null) {
-            AsyncImage(
-                model = MediaPaths.resolve(context.filesDir, path),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-        } else {
-            Text(
-                initials.ifBlank { "🎅" },
-                style = initialsStyle(size),
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
+    val success = com.aktawind.monnoel.core.designsystem.theme.LocalMonNoelColors.current.success
+    Box(modifier.size(size)) {
+        Box(
+            Modifier.fillMaxSize()
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primaryContainer)
+                .then(
+                    if (done) {
+                        Modifier.border(
+                            androidx.compose.foundation.BorderStroke((size / 16).coerceAtLeast(3.dp), success),
+                            CircleShape,
+                        )
+                    } else {
+                        Modifier
+                    },
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (path != null) {
+                AsyncImage(
+                    model = MediaPaths.resolve(context.filesDir, path),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                Text(
+                    initials.ifBlank { "🎅" },
+                    style = initialsStyle(size),
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+            }
+        }
+        // « C'est bon pour cette personne » : un gros tick vert par-dessus la photo.
+        if (done) {
+            androidx.compose.material3.Icon(
+                Icons.Filled.CheckCircle,
+                contentDescription = androidx.compose.ui.res.stringResource(R.string.person_all_found),
+                tint = success,
+                modifier = Modifier.align(Alignment.BottomEnd)
+                    .size((size * 0.42f).coerceAtLeast(18.dp))
+                    .background(MaterialTheme.colorScheme.surface, CircleShape),
             )
         }
     }

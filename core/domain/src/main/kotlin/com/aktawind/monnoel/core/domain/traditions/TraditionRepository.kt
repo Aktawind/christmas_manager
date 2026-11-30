@@ -1,9 +1,9 @@
 package com.aktawind.monnoel.core.domain.traditions
 
 import com.aktawind.monnoel.core.model.Inspiration
+import com.aktawind.monnoel.core.model.InspirationYear
 import com.aktawind.monnoel.core.model.Tradition
 import com.aktawind.monnoel.core.model.TraditionYear
-import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 
 interface TraditionRepository {
@@ -36,13 +36,16 @@ interface TraditionRepository {
 
     suspend fun deleteInspiration(id: String)
 
-    /** Inspirations vues / faites pendant un Noël. */
-    fun observeDone(editionId: String): Flow<Set<String>>
+    /** Programme d'un Noël côté inspirations : celles retenues cette année-là. */
+    fun observeInspirationYears(editionId: String): Flow<List<InspirationYear>>
 
-    suspend fun setDone(editionId: String, inspirationId: String, done: Boolean)
+    fun observeAllInspirationYears(): Flow<List<InspirationYear>>
 
-    /** Dates prévues des inspirations pour un Noël, par inspiration. */
-    fun observeInspirationDates(editionId: String): Flow<Map<String, LocalDate>>
+    suspend fun getInspirationYear(editionId: String, inspirationId: String): InspirationYear?
 
-    suspend fun setInspirationDate(editionId: String, inspirationId: String, date: LocalDate?)
+    suspend fun getInspirationYearsOf(inspirationId: String): List<InspirationYear>
+
+    suspend fun saveInspirationYear(year: InspirationYear)
+
+    suspend fun deleteInspirationYear(id: String)
 }

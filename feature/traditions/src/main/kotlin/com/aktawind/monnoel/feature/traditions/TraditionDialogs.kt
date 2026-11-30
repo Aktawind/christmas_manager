@@ -25,12 +25,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.aktawind.monnoel.core.designsystem.theme.LocalMonNoelColors
+import com.aktawind.monnoel.core.domain.traditions.CraftIdea
 import com.aktawind.monnoel.core.domain.traditions.InspirationDraft
+import com.aktawind.monnoel.core.domain.traditions.ProgramMemory
 import com.aktawind.monnoel.core.domain.traditions.TraditionIdea
 import com.aktawind.monnoel.core.model.Inspiration
 import com.aktawind.monnoel.core.model.InspirationKind
-import com.aktawind.monnoel.core.model.Tradition
-import com.aktawind.monnoel.core.model.TraditionYear
 import com.aktawind.monnoel.core.ui.DateField
 import com.aktawind.monnoel.core.ui.DropdownField
 import com.aktawind.monnoel.core.ui.PhotoField
@@ -40,85 +40,95 @@ import com.aktawind.monnoel.core.ui.emoji
 import com.aktawind.monnoel.core.ui.label
 import java.time.LocalDate
 
-/** Faite cette année ? Avec une photo souvenir et un petit mot. */
+/**
+ * Un élément au programme : sa date, fait ou non, une photo souvenir et un petit mot.
+ * Le même pour les traditions, les inspirations et les bricolages.
+ */
 @Composable
-internal fun MemoryDialog(
-    tradition: Tradition,
-    year: TraditionYear?,
+internal fun ProgramMemoryDialog(
+    title: String,
+    memory: ProgramMemory?,
     defaultDate: LocalDate,
+    placeholder: String,
     onImportPhoto: (String, (String) -> Unit) -> Unit,
-    onSave: (Boolean, String?, String, LocalDate?) -> Unit,
+    onSave: (ProgramMemory) -> Unit,
+    onRemove: (() -> Unit)?,
     onDismiss: () -> Unit,
 ) {
-    var done by rememberSaveable { mutableStateOf(year?.done ?: true) }
-    var date by rememberSaveable { mutableStateOf(year?.date) }
-    var photo by rememberSaveable { mutableStateOf(year?.memoryPhotoPath) }
-    var note by rememberSaveable { mutableStateOf(year?.memoryNote.orEmpty()) }
+    var done by rememberSaveable { mutableStateOf(memory?.done ?: false) }
+    var date by rememberSaveable { mutableStateOf(memory?.date) }
+    var photo by rememberSaveable { mutableStateOf(memory?.photoPath) }
+    var note by rememberSaveable { mutableStateOf(memory?.note.orEmpty()) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(tradition.name) },
+        title = { Text(title) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.memory_date), style = MaterialTheme.typography.titleSmall)
                 DateField(date, { date = it }, defaultDate)
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().clickable { done = !done }, verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = done, onCheckedChange = { done = it })
                     Text(stringResource(R.string.memory_done))
                 }
                 PhotoField(path = photo, onPicked = { uri ->
                     onImportPhoto(uri) { photo = it }
-                }, onRemove = { photo = null }, placeholder = "📸")
+                }, onRemove = { photo = null }, placeholder = placeholder)
                 TextInput(note, {
                     note = it
                 }, stringResource(R.string.memory_note), Modifier.fillMaxWidth(), singleLine = false, minLines = 2)
+                if (onRemove != null) {
+                    OutlinedButton(onClick = onRemove) { Text(stringResource(R.string.program_remove)) }
+                }
             }
         },
-        confirmButton = { TextButton(onClick = { onSave(done, photo, note, date) }) { Text(stringResource(UiR.string.action_save)) } },
+        confirmButton = {
+            TextButton(onClick = { onSave(ProgramMemory(done, photo, note, date)) }) { Text(stringResource(UiR.string.action_save)) }
+        },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.action_cancel)) } },
     )
 }
 
-/** Piocher dans les idées de traditions : on coche celles qui plaisent. */
+/** Piocher dans une liste d'idées : on coche celles qui plaisent. */
 @Composable
-internal fun IdeasDialog(ideas: List<TraditionIdea>, onAdd: (List<TraditionIdea>) -> Unit, onDismiss: () -> Unit) {
+private fun <T> PickDialog(
+    title: String,
+    hint: String,
+    ideas: List<T>,
+    key: (T) -> String,
+    line: @Composable (T) -> String,
+    detail: @Composable (T) -> String,
+    onAdd: (List<T>) -> Unit,
+    onDismiss: () -> Unit,
+) {
     var chosen by rememberSaveable { mutableStateOf(emptyList<String>()) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.ideas_title)) },
+        title = { Text(title) },
         text = {
             Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState())) {
-                Text(
-                    stringResource(R.string.ideas_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = LocalMonNoelColors.current.secondaryText,
-                )
+                Text(hint, style = MaterialTheme.typography.bodySmall, color = LocalMonNoelColors.current.secondaryText)
                 ideas.forEach { idea ->
-                    val selected = idea.name in chosen
+                    val k = key(idea)
+                    val selected = k in chosen
                     Row(
-                        Modifier.fillMaxWidth().clickable { chosen = if (selected) chosen - idea.name else chosen + idea.name },
+                        Modifier.fillMaxWidth().clickable { chosen = if (selected) chosen - k else chosen + k },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Checkbox(checked = selected, onCheckedChange = {
-                            chosen = if (selected) chosen - idea.name else chosen + idea.name
-                        })
-                        Text("${idea.category.emoji}  ${idea.name}", modifier = Modifier.weight(1f))
-                        Text(
-                            stringResource(idea.period.label),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = LocalMonNoelColors.current.secondaryText,
-                        )
+                        Checkbox(checked = selected, onCheckedChange = { chosen = if (selected) chosen - k else chosen + k })
+                        Text(line(idea), modifier = Modifier.weight(1f))
+                        Text(detail(idea), style = MaterialTheme.typography.bodySmall, color = LocalMonNoelColors.current.secondaryText)
                     }
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = { onAdd(ideas.filter { it.name in chosen }) }, enabled = chosen.isNotEmpty()) {
+            TextButton(onClick = { onAdd(ideas.filter { key(it) in chosen }) }, enabled = chosen.isNotEmpty()) {
                 Text(stringResource(R.string.ideas_add, chosen.size))
             }
         },
         dismissButton = {
             Row {
-                TextButton(onClick = { chosen = ideas.map { it.name } }) { Text(stringResource(R.string.ideas_all)) }
+                TextButton(onClick = { chosen = ideas.map(key) }) { Text(stringResource(R.string.ideas_all)) }
                 TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.action_cancel)) }
             }
         },
@@ -126,21 +136,41 @@ internal fun IdeasDialog(ideas: List<TraditionIdea>, onAdd: (List<TraditionIdea>
 }
 
 @Composable
+internal fun IdeasDialog(ideas: List<TraditionIdea>, onAdd: (List<TraditionIdea>) -> Unit, onDismiss: () -> Unit) = PickDialog(
+    title = stringResource(R.string.ideas_title),
+    hint = stringResource(R.string.ideas_hint),
+    ideas = ideas,
+    key = { it.name },
+    line = { "${it.category.emoji}  ${it.name}" },
+    detail = { stringResource(it.period.label) },
+    onAdd = onAdd,
+    onDismiss = onDismiss,
+)
+
+@Composable
+internal fun CraftIdeasDialog(ideas: List<CraftIdea>, onAdd: (List<CraftIdea>) -> Unit, onDismiss: () -> Unit) = PickDialog(
+    title = stringResource(R.string.craft_ideas_title),
+    hint = stringResource(R.string.craft_ideas_hint),
+    ideas = ideas,
+    key = { it.title },
+    line = { "${it.category.emoji}  ${it.title}" },
+    detail = { stringResource(it.category.label) },
+    onAdd = onAdd,
+    onDismiss = onDismiss,
+)
+
+@Composable
 internal fun InspirationDialog(
     inspiration: Inspiration?,
     initialKind: InspirationKind,
-    date: LocalDate?,
-    canDate: Boolean,
-    defaultDate: LocalDate,
     onDuplicate: (() -> Unit)?,
     onImportPhoto: (String, (String) -> Unit) -> Unit,
-    onSave: (InspirationDraft, LocalDate?) -> Unit,
+    onSave: (InspirationDraft) -> Unit,
     onDelete: (() -> Unit)?,
     onDismiss: () -> Unit,
 ) {
     var title by rememberSaveable { mutableStateOf(inspiration?.title.orEmpty()) }
     var kind by rememberSaveable { mutableStateOf(inspiration?.kind ?: initialKind) }
-    var plannedDate by rememberSaveable { mutableStateOf(date) }
     var photo by rememberSaveable { mutableStateOf(inspiration?.photoPath) }
     var url by rememberSaveable { mutableStateOf(inspiration?.url.orEmpty()) }
     var notes by rememberSaveable { mutableStateOf(inspiration?.notes.orEmpty()) }
@@ -165,17 +195,13 @@ internal fun InspirationDialog(
                     onImportPhoto(uri) { photo = it }
                 }, onRemove = { photo = null }, placeholder = kind.emoji)
                 TextInput(notes, { notes = it }, stringResource(R.string.field_notes), Modifier.fillMaxWidth(), singleLine = false)
-                if (canDate) {
-                    Text(stringResource(R.string.inspiration_date), style = MaterialTheme.typography.titleSmall)
-                    DateField(plannedDate, { plannedDate = it }, defaultDate)
-                }
                 if (onDuplicate != null) {
                     OutlinedButton(onClick = onDuplicate) { Text(stringResource(UiR.string.action_duplicate)) }
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(InspirationDraft(title, kind, photo, url, notes), plannedDate) }, enabled = title.isNotBlank()) {
+            TextButton(onClick = { onSave(InspirationDraft(title, kind, photo, url, notes)) }, enabled = title.isNotBlank()) {
                 Text(stringResource(UiR.string.action_save))
             }
         },
@@ -190,4 +216,10 @@ internal fun InspirationDialog(
             }
         },
     )
+}
+
+/** Petite puce d'aide : ouvre un lien. */
+@Composable
+internal fun LinkChip(label: String, onClick: () -> Unit) {
+    androidx.compose.material3.AssistChip(onClick = onClick, label = { Text(label) })
 }

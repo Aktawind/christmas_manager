@@ -3,7 +3,6 @@ package com.aktawind.monnoel.core.domain.traditions
 import com.aktawind.monnoel.core.model.Craft
 import com.aktawind.monnoel.core.model.CraftSupply
 import com.aktawind.monnoel.core.model.CraftYear
-import com.aktawind.monnoel.core.model.DecorIdea
 import kotlinx.coroutines.flow.Flow
 
 interface CraftRepository {
@@ -37,12 +36,4 @@ interface CraftRepository {
     fun observeBought(): Flow<Set<Pair<String, String>>>
 
     suspend fun setBought(editionId: String, supplyId: String, bought: Boolean)
-
-    fun observeDecor(): Flow<List<DecorIdea>>
-
-    suspend fun getDecor(id: String): DecorIdea?
-
-    suspend fun saveDecor(decor: DecorIdea)
-
-    suspend fun deleteDecor(id: String)
 }

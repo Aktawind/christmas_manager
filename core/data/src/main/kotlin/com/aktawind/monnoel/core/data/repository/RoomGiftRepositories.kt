@@ -5,6 +5,7 @@ import com.aktawind.monnoel.core.database.dao.GiftIdeaDao
 import com.aktawind.monnoel.core.database.dao.PersonDao
 import com.aktawind.monnoel.core.database.dao.PlannedGiftDao
 import com.aktawind.monnoel.core.database.entity.PersonBudgetEntity
+import com.aktawind.monnoel.core.database.entity.PersonGiftsDoneEntity
 import com.aktawind.monnoel.core.database.entity.asEntity
 import com.aktawind.monnoel.core.database.entity.asModel
 import com.aktawind.monnoel.core.domain.repository.GiftCategoryRepository
@@ -81,6 +82,12 @@ class RoomPlannedGiftRepository @Inject constructor(private val dao: PlannedGift
 
     override fun observeBudgets(editionId: String) = dao.observeBudgets(editionId).map { list ->
         list.map { it.asModel() }
+    }
+
+    override fun observeDonePersons(editionId: String) = dao.observeDonePersons(editionId).map { it.toSet() }
+
+    override suspend fun setPersonDone(editionId: String, personId: String, done: Boolean) {
+        if (done) dao.insertDonePersons(listOf(PersonGiftsDoneEntity(editionId, personId))) else dao.deleteDonePerson(editionId, personId)
     }
 
     override suspend fun setBudget(editionId: String, personId: String, amountCents: Long?) {

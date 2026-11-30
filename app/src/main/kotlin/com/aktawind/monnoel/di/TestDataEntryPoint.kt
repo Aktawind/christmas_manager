@@ -25,14 +25,13 @@ import com.aktawind.monnoel.core.domain.meals.SaveMealUseCase
 import com.aktawind.monnoel.core.domain.tasks.SaveTaskUseCase
 import com.aktawind.monnoel.core.domain.traditions.SaveCraftSupplyUseCase
 import com.aktawind.monnoel.core.domain.traditions.SaveCraftUseCase
-import com.aktawind.monnoel.core.domain.traditions.SaveDecorUseCase
 import com.aktawind.monnoel.core.domain.traditions.SaveInspirationUseCase
+import com.aktawind.monnoel.core.domain.traditions.SaveProgramMemoryUseCase
 import com.aktawind.monnoel.core.domain.traditions.SaveTraditionMemoryUseCase
 import com.aktawind.monnoel.core.domain.traditions.SaveTraditionUseCase
 import com.aktawind.monnoel.core.domain.traditions.SetCraftStatusUseCase
 import com.aktawind.monnoel.core.domain.traditions.SetCraftSupplyBoughtUseCase
-import com.aktawind.monnoel.core.domain.traditions.SetInspirationDateUseCase
-import com.aktawind.monnoel.core.domain.traditions.SetInspirationDoneUseCase
+import com.aktawind.monnoel.core.domain.traditions.SetProgramPlannedUseCase
 import com.aktawind.monnoel.core.domain.traditions.SetTraditionDateUseCase
 import com.aktawind.monnoel.core.domain.traditions.SetTraditionPlannedUseCase
 import dagger.hilt.EntryPoint
@@ -95,7 +94,9 @@ interface TestDataEntryPoint {
 
     fun saveInspiration(): SaveInspirationUseCase
 
-    fun setInspirationDone(): SetInspirationDoneUseCase
+    fun setProgramPlanned(): SetProgramPlannedUseCase
+
+    fun saveProgramMemory(): SaveProgramMemoryUseCase
 
     fun saveCraft(): SaveCraftUseCase
 
@@ -105,11 +106,13 @@ interface TestDataEntryPoint {
 
     fun setCraftSupplyBought(): SetCraftSupplyBoughtUseCase
 
-    fun saveDecor(): SaveDecorUseCase
-
     fun setTraditionDate(): SetTraditionDateUseCase
 
-    fun setInspirationDate(): SetInspirationDateUseCase
-
     fun saveJournalEntry(): SaveJournalEntryUseCase
+
+    fun observeYearBook(): com.aktawind.monnoel.core.domain.journal.ObserveYearBookUseCase
+
+    fun observeEditions(): com.aktawind.monnoel.core.domain.edition.ObserveEditionsUseCase
+
+    fun plannedGifts(): com.aktawind.monnoel.core.domain.repository.PlannedGiftRepository
 }

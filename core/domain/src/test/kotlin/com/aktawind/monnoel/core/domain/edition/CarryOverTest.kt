@@ -37,6 +37,12 @@ class CarryOverTest {
         editions.insert(ChristmasEdition("a", 2025, EditionStatus.ARCHIVED, null, t, t))
         editions.insert(ChristmasEdition("b", 2026, EditionStatus.ACTIVE, null, t, t))
         val traditions = FakeTraditionRepository()
+        traditions.traditions.value = listOf(
+            com.aktawind.monnoel.core.model.Tradition(
+                "lutin", "Lutin", null, com.aktawind.monnoel.core.model.TraditionCategory.HOME,
+                com.aktawind.monnoel.core.model.TraditionPeriod.ADVENT, emptySet(), "", false, t, t,
+            ),
+        )
         traditions.years.value = listOf(TraditionYear("ty", "a", "lutin", true, "photos/l.jpg", "Magique", t, LocalDate.of(2025, 12, 6)))
         val gifts = FakeGifts()
         gifts.budgets.value = listOf(PersonBudget("a", "lea", 6_000))
@@ -51,12 +57,24 @@ class CarryOverTest {
         )
         meals.dishes.value = listOf(MealDish("d", "m", CourseType.DESSERT, null, "Bûche", null, "", true, true, 0, t))
         val crafts = FakeCraftRepository()
+        crafts.crafts.value = listOf(
+            com.aktawind.monnoel.core.model.Craft(
+                "couronne",
+                "Couronne",
+                null,
+                com.aktawind.monnoel.core.model.CraftCategory.DECORATION,
+                "",
+                "",
+                t,
+                t,
+            ),
+        )
         crafts.years.value = listOf(CraftYear("cy", "a", "couronne", CraftStatus.DONE, "photos/r.jpg", t))
         val photos = FakePhotos()
         val ids = SequentialIds()
         val time = FixedTime()
         val count = CountCarryOverUseCase(traditions, gifts, advent, meals, crafts)
-        assertEquals(5, count("a").size)
+        assertEquals(5, count("a").size) // pas d'inspiration au programme
 
         CarryOverUseCase(
             traditions, gifts, advent, DuplicateCalendarUseCase(advent, photos, EditionGuard(editions), time, ids), meals, crafts, photos,

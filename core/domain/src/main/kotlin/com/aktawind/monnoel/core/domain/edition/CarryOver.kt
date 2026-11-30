@@ -12,12 +12,13 @@ import com.aktawind.monnoel.core.domain.traditions.CraftRepository
 import com.aktawind.monnoel.core.domain.traditions.TraditionRepository
 import com.aktawind.monnoel.core.model.CraftStatus
 import com.aktawind.monnoel.core.model.CraftYear
+import com.aktawind.monnoel.core.model.InspirationYear
 import com.aktawind.monnoel.core.model.TraditionYear
 import javax.inject.Inject
 import kotlinx.coroutines.flow.first
 
 /** Ce qu'on peut reprendre d'un Noël pour le suivant. */
-enum class CarryOver { TRADITIONS, ENVELOPES, CALENDARS, MEALS, CRAFTS }
+enum class CarryOver { TRADITIONS, INSPIRATIONS, CRAFTS, ENVELOPES, CALENDARS, MEALS }
 
 /** Combien d'éléments de chaque sorte un Noël peut transmettre au suivant. */
 class CountCarryOverUseCase @Inject constructor(
@@ -29,6 +30,7 @@ class CountCarryOverUseCase @Inject constructor(
 ) {
     suspend operator fun invoke(fromEditionId: String): Map<CarryOver, Int> = mapOf(
         CarryOver.TRADITIONS to traditions.observeYears(fromEditionId).first().size,
+        CarryOver.INSPIRATIONS to traditions.observeInspirationYears(fromEditionId).first().size,
         CarryOver.ENVELOPES to gifts.observeBudgets(fromEditionId).first().size,
         CarryOver.CALENDARS to advent.observeCalendars(fromEditionId).first().size,
         CarryOver.MEALS to meals.observeMeals(fromEditionId).first().size,
@@ -55,8 +57,17 @@ class CarryOverUseCase @Inject constructor(
         val now = time.now()
         if (CarryOver.TRADITIONS in what) {
             traditions.observeYears(fromEditionId).first().forEach { y ->
-                if (traditions.getYear(toEditionId, y.traditionId) == null) {
+                val active = traditions.getTradition(y.traditionId)?.archived == false
+                if (active && traditions.getYear(toEditionId, y.traditionId) == null) {
                     traditions.saveYear(TraditionYear(ids.newId(), toEditionId, y.traditionId, false, null, "", now))
+                }
+            }
+        }
+        if (CarryOver.INSPIRATIONS in what) {
+            traditions.observeInspirationYears(fromEditionId).first().forEach { y ->
+                val active = traditions.getInspiration(y.inspirationId)?.archived == false
+                if (active && traditions.getInspirationYear(toEditionId, y.inspirationId) == null) {
+                    traditions.saveInspirationYear(InspirationYear(ids.newId(), toEditionId, y.inspirationId, false, null, "", now))
                 }
             }
         }
@@ -85,7 +96,8 @@ class CarryOverUseCase @Inject constructor(
         }
         if (CarryOver.CRAFTS in what) {
             crafts.observeYears().first().filter { it.editionId == fromEditionId }.forEach { y ->
-                if (crafts.getYear(toEditionId, y.craftId) == null) {
+                val active = crafts.getCraft(y.craftId)?.archived == false
+                if (active && crafts.getYear(toEditionId, y.craftId) == null) {
                     crafts.saveYear(CraftYear(ids.newId(), toEditionId, y.craftId, CraftStatus.PLANNED, null, now))
                 }
             }

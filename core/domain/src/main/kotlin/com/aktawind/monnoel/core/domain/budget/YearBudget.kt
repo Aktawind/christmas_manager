@@ -10,6 +10,7 @@ import com.aktawind.monnoel.core.model.CraftSupply
 import com.aktawind.monnoel.core.model.CraftYear
 import com.aktawind.monnoel.core.model.Expense
 import com.aktawind.monnoel.core.model.Meal
+import com.aktawind.monnoel.core.model.MealDish
 import com.aktawind.monnoel.core.model.PersonBudget
 import com.aktawind.monnoel.core.model.PlannedGift
 import java.time.LocalDate
@@ -52,6 +53,7 @@ data class BudgetSource(
     val boxes: List<AdventBox> = emptyList(),
     val supplies: List<AdventSupply> = emptyList(),
     val meals: List<Meal> = emptyList(),
+    val dishes: List<MealDish> = emptyList(),
     val expenses: List<Expense> = emptyList(),
     val craftYears: List<CraftYear> = emptyList(),
     val craftSupplies: List<CraftSupply> = emptyList(),
@@ -63,7 +65,7 @@ data class BudgetSource(
  * Calcule le budget d'un Noël :
  * - cadeaux : prévu = prix ; dépensé = cadeaux commandés ou achetés ; budget = enveloppes ;
  * - calendriers : cases et fournitures (comme sur l'écran du calendrier) ; budget = budgets des calendriers ;
- * - repas : coût estimé ; dépensé une fois la date du repas arrivée ;
+ * - repas : prévu = coûts estimés des repas (même avant leur date) ; dépensé = coûts réels des plats ;
  * - atelier : fournitures des bricolages au programme de l'année ; dépensé = fournitures cochées ;
  * - autres dépenses : montant ; dépensé quand c'est payé.
  */
@@ -110,8 +112,8 @@ fun computeYearBudget(edition: ChristmasEdition, source: BudgetSource, today: Lo
             PostBudget(
                 BudgetPost.MEALS,
                 meals.sumOf { it.estimatedCostCents ?: 0 },
-                meals.filter { meal -> meal.date?.let { !it.isAfter(today) } == true }.sumOf { it.estimatedCostCents ?: 0 },
-                null,
+                source.dishes.filter { d -> meals.any { it.id == d.mealId } }.sumOf { it.realCostCents ?: 0 },
+                meals.mapNotNull { it.estimatedCostCents }.takeIf { it.isNotEmpty() }?.sum(),
             ),
             PostBudget(
                 BudgetPost.CRAFTS,

@@ -10,9 +10,8 @@ import com.aktawind.monnoel.core.model.CraftCategory
 import com.aktawind.monnoel.core.model.CraftStatus
 import com.aktawind.monnoel.core.model.CraftSupply
 import com.aktawind.monnoel.core.model.CraftYear
-import com.aktawind.monnoel.core.model.DecorIdea
-import com.aktawind.monnoel.core.model.DecorPlace
 import java.time.Instant
+import java.time.LocalDate
 
 @Entity(tableName = "craft")
 data class CraftEntity(
@@ -24,6 +23,7 @@ data class CraftEntity(
     val notes: String,
     @ColumnInfo(name = "created_at") val createdAt: Long,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
+    @ColumnInfo(defaultValue = "0") val archived: Boolean = false,
 )
 
 @Entity(
@@ -61,6 +61,8 @@ data class CraftYearEntity(
     val status: String,
     @ColumnInfo(name = "result_photo_path") val resultPhotoPath: String?,
     @ColumnInfo(name = "created_at") val createdAt: Long,
+    @ColumnInfo(name = "memory_note", defaultValue = "''") val memoryNote: String = "",
+    val date: String? = null,
 )
 
 /** Fourniture achetée pour un Noël. */
@@ -78,19 +80,6 @@ data class CraftSupplyBoughtEntity(
     @ColumnInfo(name = "supply_id") val supplyId: String,
 )
 
-@Entity(tableName = "decor_idea")
-data class DecorIdeaEntity(
-    @PrimaryKey val id: String,
-    val title: String,
-    @ColumnInfo(name = "photo_path") val photoPath: String?,
-    val url: String,
-    val comment: String,
-    val place: String,
-    val favorite: Boolean,
-    @ColumnInfo(name = "created_at") val createdAt: Long,
-    @ColumnInfo(name = "updated_at") val updatedAt: Long,
-)
-
 fun CraftEntity.asModel() = Craft(
     id,
     title,
@@ -100,6 +89,7 @@ fun CraftEntity.asModel() = Craft(
     notes,
     Instant.ofEpochMilli(createdAt),
     Instant.ofEpochMilli(updatedAt),
+    archived,
 )
 
 fun Craft.asEntity() = CraftEntity(
@@ -111,6 +101,7 @@ fun Craft.asEntity() = CraftEntity(
     notes,
     createdAt.toEpochMilli(),
     updatedAt.toEpochMilli(),
+    archived,
 )
 
 fun CraftSupplyEntity.asModel() = CraftSupply(id, craftId, name, priceCents, sortOrder)
@@ -121,17 +112,13 @@ fun CraftYearEntity.asModel() = CraftYear(
     id,
     editionId,
     craftId,
-    runCatching { CraftStatus.valueOf(status) }.getOrDefault(CraftStatus.PLANNED),
+    // « En cours » (v0.9) n'existe plus : le bricolage est simplement au programme.
+    if (status == CraftStatus.DONE.name) CraftStatus.DONE else CraftStatus.PLANNED,
     resultPhotoPath,
     Instant.ofEpochMilli(createdAt),
+    memoryNote,
+    date?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
 )
 
-fun CraftYear.asEntity() = CraftYearEntity(id, editionId, craftId, status.name, resultPhotoPath, createdAt.toEpochMilli())
-
-fun DecorIdeaEntity.asModel() = DecorIdea(
-    id, title, photoPath, url, comment, runCatching { DecorPlace.valueOf(place) }.getOrDefault(DecorPlace.OTHER), favorite,
-    Instant.ofEpochMilli(createdAt), Instant.ofEpochMilli(updatedAt),
-)
-
-fun DecorIdea.asEntity() =
-    DecorIdeaEntity(id, title, photoPath, url, comment, place.name, favorite, createdAt.toEpochMilli(), updatedAt.toEpochMilli())
+fun CraftYear.asEntity() =
+    CraftYearEntity(id, editionId, craftId, status.name, resultPhotoPath, createdAt.toEpochMilli(), memoryNote, date?.toString())

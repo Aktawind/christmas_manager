@@ -11,7 +11,6 @@
     <string name="nav_settings">Réglages</string>
     <string name="share_as_idea">Ajouter comme idée</string>
     <string name="share_saved">Idée notée dans Mon Noël ✨</string>
-    <string name="share_decor_saved">Idée déco rangée dans Traditions → Décoration ✨</string>
     <string name="share_inspiration_saved">Inspiration rangée dans Traditions → Inspirations ✨</string>
     <string name="share_recipe_saved">Recette rangée dans Cuisine → Mes recettes ✨</string>
 </resources>

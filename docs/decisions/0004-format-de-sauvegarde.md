@@ -46,3 +46,4 @@
 | 10 | v0.8.0 | Traditions (+ personnes), programme de chaque Noël, inspirations et « fait cette année ». Conversion 9 → 10 : rien à ajouter. |
 | 11 | v0.9.0 | Bricolages, fournitures, avancement de chaque Noël, fournitures achetées, idées déco ; date prévue des traditions et des inspirations. Conversion 10 → 11 : rien à ajouter. |
 | 12 | v0.10.0 | Journal de Noël (moments et leurs photos). Conversion 11 → 12 : rien à ajouter. |
+| 13 | v1.0.0 | Programme des inspirations (inspiration_year), archivage, coût réel des plats, « c'est bon » par personne. Conversion 12 → 13 : dessins animés → films, activités retirées, idées déco → inspirations « Décoration », « fait » et dates des inspirations → programme, bricolages « En cours » → au programme. |

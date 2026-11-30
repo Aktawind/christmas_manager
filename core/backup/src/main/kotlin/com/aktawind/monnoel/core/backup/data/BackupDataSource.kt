@@ -12,7 +12,6 @@ import com.aktawind.monnoel.core.backup.format.CraftDto
 import com.aktawind.monnoel.core.backup.format.CraftSupplyBoughtDto
 import com.aktawind.monnoel.core.backup.format.CraftSupplyDto
 import com.aktawind.monnoel.core.backup.format.CraftYearDto
-import com.aktawind.monnoel.core.backup.format.DecorIdeaDto
 import com.aktawind.monnoel.core.backup.format.DismissedSuggestionDto
 import com.aktawind.monnoel.core.backup.format.EditionDto
 import com.aktawind.monnoel.core.backup.format.ExpenseDto
@@ -20,9 +19,8 @@ import com.aktawind.monnoel.core.backup.format.GiftCategoryDto
 import com.aktawind.monnoel.core.backup.format.GiftIdeaDto
 import com.aktawind.monnoel.core.backup.format.IdeaPersonDto
 import com.aktawind.monnoel.core.backup.format.IdeaRequestDto
-import com.aktawind.monnoel.core.backup.format.InspirationDateDto
-import com.aktawind.monnoel.core.backup.format.InspirationDoneDto
 import com.aktawind.monnoel.core.backup.format.InspirationDto
+import com.aktawind.monnoel.core.backup.format.InspirationYearDto
 import com.aktawind.monnoel.core.backup.format.JournalEntryDto
 import com.aktawind.monnoel.core.backup.format.JournalPhotoDto
 import com.aktawind.monnoel.core.backup.format.MealDishDto
@@ -30,6 +28,7 @@ import com.aktawind.monnoel.core.backup.format.MealDto
 import com.aktawind.monnoel.core.backup.format.MealPersonDto
 import com.aktawind.monnoel.core.backup.format.PersonBudgetDto
 import com.aktawind.monnoel.core.backup.format.PersonDto
+import com.aktawind.monnoel.core.backup.format.PersonGiftsDoneDto
 import com.aktawind.monnoel.core.backup.format.PlannedGiftDto
 import com.aktawind.monnoel.core.backup.format.ProductionDto
 import com.aktawind.monnoel.core.backup.format.RecipeCategoryDto
@@ -51,7 +50,6 @@ import com.aktawind.monnoel.core.database.entity.CraftEntity
 import com.aktawind.monnoel.core.database.entity.CraftSupplyBoughtEntity
 import com.aktawind.monnoel.core.database.entity.CraftSupplyEntity
 import com.aktawind.monnoel.core.database.entity.CraftYearEntity
-import com.aktawind.monnoel.core.database.entity.DecorIdeaEntity
 import com.aktawind.monnoel.core.database.entity.DismissedSuggestionEntity
 import com.aktawind.monnoel.core.database.entity.EditionEntity
 import com.aktawind.monnoel.core.database.entity.ExpenseEntity
@@ -59,9 +57,8 @@ import com.aktawind.monnoel.core.database.entity.GiftCategoryEntity
 import com.aktawind.monnoel.core.database.entity.GiftIdeaEntity
 import com.aktawind.monnoel.core.database.entity.IdeaPersonEntity
 import com.aktawind.monnoel.core.database.entity.IdeaRequestEntity
-import com.aktawind.monnoel.core.database.entity.InspirationDateEntity
-import com.aktawind.monnoel.core.database.entity.InspirationDoneEntity
 import com.aktawind.monnoel.core.database.entity.InspirationEntity
+import com.aktawind.monnoel.core.database.entity.InspirationYearEntity
 import com.aktawind.monnoel.core.database.entity.JournalEntryEntity
 import com.aktawind.monnoel.core.database.entity.JournalPhotoEntity
 import com.aktawind.monnoel.core.database.entity.MealDishEntity
@@ -69,6 +66,7 @@ import com.aktawind.monnoel.core.database.entity.MealEntity
 import com.aktawind.monnoel.core.database.entity.MealPersonEntity
 import com.aktawind.monnoel.core.database.entity.PersonBudgetEntity
 import com.aktawind.monnoel.core.database.entity.PersonEntity
+import com.aktawind.monnoel.core.database.entity.PersonGiftsDoneEntity
 import com.aktawind.monnoel.core.database.entity.PlannedGiftEntity
 import com.aktawind.monnoel.core.database.entity.ProductionEntity
 import com.aktawind.monnoel.core.database.entity.RecipeCategoryEntity
@@ -142,7 +140,7 @@ class BackupDataSource @Inject constructor(private val db: MonNoelDatabase) {
             mealDishes = db.mealDao().getAllDishes().map {
                 MealDishDto(
                     it.id, it.mealId, it.course, it.recipeId, it.name, it.photoPath, it.broughtBy, it.toOrder, it.ordered,
-                    it.sortOrder, it.createdAt,
+                    it.sortOrder, it.createdAt, it.realCostCents,
                 )
             },
             expenses = db.expenseDao().getAll().map {
@@ -158,31 +156,30 @@ class BackupDataSource @Inject constructor(private val db: MonNoelDatabase) {
                 IdeaRequestDto(it.id, it.editionId, it.kind, it.personId, it.otherPersonId, it.otherName, it.taskId, it.createdAt)
             },
             traditions = db.traditionDao().getAllTraditions().map {
-                TraditionDto(it.id, it.name, it.photoPath, it.category, it.period, it.notes, it.favorite, it.createdAt, it.updatedAt)
+                TraditionDto(
+                    it.id, it.name, it.photoPath, it.category, it.period, it.notes, it.favorite, it.createdAt, it.updatedAt, it.archived,
+                )
             },
             traditionPersons = db.traditionDao().getAllTraditionPersons().map { TraditionPersonDto(it.traditionId, it.personId) },
             traditionYears = db.traditionDao().getAllYears().map {
                 TraditionYearDto(it.id, it.editionId, it.traditionId, it.done, it.memoryPhotoPath, it.memoryNote, it.createdAt, it.date)
             },
             inspirations = db.traditionDao().getAllInspirations().map {
-                InspirationDto(it.id, it.kind, it.title, it.photoPath, it.url, it.notes, it.createdAt, it.updatedAt)
+                InspirationDto(it.id, it.kind, it.title, it.photoPath, it.url, it.notes, it.createdAt, it.updatedAt, it.archived)
             },
-            inspirationsDone = db.traditionDao().getAllDone().map { InspirationDoneDto(it.editionId, it.inspirationId) },
-            inspirationDates = db.traditionDao().getAllInspirationDates().map {
-                InspirationDateDto(it.editionId, it.inspirationId, it.date)
+            inspirationYears = db.traditionDao().getAllInspirationYears().map {
+                InspirationYearDto(it.id, it.editionId, it.inspirationId, it.done, it.memoryPhotoPath, it.memoryNote, it.date, it.createdAt)
             },
+            personsGiftsDone = db.plannedGiftDao().getAllDonePersons().map { PersonGiftsDoneDto(it.editionId, it.personId) },
             specialDates = db.specialDateDao().getAll().map { SpecialDateDto(it.id, it.month, it.day, it.label, it.emoji) },
             crafts = db.craftDao().getAllCrafts().map {
-                CraftDto(it.id, it.title, it.photoPath, it.category, it.tutorialUrl, it.notes, it.createdAt, it.updatedAt)
+                CraftDto(it.id, it.title, it.photoPath, it.category, it.tutorialUrl, it.notes, it.createdAt, it.updatedAt, it.archived)
             },
             craftSupplies = db.craftDao().getAllSupplies().map { CraftSupplyDto(it.id, it.craftId, it.name, it.priceCents, it.sortOrder) },
             craftYears = db.craftDao().getAllYears().map {
-                CraftYearDto(it.id, it.editionId, it.craftId, it.status, it.resultPhotoPath, it.createdAt)
+                CraftYearDto(it.id, it.editionId, it.craftId, it.status, it.resultPhotoPath, it.createdAt, it.memoryNote, it.date)
             },
             craftSuppliesBought = db.craftDao().getAllBought().map { CraftSupplyBoughtDto(it.editionId, it.supplyId) },
-            decorIdeas = db.craftDao().getAllDecor().map {
-                DecorIdeaDto(it.id, it.title, it.photoPath, it.url, it.comment, it.place, it.favorite, it.createdAt, it.updatedAt)
-            },
             journalEntries = db.journalDao().getAllEntries().map {
                 JournalEntryDto(it.id, it.editionId, it.text, it.date, it.starred, it.createdAt, it.updatedAt)
             },
@@ -203,11 +200,10 @@ class BackupDataSource @Inject constructor(private val db: MonNoelDatabase) {
             // Suppression des enfants vers les parents.
             db.expenseDao().deleteAll()
             db.specialDateDao().deleteAll()
-            db.craftDao().deleteAllDecor()
+            db.plannedGiftDao().deleteAllDonePersons()
             db.journalDao().deleteAll()
             db.craftDao().deleteAllCrafts()
-            db.traditionDao().deleteAllDone()
-            db.traditionDao().deleteAllInspirationDates()
+            db.traditionDao().deleteAllInspirationYears()
             db.traditionDao().deleteAllInspirations()
             db.traditionDao().deleteAllYears()
             db.traditionDao().deleteAllTraditions()
@@ -251,7 +247,10 @@ class BackupDataSource @Inject constructor(private val db: MonNoelDatabase) {
             )
             db.traditionDao().insertTraditions(
                 data.traditions.map {
-                    TraditionEntity(it.id, it.name, it.photoPath, it.category, it.period, it.notes, it.favorite, it.createdAt, it.updatedAt)
+                    TraditionEntity(
+                        it.id, it.name, it.photoPath, it.category, it.period, it.notes, it.favorite, it.createdAt, it.updatedAt,
+                        it.archived,
+                    )
                 },
             )
             db.traditionDao().insertTraditionPersons(data.traditionPersons.map { TraditionPersonEntity(it.traditionId, it.personId) })
@@ -271,17 +270,29 @@ class BackupDataSource @Inject constructor(private val db: MonNoelDatabase) {
             )
             db.traditionDao().insertInspirations(
                 data.inspirations.map {
-                    InspirationEntity(it.id, it.kind, it.title, it.photoPath, it.url, it.notes, it.createdAt, it.updatedAt)
+                    InspirationEntity(it.id, it.kind, it.title, it.photoPath, it.url, it.notes, it.createdAt, it.updatedAt, it.archived)
                 },
             )
-            db.traditionDao().insertDone(data.inspirationsDone.map { InspirationDoneEntity(it.editionId, it.inspirationId) })
-            db.traditionDao().insertInspirationDates(
-                data.inspirationDates.map { InspirationDateEntity(it.editionId, it.inspirationId, it.date) },
+            db.traditionDao().insertInspirationYears(
+                data.inspirationYears.map {
+                    InspirationYearEntity(
+                        it.id,
+                        it.editionId,
+                        it.inspirationId,
+                        it.done,
+                        it.memoryPhotoPath,
+                        it.memoryNote,
+                        it.date,
+                        it.createdAt,
+                    )
+                },
             )
             db.specialDateDao().insertAll(data.specialDates.map { SpecialDateEntity(it.id, it.month, it.day, it.label, it.emoji) })
             db.craftDao().insertCrafts(
                 data.crafts.map {
-                    CraftEntity(it.id, it.title, it.photoPath, it.category, it.tutorialUrl, it.notes, it.createdAt, it.updatedAt)
+                    CraftEntity(
+                        it.id, it.title, it.photoPath, it.category, it.tutorialUrl, it.notes, it.createdAt, it.updatedAt, it.archived,
+                    )
                 },
             )
             db.craftDao().insertSupplies(
@@ -290,7 +301,9 @@ class BackupDataSource @Inject constructor(private val db: MonNoelDatabase) {
                 },
             )
             db.craftDao().insertYears(
-                data.craftYears.map { CraftYearEntity(it.id, it.editionId, it.craftId, it.status, it.resultPhotoPath, it.createdAt) },
+                data.craftYears.map {
+                    CraftYearEntity(it.id, it.editionId, it.craftId, it.status, it.resultPhotoPath, it.createdAt, it.memoryNote, it.date)
+                },
             )
             db.journalDao().insertEntries(
                 data.journalEntries.map {
@@ -299,11 +312,7 @@ class BackupDataSource @Inject constructor(private val db: MonNoelDatabase) {
             )
             db.journalDao().insertPhotos(data.journalPhotos.map { JournalPhotoEntity(it.id, it.entryId, it.path, it.sortOrder) })
             db.craftDao().insertBought(data.craftSuppliesBought.map { CraftSupplyBoughtEntity(it.editionId, it.supplyId) })
-            db.craftDao().insertDecor(
-                data.decorIdeas.map {
-                    DecorIdeaEntity(it.id, it.title, it.photoPath, it.url, it.comment, it.place, it.favorite, it.createdAt, it.updatedAt)
-                },
-            )
+            db.plannedGiftDao().insertDonePersons(data.personsGiftsDone.map { PersonGiftsDoneEntity(it.editionId, it.personId) })
             db.ideaRequestDao().insertAll(
                 data.ideaRequests.map {
                     IdeaRequestEntity(it.id, it.editionId, it.kind, it.personId, it.otherPersonId, it.otherName, it.taskId, it.createdAt)
@@ -335,7 +344,7 @@ class BackupDataSource @Inject constructor(private val db: MonNoelDatabase) {
                 data.mealDishes.map {
                     MealDishEntity(
                         it.id, it.mealId, it.course, it.recipeId, it.name, it.photoPath, it.broughtBy, it.toOrder, it.ordered,
-                        it.sortOrder, it.createdAt,
+                        it.sortOrder, it.createdAt, it.realCostCents,
                     )
                 },
             )

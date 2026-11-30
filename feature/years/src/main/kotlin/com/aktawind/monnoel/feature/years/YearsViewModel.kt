@@ -13,6 +13,7 @@ import com.aktawind.monnoel.core.domain.edition.ObserveEditionsUseCase
 import com.aktawind.monnoel.core.domain.edition.SelectEditionUseCase
 import com.aktawind.monnoel.core.domain.edition.SetEditionArchivedUseCase
 import com.aktawind.monnoel.core.domain.edition.suggestedNewYear
+import com.aktawind.monnoel.core.domain.repository.BackupRepository
 import com.aktawind.monnoel.core.model.ChristmasEdition
 import com.aktawind.monnoel.core.ui.UiMessage
 import com.aktawind.monnoel.core.ui.toUiMessage
@@ -50,6 +51,7 @@ class YearsViewModel @Inject constructor(
     private val time: TimeProvider,
     countCarryOver: CountCarryOverUseCase,
     private val carryOver: CarryOverUseCase,
+    private val backups: BackupRepository,
 ) : ViewModel() {
     private val message = MutableStateFlow<UiMessage?>(null)
     private val editionsFlow = observeEditions()
@@ -84,7 +86,10 @@ class YearsViewModel @Inject constructor(
     )
 
     fun delete(edition: ChristmasEdition) = launchAndReport(
-        { deleteEdition(edition.id) },
+        {
+            // Les photos de ce Noël (cadeaux, souvenirs, journal…) ne servent plus : on les retire.
+            deleteEdition(edition.id).also { if (it is AppResult.Success) backups.cleanUnusedPhotos() }
+        },
         success = UiMessage(R.string.years_deleted, listOf(edition.year)),
     )
 

@@ -104,7 +104,7 @@ class MigrationTest {
     @Test
     fun `toutes les migrations depuis la v0_1_0`() {
         helper.createDatabase(dbName, 1).close()
-        helper.runMigrationsAndValidate(dbName, 20, true, *Migrations.ALL).close()
+        helper.runMigrationsAndValidate(dbName, 21, true, *Migrations.ALL).close()
     }
 
     @Test
@@ -471,6 +471,38 @@ class MigrationTest {
                 c.moveToFirst()
                 assertEquals(0, c.getInt(0))
             }
+        }
+    }
+
+    @Test
+    fun `migration 20 vers 21 unifie traditions, inspirations et bricolages`() {
+        helper.createDatabase(dbName, 20).use { db ->
+            listOf(
+                "INSERT INTO christmas_edition (id, year, status, planned_budget_cents, created_at, updated_at) VALUES ('e', 2026, 'ACTIVE', NULL, 1, 1)",
+                "INSERT INTO inspiration VALUES ('grinch', 'CARTOON', 'Le Grinch', NULL, '', '', 1, 1)",
+                "INSERT INTO inspiration VALUES ('act', 'ACTIVITY', 'Luge', NULL, '', '', 1, 1)",
+                "INSERT INTO inspiration VALUES ('livre', 'BOOK', 'Contes', NULL, '', '', 1, 1)",
+                "INSERT INTO inspiration_done VALUES ('e', 'grinch')",
+                "INSERT INTO inspiration_date VALUES ('e', 'grinch', '2026-12-19')",
+                "INSERT INTO inspiration_date VALUES ('e', 'livre', '2026-12-20')",
+                "INSERT INTO decor_idea VALUES ('d', '', 'photos/d.jpg', '', 'Table dorée', 'TABLE', 1, 1, 1)",
+                "INSERT INTO craft VALUES ('c', 'Couronne', NULL, 'DECORATION', '', '', 1, 1)",
+                "INSERT INTO craft_year VALUES ('cy', 'e', 'c', 'IN_PROGRESS', NULL, 1)",
+            ).forEach(db::execSQL)
+        }
+        helper.runMigrationsAndValidate(dbName, 21, true, Migrations.MIGRATION_20_21).use { db ->
+            fun rows(sql: String) = db.query(sql).use { c ->
+                buildList { while (c.moveToNext()) add((0 until c.columnCount).joinToString("|") { c.getString(it) ?: "null" }) }
+            }
+            assertEquals(
+                listOf("d|DECORATION|Idée déco|Table dorée", "grinch|FILM|Le Grinch|", "livre|BOOK|Contes|"),
+                rows("SELECT id, kind, title, notes FROM inspiration ORDER BY id"),
+            )
+            assertEquals(
+                listOf("grinch|1|2026-12-19", "livre|0|2026-12-20"),
+                rows("SELECT inspiration_id, done, date FROM inspiration_year ORDER BY inspiration_id"),
+            )
+            assertEquals(listOf("PLANNED|"), rows("SELECT status, memory_note FROM craft_year"))
         }
     }
 }

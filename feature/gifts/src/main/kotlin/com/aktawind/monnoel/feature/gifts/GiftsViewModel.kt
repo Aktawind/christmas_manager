@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.aktawind.monnoel.core.common.AppResult
 import com.aktawind.monnoel.core.domain.edition.ObserveEditionsUseCase
 import com.aktawind.monnoel.core.domain.gifts.ChangeGiftStatusUseCase
+import com.aktawind.monnoel.core.domain.gifts.DeleteGiftUseCase
+import com.aktawind.monnoel.core.domain.gifts.DeleteIdeaUseCase
 import com.aktawind.monnoel.core.domain.gifts.GiftBudgetSummary
 import com.aktawind.monnoel.core.domain.gifts.IdeaRequestRepository
 import com.aktawind.monnoel.core.domain.gifts.OfferIdeaUseCase
@@ -46,6 +48,8 @@ data class GiftsUiState(
     val budget: GiftBudgetSummary = computeGiftBudget(emptyList(), emptyList()),
     /** Listes au Père Noël du Noël affiché, avec leur avancement. */
     val requests: List<Pair<IdeaRequest, Boolean>> = emptyList(),
+    /** Personnes pour qui « c'est bon » ce Noël. */
+    val donePersons: Set<String> = emptySet(),
     val message: UiMessage? = null,
 ) {
     val readOnly: Boolean get() = edition?.isReadOnly == true
@@ -56,6 +60,7 @@ private data class EditionGifts(
     val gifts: List<PlannedGift>,
     val budget: GiftBudgetSummary,
     val requests: List<Pair<IdeaRequest, Boolean>> = emptyList(),
+    val donePersons: Set<String> = emptySet(),
 )
 
 @HiltViewModel
@@ -70,6 +75,8 @@ class GiftsViewModel @Inject constructor(
     private val ideaRequests: IdeaRequestRepository,
     private val tasks: TaskRepository,
     private val setRequestDone: SetIdeaRequestDoneUseCase,
+    private val deleteGift: DeleteGiftUseCase,
+    private val deleteIdea: DeleteIdeaUseCase,
 ) : ViewModel() {
     private val message = MutableStateFlow<UiMessage?>(null)
 
@@ -84,9 +91,16 @@ class GiftsViewModel @Inject constructor(
             gifts.observeBudgets(edition.id),
             ideaRequests.observeRequests(edition.id),
             tasks.observeTasks(edition.id),
-        ) { list, budgets, requests, taskList ->
+            gifts.observeDonePersons(edition.id),
+        ) { list, budgets, requests, taskList, donePersons ->
             val done = taskList.associate { it.id to (it.status == TaskStatus.DONE) }
-            EditionGifts(edition, list, computeGiftBudget(list, budgets), requests.map { it to (it.taskId?.let(done::get) ?: false) })
+            EditionGifts(
+                edition,
+                list,
+                computeGiftBudget(list, budgets),
+                requests.map { it to (it.taskId?.let(done::get) ?: false) },
+                donePersons,
+            )
         }
     }
 
@@ -106,6 +120,7 @@ class GiftsViewModel @Inject constructor(
             categories = categoryList,
             budget = eg.budget,
             requests = eg.requests,
+            donePersons = eg.donePersons,
             message = msg,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GiftsUiState())
@@ -124,6 +139,14 @@ class GiftsViewModel @Inject constructor(
 
     fun setRequestDone(id: String, done: Boolean) = viewModelScope.launch {
         (setRequestDone.invoke(id, done) as? AppResult.Failure)?.let { message.value = it.error.toUiMessage() }
+    }
+
+    fun deleteGift(id: String) = viewModelScope.launch {
+        (deleteGift.invoke(id) as? AppResult.Failure)?.let { message.value = it.error.toUiMessage() }
+    }
+
+    fun deleteIdea(id: String) = viewModelScope.launch {
+        (deleteIdea.invoke(id) as? AppResult.Failure)?.let { message.value = it.error.toUiMessage() }
     }
 
     fun messageShown() {

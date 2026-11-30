@@ -7,6 +7,7 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.aktawind.monnoel.core.model.Inspiration
 import com.aktawind.monnoel.core.model.InspirationKind
+import com.aktawind.monnoel.core.model.InspirationYear
 import com.aktawind.monnoel.core.model.Tradition
 import com.aktawind.monnoel.core.model.TraditionCategory
 import com.aktawind.monnoel.core.model.TraditionPeriod
@@ -25,6 +26,7 @@ data class TraditionEntity(
     val favorite: Boolean,
     @ColumnInfo(name = "created_at") val createdAt: Long,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
+    @ColumnInfo(defaultValue = "0") val archived: Boolean = false,
 )
 
 @Entity(
@@ -71,12 +73,12 @@ data class InspirationEntity(
     val notes: String,
     @ColumnInfo(name = "created_at") val createdAt: Long,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
+    @ColumnInfo(defaultValue = "0") val archived: Boolean = false,
 )
 
-/** Inspiration vue / faite pendant un Noël. */
+/** Une inspiration au programme d'un Noël, faite ou non, avec un souvenir et une date. */
 @Entity(
-    tableName = "inspiration_done",
-    primaryKeys = ["edition_id", "inspiration_id"],
+    tableName = "inspiration_year",
     foreignKeys = [
         ForeignKey(entity = EditionEntity::class, parentColumns = ["id"], childColumns = ["edition_id"], onDelete = ForeignKey.CASCADE),
         ForeignKey(
@@ -86,43 +88,30 @@ data class InspirationEntity(
             onDelete = ForeignKey.CASCADE,
         ),
     ],
-    indices = [Index("inspiration_id")],
+    indices = [Index(value = ["edition_id", "inspiration_id"], unique = true), Index("inspiration_id")],
 )
-data class InspirationDoneEntity(
+data class InspirationYearEntity(
+    @PrimaryKey val id: String,
     @ColumnInfo(name = "edition_id") val editionId: String,
     @ColumnInfo(name = "inspiration_id") val inspirationId: String,
-)
-
-/** Date prévue d'une inspiration pour un Noël. */
-@Entity(
-    tableName = "inspiration_date",
-    primaryKeys = ["edition_id", "inspiration_id"],
-    foreignKeys = [
-        ForeignKey(entity = EditionEntity::class, parentColumns = ["id"], childColumns = ["edition_id"], onDelete = ForeignKey.CASCADE),
-        ForeignKey(
-            entity = InspirationEntity::class,
-            parentColumns = ["id"],
-            childColumns = ["inspiration_id"],
-            onDelete = ForeignKey.CASCADE,
-        ),
-    ],
-    indices = [Index("inspiration_id")],
-)
-data class InspirationDateEntity(
-    @ColumnInfo(name = "edition_id") val editionId: String,
-    @ColumnInfo(name = "inspiration_id") val inspirationId: String,
-    val date: String,
+    val done: Boolean,
+    @ColumnInfo(name = "memory_photo_path") val memoryPhotoPath: String?,
+    @ColumnInfo(name = "memory_note") val memoryNote: String,
+    val date: String?,
+    @ColumnInfo(name = "created_at") val createdAt: Long,
 )
 
 fun TraditionEntity.asModel(personIds: Set<String>) = Tradition(
     id, name, photoPath,
     runCatching { TraditionCategory.valueOf(category) }.getOrDefault(TraditionCategory.OTHER),
     runCatching { TraditionPeriod.valueOf(period) }.getOrDefault(TraditionPeriod.ADVENT),
-    personIds, notes, favorite, Instant.ofEpochMilli(createdAt), Instant.ofEpochMilli(updatedAt),
+    personIds, notes, favorite, Instant.ofEpochMilli(createdAt), Instant.ofEpochMilli(updatedAt), archived,
 )
 
 fun Tradition.asEntity() =
-    TraditionEntity(id, name, photoPath, category.name, period.name, notes, favorite, createdAt.toEpochMilli(), updatedAt.toEpochMilli())
+    TraditionEntity(
+        id, name, photoPath, category.name, period.name, notes, favorite, createdAt.toEpochMilli(), updatedAt.toEpochMilli(), archived,
+    )
 
 fun TraditionYearEntity.asModel() = TraditionYear(
     id,
@@ -140,13 +129,14 @@ fun TraditionYear.asEntity() =
 
 fun InspirationEntity.asModel() = Inspiration(
     id,
-    runCatching { InspirationKind.valueOf(kind) }.getOrDefault(InspirationKind.ACTIVITY),
+    inspirationKindOf(kind),
     title,
     photoPath,
     url,
     notes,
     Instant.ofEpochMilli(createdAt),
     Instant.ofEpochMilli(updatedAt),
+    archived,
 )
 
 fun Inspiration.asEntity() = InspirationEntity(
@@ -158,4 +148,23 @@ fun Inspiration.asEntity() = InspirationEntity(
     notes,
     createdAt.toEpochMilli(),
     updatedAt.toEpochMilli(),
+    archived,
 )
+
+/** Les anciens « dessins animés » sont des films ; type inconnu = film. */
+fun inspirationKindOf(kind: String): InspirationKind =
+    if (kind == "CARTOON") InspirationKind.FILM else runCatching { InspirationKind.valueOf(kind) }.getOrDefault(InspirationKind.FILM)
+
+fun InspirationYearEntity.asModel() = InspirationYear(
+    id,
+    editionId,
+    inspirationId,
+    done,
+    memoryPhotoPath,
+    memoryNote,
+    Instant.ofEpochMilli(createdAt),
+    date?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
+)
+
+fun InspirationYear.asEntity() =
+    InspirationYearEntity(id, editionId, inspirationId, done, memoryPhotoPath, memoryNote, date?.toString(), createdAt.toEpochMilli())

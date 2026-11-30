@@ -108,7 +108,6 @@
     <string name="lists_line_to_send">Envoyer la liste de %1$s à %2$s</string>
     <string name="lists_line_to_receive">La liste de %1$s (de la part de %2$s)</string>
     <string name="lists_line_to_receive_self">La liste de %1$s</string>
-    <string name="lists_hint">Touche une ligne pour ouvrir la fiche de la personne ; c’est là qu’on ajoute ou retire une demande.</string>
     <string name="requests_title">Demandes d’idées · Noël %1$d</string>
     <string name="request_to_send">%1$s attend des idées pour %2$s</string>
     <string name="request_to_receive">J’attends de %1$s des idées pour %2$s</string>
@@ -143,4 +142,15 @@
     <string name="person_add_idea">+ Noter une idée</string>
     <string name="person_history_title">Les Noëls précédents</string>
     <string name="person_history_year">Noël %1$d</string>
+    <string name="field_item_kind">C’est…</string>
+    <string name="item_kind_gift">🎁 Un cadeau</string>
+    <string name="item_kind_idea">💡 Une idée</string>
+    <string name="item_kind_whisper">🤫 Une idée soufflée</string>
+    <string name="field_idea_for">Pour qui ? (facultatif)</string>
+    <string name="item_delete">Supprimer %1$s</string>
+    <string name="person_done">✅ C’est bon pour %1$s</string>
+    <string name="person_done_hint">Tous ses cadeaux sont trouvés pour ce Noël.</string>
+    <string name="person_done_badge">Tous ses cadeaux sont trouvés</string>
+    <string name="ideas_without_person">💡 Idées pour qui ?</string>
+    <string name="person_add_whisper">+ Idée soufflée</string>
 </resources>
