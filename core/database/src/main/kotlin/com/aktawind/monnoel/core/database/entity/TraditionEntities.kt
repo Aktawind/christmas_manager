@@ -61,6 +61,7 @@ data class TraditionYearEntity(
     @ColumnInfo(name = "created_at") val createdAt: Long,
     /** Date prévue cette année (ISO-8601), facultative. */
     val date: String? = null,
+    @ColumnInfo(defaultValue = "''") val place: String = "",
 )
 
 @Entity(tableName = "inspiration")
@@ -99,6 +100,7 @@ data class InspirationYearEntity(
     @ColumnInfo(name = "memory_note") val memoryNote: String,
     val date: String?,
     @ColumnInfo(name = "created_at") val createdAt: Long,
+    @ColumnInfo(defaultValue = "''") val place: String = "",
 )
 
 fun TraditionEntity.asModel(personIds: Set<String>) = Tradition(
@@ -122,10 +124,11 @@ fun TraditionYearEntity.asModel() = TraditionYear(
     memoryNote,
     Instant.ofEpochMilli(createdAt),
     date?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
+    place,
 )
 
 fun TraditionYear.asEntity() =
-    TraditionYearEntity(id, editionId, traditionId, done, memoryPhotoPath, memoryNote, createdAt.toEpochMilli(), date?.toString())
+    TraditionYearEntity(id, editionId, traditionId, done, memoryPhotoPath, memoryNote, createdAt.toEpochMilli(), date?.toString(), place)
 
 fun InspirationEntity.asModel() = Inspiration(
     id,
@@ -164,7 +167,18 @@ fun InspirationYearEntity.asModel() = InspirationYear(
     memoryNote,
     Instant.ofEpochMilli(createdAt),
     date?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
+    place,
 )
 
 fun InspirationYear.asEntity() =
-    InspirationYearEntity(id, editionId, inspirationId, done, memoryPhotoPath, memoryNote, date?.toString(), createdAt.toEpochMilli())
+    InspirationYearEntity(
+        id,
+        editionId,
+        inspirationId,
+        done,
+        memoryPhotoPath,
+        memoryNote,
+        date?.toString(),
+        createdAt.toEpochMilli(),
+        place,
+    )

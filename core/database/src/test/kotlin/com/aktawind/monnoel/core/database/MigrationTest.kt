@@ -505,4 +505,23 @@ class MigrationTest {
             assertEquals(listOf("PLANNED|"), rows("SELECT status, memory_note FROM craft_year"))
         }
     }
+
+    @Test
+    fun `migration 21 vers 22 ajoute un lieu vide au programme`() {
+        helper.createDatabase(dbName, 21).use { db ->
+            listOf(
+                "INSERT INTO christmas_edition (id, year, status, planned_budget_cents, created_at, updated_at) " +
+                    "VALUES ('e', 2026, 'ACTIVE', NULL, 1, 1)",
+                "INSERT INTO tradition VALUES ('t', 'Illuminations', NULL, 'OUTINGS', 'ADVENT', '', 0, 1, 1, 0)",
+                "INSERT INTO tradition_year VALUES ('ty', 'e', 't', 0, NULL, '', 1, '2026-12-12')",
+            ).forEach(db::execSQL)
+        }
+        helper.runMigrationsAndValidate(dbName, 22, true, Migrations.MIGRATION_21_22).use { db ->
+            db.query("SELECT date, place FROM tradition_year").use { c ->
+                c.moveToFirst()
+                assertEquals("2026-12-12", c.getString(0))
+                assertEquals("", c.getString(1))
+            }
+        }
+    }
 }

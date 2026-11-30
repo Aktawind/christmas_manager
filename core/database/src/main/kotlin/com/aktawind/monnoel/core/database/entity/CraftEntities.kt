@@ -63,6 +63,7 @@ data class CraftYearEntity(
     @ColumnInfo(name = "created_at") val createdAt: Long,
     @ColumnInfo(name = "memory_note", defaultValue = "''") val memoryNote: String = "",
     val date: String? = null,
+    @ColumnInfo(defaultValue = "''") val place: String = "",
 )
 
 /** Fourniture achetée pour un Noël. */
@@ -118,7 +119,8 @@ fun CraftYearEntity.asModel() = CraftYear(
     Instant.ofEpochMilli(createdAt),
     memoryNote,
     date?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
+    place,
 )
 
 fun CraftYear.asEntity() =
-    CraftYearEntity(id, editionId, craftId, status.name, resultPhotoPath, createdAt.toEpochMilli(), memoryNote, date?.toString())
+    CraftYearEntity(id, editionId, craftId, status.name, resultPhotoPath, createdAt.toEpochMilli(), memoryNote, date?.toString(), place)

@@ -253,12 +253,13 @@ class SetTraditionDateUseCase @Inject constructor(
     private val time: TimeProvider,
     private val ids: IdGenerator,
 ) {
-    suspend operator fun invoke(editionId: String, traditionId: String, date: LocalDate?): AppResult<Unit> {
+    suspend operator fun invoke(editionId: String, traditionId: String, date: LocalDate?, place: String? = null): AppResult<Unit> {
         guard.check(editionId)?.let { return AppResult.Failure(it) }
         val existing = traditions.getYear(editionId, traditionId)
-        if (existing == null && date == null) return AppResult.Success(Unit)
+        if (existing == null && date == null && place.isNullOrBlank()) return AppResult.Success(Unit)
         val year = existing ?: TraditionYear(ids.newId(), editionId, traditionId, false, null, "", time.now())
-        traditions.saveYear(year.copy(date = date))
+        // Sans lieu donné, on garde celui déjà saisi.
+        traditions.saveYear(year.copy(date = date, place = place?.trim() ?: year.place))
         return AppResult.Success(Unit)
     }
 }

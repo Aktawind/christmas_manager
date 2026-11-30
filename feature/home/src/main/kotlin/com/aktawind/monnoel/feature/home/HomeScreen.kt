@@ -23,7 +23,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
@@ -34,9 +33,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,6 +49,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aktawind.monnoel.core.designsystem.component.GoldStar
@@ -67,7 +65,6 @@ import com.aktawind.monnoel.core.domain.countdown.CountdownState
 import com.aktawind.monnoel.core.domain.countdown.PathStep
 import com.aktawind.monnoel.core.domain.countdown.PathStepKind
 import com.aktawind.monnoel.core.domain.gifts.formatEuro
-import com.aktawind.monnoel.core.ui.QuickIdeaDialog
 import com.aktawind.monnoel.core.ui.emoji
 import com.aktawind.monnoel.core.ui.resolve
 import java.time.format.DateTimeFormatter
@@ -87,7 +84,6 @@ fun HomeRoute(
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    var quickIdea by rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
     val message = (state as? HomeUiState.Ready)?.message
@@ -109,20 +105,8 @@ fun HomeRoute(
             onOpenCrafts = onOpenCrafts,
             onOpenBook = onOpenBook,
             onEditPath = onEditPath,
-            onQuickIdea = { quickIdea = true },
         )
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
-    }
-    if (quickIdea) {
-        val persons by viewModel.persons.collectAsStateWithLifecycle()
-        QuickIdeaDialog(
-            persons = persons,
-            onSave = { input ->
-                viewModel.quickIdea(input)
-                quickIdea = false
-            },
-            onDismiss = { quickIdea = false },
-        )
     }
 }
 
@@ -138,7 +122,6 @@ internal fun HomeScreen(
     onOpenCrafts: () -> Unit = {},
     onOpenBook: (String, Boolean) -> Unit = { _, _ -> },
     onEditPath: () -> Unit = {},
-    onQuickIdea: () -> Unit = {},
 ) {
     when (state) {
         HomeUiState.Loading, HomeUiState.NoEdition -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -155,7 +138,6 @@ internal fun HomeScreen(
             onOpenCrafts,
             onOpenBook,
             onEditPath,
-            onQuickIdea,
         )
     }
 }
@@ -172,7 +154,6 @@ private fun HomeContent(
     onOpenCrafts: () -> Unit,
     onOpenBook: (String, Boolean) -> Unit,
     onEditPath: () -> Unit,
-    onQuickIdea: () -> Unit,
 ) {
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 300.dp),
@@ -185,7 +166,7 @@ private fun HomeContent(
         item(span = { GridItemSpan(maxLineSpan) }) { DailyMessage(state.dayOfYear) }
         item(span = { GridItemSpan(maxLineSpan) }) { ChristmasPathCard(state.path, onEditPath) }
         item(span = { GridItemSpan(maxLineSpan) }) { StarDivider(Modifier.padding(vertical = 4.dp)) }
-        item { GiftsSummaryCard(state.gifts, onOpenGifts, onQuickIdea) }
+        item { GiftsSummaryCard(state.gifts, onOpenGifts) }
         item { AdventSummaryCard(state.calendars, onOpenAdvent) }
         item { TableSummaryCard(state.table, onOpenCooking) }
         item { CookingSummaryCard(state.cooking, onOpenPreparations) }
@@ -193,7 +174,7 @@ private fun HomeContent(
         item { TraditionsSummaryCard(state.traditions, onOpenTraditions) }
         item { CraftsSummaryCard(state.crafts, onOpenCrafts) }
         item {
-            BookCard(state.year, onOpen = { onOpenBook(state.editionId, false) }, onNewMoment = { onOpenBook(state.editionId, true) })
+            BookCard(state.year, onOpen = { onOpenBook(state.editionId, false) })
         }
         if (upcomingModules.isNotEmpty()) {
             item(span = { GridItemSpan(maxLineSpan) }) { UpcomingHeader() }
@@ -420,7 +401,6 @@ private fun HomeTile(
     title: String,
     accent: TileAccent,
     onClick: () -> Unit,
-    action: (@Composable () -> Unit)? = null,
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
 ) {
     val colors = LocalMonNoelColors.current
@@ -444,10 +424,16 @@ private fun HomeTile(
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Box(
-                        Modifier.size(40.dp).background(tint.copy(alpha = 0.25f), CircleShape),
+                        Modifier.size(48.dp).background(tint.copy(alpha = 0.25f), CircleShape),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(emoji, style = MaterialTheme.typography.titleMedium, modifier = Modifier.clearAndSetSemantics { })
+                        // Grand emoji : il remplit presque tout le rond.
+                        Text(
+                            emoji,
+                            fontSize = 30.sp,
+                            lineHeight = 30.sp,
+                            modifier = Modifier.clearAndSetSemantics { },
+                        )
                     }
                     Text(
                         title,
@@ -456,7 +442,6 @@ private fun HomeTile(
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f).semantics { heading() },
                     )
-                    action?.invoke()
                 }
                 androidx.compose.material3.ProvideTextStyle(MaterialTheme.typography.bodyMedium) { content() }
             }
@@ -488,13 +473,12 @@ private fun TraditionsSummaryCard(summary: TraditionsSummary, onOpen: () -> Unit
 }
 
 @Composable
-private fun BookCard(year: Int, onOpen: () -> Unit, onNewMoment: () -> Unit) {
+private fun BookCard(year: Int, onOpen: () -> Unit) {
     HomeTile(
         "📖",
         stringResource(R.string.home_book_title, year),
         TileAccent.SAGE,
         onOpen,
-        action = { FilledTonalButton(onClick = onNewMoment) { Text(stringResource(R.string.home_book_moment), maxLines = 1) } },
     ) {
         Text(stringResource(R.string.home_book_hint), color = LocalMonNoelColors.current.secondaryText)
     }
@@ -644,13 +628,12 @@ private fun AdventSummaryCard(calendars: List<CalendarProgress>, onOpen: () -> U
 }
 
 @Composable
-private fun GiftsSummaryCard(summary: GiftsSummary, onOpen: () -> Unit, onQuickIdea: () -> Unit) {
+private fun GiftsSummaryCard(summary: GiftsSummary, onOpen: () -> Unit) {
     HomeTile(
         "🎁",
         stringResource(R.string.home_gifts_title),
         TileAccent.GOLD,
         onOpen,
-        action = { FilledTonalButton(onClick = onQuickIdea) { Text(stringResource(R.string.home_quick_idea), maxLines = 1) } },
     ) {
         if (summary.total == 0) {
             Text(

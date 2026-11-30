@@ -21,7 +21,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.CheckCircle as OutlinedCheckCircle
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -516,29 +516,42 @@ private fun LazyGridScope.programGroup(
 @Composable
 private fun ProgramCard(card: WishCardData, memory: ProgramMemory, readOnly: Boolean, onDone: (Boolean) -> Unit, onClick: () -> Unit) {
     val colors = LocalMonNoelColors.current
-    Card(onClick = onClick, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+    // Fait : contour vert, rond vert plein avec une coche blanche et voile vert sur la photo, bien visibles.
+    Card(
+        onClick = onClick,
+        colors = CardDefaults.cardColors(
+            containerColor = if (memory.done) colors.success.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surfaceContainerLow,
+        ),
+        border = if (memory.done) androidx.compose.foundation.BorderStroke(3.dp, colors.success) else null,
+    ) {
         Box {
             PhotoImage(
                 memory.photoPath ?: card.photoPath,
                 null,
-                modifier = Modifier.fillMaxWidth().aspectRatio(1f).alpha(if (memory.done) 0.75f else 1f),
+                modifier = Modifier.fillMaxWidth().aspectRatio(1f),
                 size = 118.dp,
                 shape = RectangleShape,
                 placeholder = card.placeholder,
             )
+            if (memory.done) {
+                Box(Modifier.matchParentSize().background(colors.success.copy(alpha = 0.22f)))
+            }
             val label = stringResource(if (memory.done) R.string.program_done_label else R.string.program_todo_label, card.title)
             SparkleBurst(memory.done, Modifier.align(Alignment.TopEnd).size(52.dp))
             IconButton(
                 onClick = { onDone(!memory.done) },
                 enabled = !readOnly,
                 modifier = Modifier.align(Alignment.TopEnd).padding(2.dp)
-                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f), CircleShape),
+                    .background(
+                        if (memory.done) colors.success else MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
+                        CircleShape,
+                    ),
             ) {
                 Icon(
-                    if (memory.done) Icons.Filled.CheckCircle else Icons.Outlined.OutlinedCheckCircle,
+                    if (memory.done) Icons.Filled.Check else Icons.Outlined.OutlinedCheckCircle,
                     contentDescription = label,
-                    tint = if (memory.done) MaterialTheme.colorScheme.primary else colors.secondaryText,
-                    modifier = Modifier.size(24.dp),
+                    tint = if (memory.done) androidx.compose.ui.graphics.Color.White else colors.secondaryText,
+                    modifier = Modifier.size(if (memory.done) 28.dp else 24.dp),
                 )
             }
         }
@@ -553,14 +566,17 @@ private fun ProgramCard(card: WishCardData, memory: ProgramMemory, readOnly: Boo
                 minLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            val detail = listOfNotNull(memory.date?.let { "📅 " + it.format(shortDateFormat) }, memory.note.ifBlank { null })
-                .joinToString(" · ")
+            // La date, puis le lieu en dessous : toujours deux lignes, toutes les cartes gardent la même hauteur.
+            val detail = listOfNotNull(
+                memory.date?.let { "📅 " + it.format(shortDateFormat) },
+                memory.place.ifBlank { null }?.let { "📍 $it" },
+            ).joinToString("\n").ifBlank { memory.note }
             Text(
                 detail.ifBlank { card.subtitle },
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.secondaryText,
-                maxLines = 1,
-                minLines = 1,
+                maxLines = 2,
+                minLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }

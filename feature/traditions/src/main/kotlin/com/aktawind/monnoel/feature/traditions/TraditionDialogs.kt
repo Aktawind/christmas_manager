@@ -59,6 +59,7 @@ internal fun ProgramMemoryDialog(
     var date by rememberSaveable { mutableStateOf(memory?.date) }
     var photo by rememberSaveable { mutableStateOf(memory?.photoPath) }
     var note by rememberSaveable { mutableStateOf(memory?.note.orEmpty()) }
+    var place by rememberSaveable { mutableStateOf(memory?.place.orEmpty()) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
@@ -66,6 +67,7 @@ internal fun ProgramMemoryDialog(
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.memory_date), style = MaterialTheme.typography.titleSmall)
                 DateField(date, { date = it }, defaultDate)
+                TextInput(place, { place = it }, stringResource(R.string.memory_place), Modifier.fillMaxWidth())
                 Row(Modifier.fillMaxWidth().clickable { done = !done }, verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = done, onCheckedChange = { done = it })
                     Text(stringResource(R.string.memory_done))
@@ -82,7 +84,7 @@ internal fun ProgramMemoryDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(ProgramMemory(done, photo, note, date)) }) { Text(stringResource(UiR.string.action_save)) }
+            TextButton(onClick = { onSave(ProgramMemory(done, photo, note, date, place)) }) { Text(stringResource(UiR.string.action_save)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.action_cancel)) } },
     )

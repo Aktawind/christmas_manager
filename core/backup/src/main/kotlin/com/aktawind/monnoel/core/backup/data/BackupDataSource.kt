@@ -162,13 +162,33 @@ class BackupDataSource @Inject constructor(private val db: MonNoelDatabase) {
             },
             traditionPersons = db.traditionDao().getAllTraditionPersons().map { TraditionPersonDto(it.traditionId, it.personId) },
             traditionYears = db.traditionDao().getAllYears().map {
-                TraditionYearDto(it.id, it.editionId, it.traditionId, it.done, it.memoryPhotoPath, it.memoryNote, it.createdAt, it.date)
+                TraditionYearDto(
+                    it.id,
+                    it.editionId,
+                    it.traditionId,
+                    it.done,
+                    it.memoryPhotoPath,
+                    it.memoryNote,
+                    it.createdAt,
+                    it.date,
+                    it.place,
+                )
             },
             inspirations = db.traditionDao().getAllInspirations().map {
                 InspirationDto(it.id, it.kind, it.title, it.photoPath, it.url, it.notes, it.createdAt, it.updatedAt, it.archived)
             },
             inspirationYears = db.traditionDao().getAllInspirationYears().map {
-                InspirationYearDto(it.id, it.editionId, it.inspirationId, it.done, it.memoryPhotoPath, it.memoryNote, it.date, it.createdAt)
+                InspirationYearDto(
+                    it.id,
+                    it.editionId,
+                    it.inspirationId,
+                    it.done,
+                    it.memoryPhotoPath,
+                    it.memoryNote,
+                    it.date,
+                    it.createdAt,
+                    it.place,
+                )
             },
             personsGiftsDone = db.plannedGiftDao().getAllDonePersons().map { PersonGiftsDoneDto(it.editionId, it.personId) },
             specialDates = db.specialDateDao().getAll().map { SpecialDateDto(it.id, it.month, it.day, it.label, it.emoji) },
@@ -177,7 +197,7 @@ class BackupDataSource @Inject constructor(private val db: MonNoelDatabase) {
             },
             craftSupplies = db.craftDao().getAllSupplies().map { CraftSupplyDto(it.id, it.craftId, it.name, it.priceCents, it.sortOrder) },
             craftYears = db.craftDao().getAllYears().map {
-                CraftYearDto(it.id, it.editionId, it.craftId, it.status, it.resultPhotoPath, it.createdAt, it.memoryNote, it.date)
+                CraftYearDto(it.id, it.editionId, it.craftId, it.status, it.resultPhotoPath, it.createdAt, it.memoryNote, it.date, it.place)
             },
             craftSuppliesBought = db.craftDao().getAllBought().map { CraftSupplyBoughtDto(it.editionId, it.supplyId) },
             journalEntries = db.journalDao().getAllEntries().map {
@@ -265,6 +285,7 @@ class BackupDataSource @Inject constructor(private val db: MonNoelDatabase) {
                         it.memoryNote,
                         it.createdAt,
                         it.date,
+                        it.place,
                     )
                 },
             )
@@ -284,6 +305,7 @@ class BackupDataSource @Inject constructor(private val db: MonNoelDatabase) {
                         it.memoryNote,
                         it.date,
                         it.createdAt,
+                        it.place,
                     )
                 },
             )
@@ -302,7 +324,17 @@ class BackupDataSource @Inject constructor(private val db: MonNoelDatabase) {
             )
             db.craftDao().insertYears(
                 data.craftYears.map {
-                    CraftYearEntity(it.id, it.editionId, it.craftId, it.status, it.resultPhotoPath, it.createdAt, it.memoryNote, it.date)
+                    CraftYearEntity(
+                        it.id,
+                        it.editionId,
+                        it.craftId,
+                        it.status,
+                        it.resultPhotoPath,
+                        it.createdAt,
+                        it.memoryNote,
+                        it.date,
+                        it.place,
+                    )
                 },
             )
             db.journalDao().insertEntries(

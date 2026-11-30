@@ -92,24 +92,32 @@ object YearBookPdf {
         )
         writer.statTiles(tiles)
 
-        if (book.journal.isNotEmpty()) {
-            writer.section(context.getString(R.string.book_journal))
-            book.journal.forEach { entry ->
-                val header = listOfNotNull(if (entry.starred) "★" else null, entry.date?.format(longDateFormat)).joinToString("  ")
-                if (header.isNotBlank()) writer.text(header, size = 10f, color = HAZEL, bold = true)
-                if (entry.text.isNotBlank()) writer.text(entry.text)
-                writer.photos(entry.photoPaths.take(3), 150f)
-                writer.gap(8f)
+        // Notre journal : toujours présent, juste après le bilan, comme dans l'application.
+        writer.section(context.getString(R.string.book_journal))
+        if (book.journal.isEmpty()) writer.text(context.getString(R.string.book_journal_empty), color = HAZEL)
+        book.journal.forEach { entry ->
+            val header = listOfNotNull(if (entry.starred) "★" else null, entry.date?.format(longDateFormat)).joinToString("  ")
+            if (header.isNotBlank()) writer.text(header, size = 10f, color = HAZEL, bold = true)
+            if (entry.text.isNotBlank()) writer.text(entry.text)
+            // Les photos du moment, en carrés (jusqu'à 4 par rangée).
+            writer.photoGrid(entry.photoPaths.map { it to "" }, size = 120f, captions = false)
+            writer.gap(8f)
+        }
+        if (book.traditions.isNotEmpty()) {
+            writer.section(context.getString(R.string.book_traditions))
+            writer.photoGrid(book.traditions.map { (it.year.memoryPhotoPath ?: it.tradition.photoPath) to it.tradition.name }, size = 96f)
+            book.traditions.filter { it.year.memoryNote.isNotBlank() }.forEach { t ->
+                writer.text("✦ ${t.tradition.name} : « ${t.year.memoryNote} »", size = 10f, color = HAZEL)
             }
         }
-        if (book.gifts.isNotEmpty()) {
-            writer.section(context.getString(R.string.book_gifts))
-            book.gifts.forEach { (name, gifts) ->
-                // Le prénom, puis les cadeaux en grandes photos carrées (le titre seulement s'il n'y a pas de photo).
-                writer.name(name.ifBlank { context.getString(R.string.book_someone) })
-                writer.photoGrid(gifts.map { it.photoPath to it.title }, size = 96f, captions = false)
-                writer.gap(6f)
-            }
+        if (book.inspirations.isNotEmpty()) {
+            writer.section(context.getString(R.string.book_inspirations))
+            // Pas d'icône dans le PDF : le type en toutes lettres (« Film · Le Grinch »).
+            writer.twoColumns(book.inspirations.map { null to "${context.getString(it.kind.label)} · ${it.title}" })
+        }
+        if (book.crafts.isNotEmpty()) {
+            writer.section(context.getString(R.string.book_crafts))
+            writer.photoGrid(book.crafts.map { (it.year.resultPhotoPath ?: it.craft.photoPath) to it.craft.title }, size = 96f)
         }
         if (book.calendars.isNotEmpty()) {
             writer.section(context.getString(R.string.book_calendars))
@@ -123,6 +131,16 @@ object YearBookPdf {
                     c.calendar.coverPhotoPath to "${c.calendar.name} · $detail"
                 },
             )
+        }
+        if (book.productions.isNotEmpty()) {
+            writer.section(context.getString(R.string.book_productions))
+            book.productions.forEach { p ->
+                val title = if (p.quantity > 1) "${p.recipeName} × ${p.quantity}" else p.recipeName
+                writer.photoLine(
+                    p.photoPath ?: p.recipePhotoPath,
+                    title + p.destination.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty(),
+                )
+            }
         }
         if (book.meals.isNotEmpty()) {
             writer.section(context.getString(R.string.book_meals))
@@ -138,31 +156,14 @@ object YearBookPdf {
                 writer.gap(4f)
             }
         }
-        if (book.productions.isNotEmpty()) {
-            writer.section(context.getString(R.string.book_productions))
-            book.productions.forEach { p ->
-                val title = if (p.quantity > 1) "${p.recipeName} × ${p.quantity}" else p.recipeName
-                writer.photoLine(
-                    p.photoPath ?: p.recipePhotoPath,
-                    title + p.destination.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty(),
-                )
+        if (book.gifts.isNotEmpty()) {
+            writer.section(context.getString(R.string.book_gifts))
+            book.gifts.forEach { (name, gifts) ->
+                // Le prénom, puis les cadeaux en grandes photos carrées (le titre seulement s'il n'y a pas de photo).
+                writer.name(name.ifBlank { context.getString(R.string.book_someone) })
+                writer.photoGrid(gifts.map { it.photoPath to it.title }, size = 96f, captions = false)
+                writer.gap(6f)
             }
-        }
-        if (book.traditions.isNotEmpty()) {
-            writer.section(context.getString(R.string.book_traditions))
-            writer.photoGrid(book.traditions.map { (it.year.memoryPhotoPath ?: it.tradition.photoPath) to it.tradition.name }, size = 96f)
-            book.traditions.filter { it.year.memoryNote.isNotBlank() }.forEach { t ->
-                writer.text("✦ ${t.tradition.name} : « ${t.year.memoryNote} »", size = 10f, color = HAZEL)
-            }
-        }
-        if (book.crafts.isNotEmpty()) {
-            writer.section(context.getString(R.string.book_crafts))
-            writer.photoGrid(book.crafts.map { (it.year.resultPhotoPath ?: it.craft.photoPath) to it.craft.title }, size = 96f)
-        }
-        if (book.inspirations.isNotEmpty()) {
-            writer.section(context.getString(R.string.book_inspirations))
-            // Pas d'icône dans le PDF : le type en toutes lettres (« Film · Le Grinch »).
-            writer.twoColumns(book.inspirations.map { null to "${context.getString(it.kind.label)} · ${it.title}" })
         }
         writer.finish()
     }

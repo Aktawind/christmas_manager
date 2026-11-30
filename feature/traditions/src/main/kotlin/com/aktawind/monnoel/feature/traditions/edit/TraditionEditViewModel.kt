@@ -46,6 +46,7 @@ data class TraditionEditUiState(
     val edition: ChristmasEdition? = null,
     val planned: Boolean = false,
     val date: LocalDate? = null,
+    val place: String = "",
     /** Copie créée : l'écran l'ouvre à la place de celle-ci. */
     val copyId: String? = null,
     val busy: Boolean = false,
@@ -92,6 +93,7 @@ class TraditionEditViewModel @Inject constructor(
                     edition = edition,
                     planned = year != null,
                     date = year?.date,
+                    place = year?.place.orEmpty(),
                     form = tradition?.let { t ->
                         TraditionDraft(t.name, t.category, t.period, t.photoPath, t.personIds, t.notes, t.favorite)
                     } ?: TraditionDraft(""),
@@ -102,9 +104,13 @@ class TraditionEditViewModel @Inject constructor(
 
     fun update(transform: TraditionDraft.() -> TraditionDraft) = state.update { it.copy(form = it.form.transform()) }
 
-    fun setPlanned(planned: Boolean) = state.update { it.copy(planned = planned, date = if (planned) it.date else null) }
+    fun setPlanned(planned: Boolean) = state.update {
+        it.copy(planned = planned, date = if (planned) it.date else null, place = if (planned) it.place else "")
+    }
 
     fun setDate(date: LocalDate?) = state.update { it.copy(date = date, planned = it.planned || date != null) }
+
+    fun setPlace(place: String) = state.update { it.copy(place = place, planned = it.planned || place.isNotBlank()) }
 
     fun duplicate(newName: String) = viewModelScope.launch {
         val id = route.traditionId ?: return@launch
@@ -134,7 +140,7 @@ class TraditionEditViewModel @Inject constructor(
         val edition = current.edition
         if (result is AppResult.Success && edition != null) {
             setPlanned(edition.id, result.value.id, current.planned)
-            if (current.planned) setDate(edition.id, result.value.id, current.date)
+            if (current.planned) setDate(edition.id, result.value.id, current.date, current.place)
         }
         state.update {
             when (result) {

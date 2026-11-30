@@ -174,66 +174,6 @@ private fun BookContent(book: YearBook, modifier: Modifier, onOpenMoment: (Strin
         }
         items(book.journal, key = { it.id }) { entry -> Page { MomentCard(entry, onClick = { onOpenMoment(entry.id) }) } }
 
-        if (book.gifts.isNotEmpty()) {
-            item { Section(stringResource(R.string.book_gifts)) }
-            items(book.gifts, key = { "g-" + it.first }) { (name, gifts) ->
-                Page {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(name.ifBlank { stringResource(R.string.book_someone) }, style = MaterialTheme.typography.titleSmall)
-                        // Les cadeaux en images seulement : le titre reste lu par TalkBack.
-                        PhotoGrid(gifts.map { BookPhoto(it.photoPath, it.title, "🎁") }, captions = false)
-                    }
-                }
-            }
-        }
-        if (book.calendars.isNotEmpty()) {
-            item { Section(stringResource(R.string.book_calendars)) }
-            item {
-                Page {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        book.calendars.forEach { c ->
-                            val detail = if (c.calendar.isReadyMade) {
-                                stringResource(R.string.book_calendar_ready_made)
-                            } else {
-                                stringResource(R.string.book_calendar_boxes, c.calendar.boxCount)
-                            }
-                            Text("🗓️  ${c.calendar.name} · $detail")
-                        }
-                    }
-                }
-            }
-        }
-        if (book.meals.isNotEmpty()) {
-            item { Section(stringResource(R.string.book_meals)) }
-            items(book.meals, key = { it.meal.id }) { m ->
-                Page {
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        val title = listOfNotNull(m.meal.name, m.meal.date?.format(longDateFormat)).joinToString(" · ")
-                        Text("🍽️  $title", style = MaterialTheme.typography.titleSmall)
-                        if (m.dishes.isNotEmpty()) Text(m.dishes.joinToString(" · ") { it.name }, color = secondary)
-                        if (m.meal.guests.isNotEmpty()) {
-                            Text(stringResource(R.string.book_meal_guests, m.meal.guests.joinToString(", ")), color = secondary)
-                        }
-                    }
-                }
-            }
-        }
-        if (book.productions.isNotEmpty()) {
-            item { Section(stringResource(R.string.book_productions)) }
-            item {
-                Page {
-                    PhotoGrid(
-                        book.productions.map { p ->
-                            BookPhoto(
-                                p.photoPath ?: p.recipePhotoPath,
-                                if (p.quantity > 1) "${p.recipeName} × ${p.quantity}" else p.recipeName,
-                                "🧁",
-                            )
-                        },
-                    )
-                }
-            }
-        }
         if (book.traditions.isNotEmpty()) {
             item { Section(stringResource(R.string.book_traditions)) }
             item {
@@ -263,6 +203,17 @@ private fun BookContent(book: YearBook, modifier: Modifier, onOpenMoment: (Strin
                 }
             }
         }
+        if (book.inspirations.isNotEmpty()) {
+            item { Section(stringResource(R.string.book_inspirations)) }
+            item {
+                Page {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        // Le type en toutes lettres : « 🎬 Film · Le Grinch ».
+                        book.inspirations.forEach { Text("${it.kind.emoji} ${stringResource(it.kind.label)} · ${it.title}") }
+                    }
+                }
+            }
+        }
         if (book.crafts.isNotEmpty()) {
             item { Section(stringResource(R.string.book_crafts)) }
             item {
@@ -271,13 +222,62 @@ private fun BookContent(book: YearBook, modifier: Modifier, onOpenMoment: (Strin
                 }
             }
         }
-        if (book.inspirations.isNotEmpty()) {
-            item { Section(stringResource(R.string.book_inspirations)) }
+        if (book.calendars.isNotEmpty()) {
+            item { Section(stringResource(R.string.book_calendars)) }
             item {
                 Page {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        // Le type en toutes lettres : « 🎬 Film · Le Grinch ».
-                        book.inspirations.forEach { Text("${it.kind.emoji} ${stringResource(it.kind.label)} · ${it.title}") }
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        book.calendars.forEach { c ->
+                            val detail = if (c.calendar.isReadyMade) {
+                                stringResource(R.string.book_calendar_ready_made)
+                            } else {
+                                stringResource(R.string.book_calendar_boxes, c.calendar.boxCount)
+                            }
+                            Text("🗓️  ${c.calendar.name} · $detail")
+                        }
+                    }
+                }
+            }
+        }
+        if (book.productions.isNotEmpty()) {
+            item { Section(stringResource(R.string.book_productions)) }
+            item {
+                Page {
+                    PhotoGrid(
+                        book.productions.map { p ->
+                            BookPhoto(
+                                p.photoPath ?: p.recipePhotoPath,
+                                if (p.quantity > 1) "${p.recipeName} × ${p.quantity}" else p.recipeName,
+                                "🧁",
+                            )
+                        },
+                    )
+                }
+            }
+        }
+        if (book.meals.isNotEmpty()) {
+            item { Section(stringResource(R.string.book_meals)) }
+            items(book.meals, key = { it.meal.id }) { m ->
+                Page {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        val title = listOfNotNull(m.meal.name, m.meal.date?.format(longDateFormat)).joinToString(" · ")
+                        Text("🍽️  $title", style = MaterialTheme.typography.titleSmall)
+                        if (m.dishes.isNotEmpty()) Text(m.dishes.joinToString(" · ") { it.name }, color = secondary)
+                        if (m.meal.guests.isNotEmpty()) {
+                            Text(stringResource(R.string.book_meal_guests, m.meal.guests.joinToString(", ")), color = secondary)
+                        }
+                    }
+                }
+            }
+        }
+        if (book.gifts.isNotEmpty()) {
+            item { Section(stringResource(R.string.book_gifts)) }
+            items(book.gifts, key = { "g-" + it.first }) { (name, gifts) ->
+                Page {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(name.ifBlank { stringResource(R.string.book_someone) }, style = MaterialTheme.typography.titleSmall)
+                        // Les cadeaux en images seulement : le titre reste lu par TalkBack.
+                        PhotoGrid(gifts.map { BookPhoto(it.photoPath, it.title, "🎁") }, captions = false)
                     }
                 }
             }

@@ -49,6 +49,7 @@ data class CraftEditUiState(
     val status: CraftStatus? = null,
     val resultPhotoPath: String? = null,
     val memoryNote: String = "",
+    val place: String = "",
     val date: java.time.LocalDate? = null,
     /** Fournitures achetées pour ce Noël. */
     val bought: Set<String> = emptySet(),
@@ -114,6 +115,7 @@ class CraftEditViewModel @Inject constructor(
                     status = year?.status,
                     resultPhotoPath = year?.resultPhotoPath,
                     memoryNote = year?.memoryNote.orEmpty(),
+                    place = year?.place.orEmpty(),
                     date = year?.date,
                     bought = bought,
                     history = history,
@@ -169,7 +171,14 @@ class CraftEditViewModel @Inject constructor(
             if (current.status == null) {
                 setStatus(edition.id, craft.id, null)
             } else {
-                val memory = ProgramMemory(current.status == CraftStatus.DONE, current.resultPhotoPath, current.memoryNote, current.date)
+                val memory =
+                    ProgramMemory(
+                        current.status == CraftStatus.DONE,
+                        current.resultPhotoPath,
+                        current.memoryNote,
+                        current.date,
+                        current.place,
+                    )
                 saveMemory(ProgramKind.CRAFT, edition.id, craft.id, memory)
             }
             val bought = current.bought.intersect(kept)

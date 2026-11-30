@@ -84,6 +84,7 @@ fun TraditionEditRoute(onDone: () -> Unit, onOpenCopy: (String) -> Unit, viewMod
                 Switch(checked = state.planned, onCheckedChange = viewModel::setPlanned)
             }
             DateField(state.date, viewModel::setDate, defaultDateFor(edition.year))
+            TextInput(state.place, viewModel::setPlace, stringResource(R.string.memory_place), Modifier.fillMaxWidth())
         }
         TextInput(
             form.notes,

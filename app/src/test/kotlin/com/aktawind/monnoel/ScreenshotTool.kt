@@ -205,7 +205,8 @@ class ScreenshotTool {
             film.id,
             ProgramMemory(true, null, "", java.time.LocalDate.of(2026, 12, 19)),
         )
-        data.setTraditionDate()(edition.id, marche.id, java.time.LocalDate.of(2026, 12, 6))
+        data.setTraditionDate()(edition.id, marche.id, java.time.LocalDate.of(2026, 12, 6), "Strasbourg")
+        data.setTraditionDate()(edition.id, lutin.id, null, "Valencin")
         seedWorkshop(data, edition.id, past.id)
         val moment = data.saveJournalEntry()
         moment(

@@ -34,6 +34,8 @@ data class TraditionYear(
     val createdAt: Instant,
     /** Date prévue cette année (facultative). */
     val date: LocalDate? = null,
+    /** Lieu cette année (facultatif), ex. « Valencin ». */
+    val place: String = "",
 )
 
 enum class InspirationKind { FILM, BOOK, MUSIC, OUTING, DECORATION }
@@ -61,6 +63,7 @@ data class InspirationYear(
     val memoryNote: String,
     val createdAt: Instant,
     val date: LocalDate? = null,
+    val place: String = "",
 )
 
 enum class CraftCategory { DECORATION, HANDMADE_GIFT, WRAPPING, CARDS, KIDS, OTHER }
@@ -94,6 +97,7 @@ data class CraftYear(
     val createdAt: Instant,
     val memoryNote: String = "",
     val date: LocalDate? = null,
+    val place: String = "",
 ) {
     val done: Boolean get() = status == CraftStatus.DONE
 }

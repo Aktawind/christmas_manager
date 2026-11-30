@@ -47,3 +47,16 @@
 - **Livre** : grille d'images (`PhotoGrid`) ; PDF : `photoGrid`, `twoColumns`, tuiles du bilan
   et étoiles décoratives ; un titre de section n'est jamais seul en bas de page.
 
+## Complément (test 4)
+
+- **Lieu** : colonne `place` (texte, vide par défaut) sur `tradition_year`, `inspiration_year`
+  et `craft_year` (base v22, migration 21→22 testée). C'est le lieu de l'année, comme la date.
+  Champ facultatif `place` dans la sauvegarde (format 13 inchangé : les anciennes sauvegardes
+  se lisent sans lieu).
+- **Carte du programme** : titre sur 2 lignes, puis 2 lignes de détail (date, lieu), quel que
+  soit le contenu, pour l'alignement. Fait = contour et rond verts (`success`).
+- **Livre** : ordre unique pour l'écran et le PDF ; le journal est toujours imprimé.
+- **Musique** : deux tours arrangés différemment (68 s, stéréo, ~640 Ko).
+- **Accueil** : les tuiles n'ont plus de bouton ; on ajoute une idée depuis Cadeaux et un moment
+  depuis le livre.
+

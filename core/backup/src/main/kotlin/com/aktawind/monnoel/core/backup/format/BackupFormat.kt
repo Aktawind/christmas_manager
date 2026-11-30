@@ -393,6 +393,7 @@ data class TraditionYearDto(
     val memoryNote: String = "",
     val createdAt: Long,
     val date: String? = null,
+    val place: String = "",
 )
 
 @Serializable
@@ -418,6 +419,7 @@ data class InspirationYearDto(
     val memoryNote: String = "",
     val date: String? = null,
     val createdAt: Long = 0,
+    val place: String = "",
 )
 
 @Serializable
@@ -452,6 +454,7 @@ data class CraftYearDto(
     val createdAt: Long,
     val memoryNote: String = "",
     val date: String? = null,
+    val place: String = "",
 )
 
 @Serializable

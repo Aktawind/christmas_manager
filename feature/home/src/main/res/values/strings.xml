@@ -48,7 +48,6 @@
         <item>Noël, c’est maintenant : profite du chemin.</item>
     </string-array>
     <string name="home_gifts_title">Les cadeaux</string>
-    <string name="home_quick_idea">✨ Noter une idée</string>
     <string name="home_gifts_empty">Aucun cadeau prévu pour l’instant · %1$d idées dans le carnet</string>
     <string name="home_gifts_line">%1$d cadeaux prévus · %2$s</string>
     <string name="home_gifts_to_buy">%1$d à acheter</string>
@@ -115,6 +114,5 @@
     <string name="home_advent_to_buy">%1$d à acheter</string>
     <string name="home_advent_today_named">%1$s · aujourd’hui, case n°%2$d : %3$s</string>
     <string name="home_book_title">Le livre de Noël %1$d</string>
-    <string name="home_book_moment">Raconter un moment</string>
     <string name="home_book_hint">Une anecdote, un fou rire, la première neige… gardez les moments de ce Noël.</string>
 </resources>

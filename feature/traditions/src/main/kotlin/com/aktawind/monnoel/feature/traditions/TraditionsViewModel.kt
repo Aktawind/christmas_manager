@@ -118,21 +118,21 @@ class TraditionsViewModel @Inject constructor(
                 Triple(
                     it.editionId,
                     ProgramKind.TRADITION to it.traditionId,
-                    ProgramMemory(it.done, it.memoryPhotoPath, it.memoryNote, it.date),
+                    ProgramMemory(it.done, it.memoryPhotoPath, it.memoryNote, it.date, it.place),
                 )
             } +
                 iy.map {
                     Triple(
                         it.editionId,
                         ProgramKind.INSPIRATION to it.inspirationId,
-                        ProgramMemory(it.done, it.memoryPhotoPath, it.memoryNote, it.date),
+                        ProgramMemory(it.done, it.memoryPhotoPath, it.memoryNote, it.date, it.place),
                     )
                 } +
                 cy.map {
                     Triple(
                         it.editionId,
                         ProgramKind.CRAFT to it.craftId,
-                        ProgramMemory(it.done, it.resultPhotoPath, it.memoryNote, it.date),
+                        ProgramMemory(it.done, it.resultPhotoPath, it.memoryNote, it.date, it.place),
                     )
                 }
         Years(
