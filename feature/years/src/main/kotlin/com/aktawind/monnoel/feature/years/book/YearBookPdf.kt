@@ -16,6 +16,7 @@ import android.text.TextPaint
 import com.aktawind.monnoel.core.common.MediaPaths
 import com.aktawind.monnoel.core.domain.gifts.formatEuro
 import com.aktawind.monnoel.core.domain.journal.YearBook
+import com.aktawind.monnoel.core.ui.emoji
 import com.aktawind.monnoel.core.ui.label
 import com.aktawind.monnoel.core.ui.longDateFormat
 import com.aktawind.monnoel.feature.years.R
@@ -112,8 +113,12 @@ object YearBookPdf {
         }
         if (book.inspirations.isNotEmpty()) {
             writer.section(context.getString(R.string.book_inspirations))
-            // Pas d'icône dans le PDF : le type en toutes lettres (« Film · Le Grinch »).
-            writer.twoColumns(book.inspirations.map { null to "${context.getString(it.kind.label)} · ${it.title}" })
+            // Groupées par type : « Films & dessins animés », puis leurs titres.
+            book.inspirations.groupBy { it.kind }.toSortedMap().forEach { (kind, list) ->
+                writer.text("${kind.emoji}  ${context.getString(kind.label)}", size = 11f, color = FIR, bold = true)
+                writer.text(list.joinToString(" · ") { it.title })
+                writer.gap(4f)
+            }
         }
         if (book.crafts.isNotEmpty()) {
             writer.section(context.getString(R.string.book_crafts))
@@ -134,18 +139,21 @@ object YearBookPdf {
         }
         if (book.productions.isNotEmpty()) {
             writer.section(context.getString(R.string.book_productions))
-            book.productions.forEach { p ->
-                val title = if (p.quantity > 1) "${p.recipeName} × ${p.quantity}" else p.recipeName
-                writer.photoLine(
-                    p.photoPath ?: p.recipePhotoPath,
-                    title + p.destination.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty(),
-                )
-            }
+            // Comme les traditions : une jolie image, le titre en dessous.
+            writer.photoGrid(
+                book.productions.map { p ->
+                    (p.photoPath ?: p.recipePhotoPath) to (if (p.quantity > 1) "${p.recipeName} × ${p.quantity}" else p.recipeName)
+                },
+                size = 96f,
+            )
         }
         if (book.meals.isNotEmpty()) {
             writer.section(context.getString(R.string.book_meals))
             book.meals.forEach { m ->
-                writer.text(listOfNotNull(m.meal.name, m.meal.date?.format(longDateFormat)).joinToString(" · "), bold = true)
+                writer.text(
+                    "${m.meal.type.emoji}  " + listOfNotNull(m.meal.name, m.meal.date?.format(longDateFormat)).joinToString(" · "),
+                    bold = true,
+                )
                 if (m.dishes.isNotEmpty()) writer.text(m.dishes.joinToString(" · ") { it.name }, color = HAZEL)
                 if (m.meal.guests.isNotEmpty()) {
                     writer.text(

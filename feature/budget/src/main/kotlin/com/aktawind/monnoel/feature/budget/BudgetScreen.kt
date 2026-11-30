@@ -20,7 +20,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
@@ -51,6 +50,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.aktawind.monnoel.core.designsystem.component.MagicCheckbox
 import com.aktawind.monnoel.core.designsystem.theme.LocalMonNoelColors
 import com.aktawind.monnoel.core.domain.budget.BudgetPost
 import com.aktawind.monnoel.core.domain.budget.ExpenseDraft
@@ -336,7 +336,7 @@ private fun ExpenseRow(expense: Expense, readOnly: Boolean, onClick: () -> Unit,
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Checkbox(checked = expense.paid, onCheckedChange = if (readOnly) null else onPaid)
+            MagicCheckbox(checked = expense.paid, onCheckedChange = if (readOnly) null else onPaid)
             Text(expense.category.emoji, style = MaterialTheme.typography.titleMedium)
             Column(Modifier.weight(1f)) {
                 Text(expense.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -435,7 +435,7 @@ private fun ExpenseDialog(
                     amount = it
                 }, stringResource(R.string.field_expense_amount), Modifier.fillMaxWidth(), enabled = !readOnly)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = paid, onCheckedChange = { paid = it }, enabled = !readOnly)
+                    MagicCheckbox(checked = paid, onCheckedChange = { paid = it }, enabled = !readOnly)
                     Text(stringResource(R.string.field_expense_paid))
                 }
                 TextInput(notes, { notes = it }, stringResource(R.string.field_expense_notes), Modifier.fillMaxWidth(), enabled = !readOnly)

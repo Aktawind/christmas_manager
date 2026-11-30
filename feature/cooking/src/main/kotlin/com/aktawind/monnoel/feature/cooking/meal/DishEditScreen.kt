@@ -3,7 +3,6 @@ package com.aktawind.monnoel.feature.cooking.meal
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -16,6 +15,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.aktawind.monnoel.core.designsystem.component.MagicCheckbox
 import com.aktawind.monnoel.core.designsystem.theme.LocalMonNoelColors
 import com.aktawind.monnoel.core.model.CourseType
 import com.aktawind.monnoel.core.ui.DropdownField
@@ -93,7 +93,7 @@ fun DishEditRoute(onDone: () -> Unit, viewModel: DishEditViewModel = hiltViewMod
         }
         if (form.toOrder) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(checked = form.ordered, onCheckedChange = { v -> viewModel.update { copy(ordered = v) } }, enabled = editable)
+                MagicCheckbox(checked = form.ordered, onCheckedChange = { v -> viewModel.update { copy(ordered = v) } }, enabled = editable)
                 Text(stringResource(R.string.field_ordered), style = MaterialTheme.typography.bodyLarge)
             }
         }

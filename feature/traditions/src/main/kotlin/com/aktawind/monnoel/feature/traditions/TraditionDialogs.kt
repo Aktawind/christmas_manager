@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -24,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.aktawind.monnoel.core.designsystem.component.MagicCheckbox
 import com.aktawind.monnoel.core.designsystem.theme.LocalMonNoelColors
 import com.aktawind.monnoel.core.domain.traditions.CraftIdea
 import com.aktawind.monnoel.core.domain.traditions.InspirationDraft
@@ -69,7 +69,7 @@ internal fun ProgramMemoryDialog(
                 DateField(date, { date = it }, defaultDate)
                 TextInput(place, { place = it }, stringResource(R.string.memory_place), Modifier.fillMaxWidth())
                 Row(Modifier.fillMaxWidth().clickable { done = !done }, verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = done, onCheckedChange = { done = it })
+                    MagicCheckbox(checked = done, onCheckedChange = { done = it })
                     Text(stringResource(R.string.memory_done))
                 }
                 PhotoField(path = photo, onPicked = { uri ->
@@ -116,7 +116,7 @@ private fun <T> PickDialog(
                         Modifier.fillMaxWidth().clickable { chosen = if (selected) chosen - k else chosen + k },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Checkbox(checked = selected, onCheckedChange = { chosen = if (selected) chosen - k else chosen + k })
+                        MagicCheckbox(checked = selected, onCheckedChange = { chosen = if (selected) chosen - k else chosen + k })
                         Text(line(idea), modifier = Modifier.weight(1f))
                         Text(detail(idea), style = MaterialTheme.typography.bodySmall, color = LocalMonNoelColors.current.secondaryText)
                     }

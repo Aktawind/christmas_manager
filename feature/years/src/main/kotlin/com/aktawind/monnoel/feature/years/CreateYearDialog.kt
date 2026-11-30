@@ -10,7 +10,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -26,6 +25,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.aktawind.monnoel.core.designsystem.component.MagicCheckbox
 import com.aktawind.monnoel.core.designsystem.theme.LocalMonNoelColors
 import com.aktawind.monnoel.core.domain.edition.CarryOver
 import com.aktawind.monnoel.core.domain.edition.MAX_YEAR
@@ -87,7 +87,7 @@ internal fun CreateYearDialog(
                             chosen = if (selected) chosen - option.name else chosen + option.name
                         }
                         Row(Modifier.fillMaxWidth().clickable { toggle() }, verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(checked = selected, onCheckedChange = { toggle() })
+                            MagicCheckbox(checked = selected, onCheckedChange = { toggle() })
                             Text(stringResource(option.label(), offer.counts.getValue(option)))
                         }
                     }

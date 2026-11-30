@@ -75,3 +75,10 @@
   qui monte en fondu sur deux mesures : la boucle ne s'entend plus.
 - **Lieu** : affiché aussi sur les cartes des listes (ligne toujours présente pour l'alignement).
 
+## Complément (test 7)
+
+- **`MagicCheckbox`** (`core:designsystem`) remplace toutes les cases à cocher : rebond (ressort)
+  et `SparkleBurst` au moment où l'on coche, rien si les animations féériques sont coupées.
+- **Livre** : inspirations groupées par type ; préparations en `photoGrid` dans le PDF ; emoji
+  du type de repas devant son titre.
+

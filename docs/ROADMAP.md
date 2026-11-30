@@ -195,6 +195,8 @@ Pas de dates ni de priorités (ADR 0006).
 | T-026 | Un lieu (facultatif) au programme, affiché sur les cartes (programme et listes) | 🧪 |
 | T-027 | « Fait » bien visible : contour vert, rond vert avec coche blanche, voile vert sur la photo | 🧪 |
 | S-008 | Livre (écran et PDF) dans l'ordre : chiffres, journal, traditions, vu-lu-écouté, bricolages, calendriers, préparations, repas, cadeaux ; journal toujours dans le PDF | 🧪 |
+| X-008 | Toutes les cases à cocher rebondissent et lancent des étincelles dorées (`MagicCheckbox`) | 🧪 |
+| S-009 | Livre : préparations en images dans le PDF, « Vu, lu, écouté » groupé par type, icône du type de repas | 🧪 |
 | S-007 | Accueil « Le livre de Noël » (Raconter un moment), recherche dans le journal, sauvegarde | ✅ |
 
 ## v1.0.0 — Noël magique ✨

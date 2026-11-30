@@ -207,9 +207,14 @@ private fun BookContent(book: YearBook, modifier: Modifier, onOpenMoment: (Strin
             item { Section(stringResource(R.string.book_inspirations)) }
             item {
                 Page {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        // Le type en toutes lettres : « 🎬 Film · Le Grinch ».
-                        book.inspirations.forEach { Text("${it.kind.emoji} ${stringResource(it.kind.label)} · ${it.title}") }
+                    // Groupées par type : le type une fois, puis ses titres.
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        book.inspirations.groupBy { it.kind }.toSortedMap().forEach { (kind, list) ->
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text("${kind.emoji}  ${stringResource(kind.label)}", style = MaterialTheme.typography.titleSmall)
+                                Text(list.joinToString(" · ") { it.title }, color = secondary)
+                            }
+                        }
                     }
                 }
             }
@@ -261,7 +266,7 @@ private fun BookContent(book: YearBook, modifier: Modifier, onOpenMoment: (Strin
                 Page {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         val title = listOfNotNull(m.meal.name, m.meal.date?.format(longDateFormat)).joinToString(" · ")
-                        Text("🍽️  $title", style = MaterialTheme.typography.titleSmall)
+                        Text("${m.meal.type.emoji}  $title", style = MaterialTheme.typography.titleSmall)
                         if (m.dishes.isNotEmpty()) Text(m.dishes.joinToString(" · ") { it.name }, color = secondary)
                         if (m.meal.guests.isNotEmpty()) {
                             Text(stringResource(R.string.book_meal_guests, m.meal.guests.joinToString(", ")), color = secondary)
