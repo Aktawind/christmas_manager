@@ -55,6 +55,9 @@ class MainViewModel @Inject constructor(
     val persons: StateFlow<List<Person>> =
         personRepository.observePersons().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    /** La petite musique est-elle souhaitée (réglage) ? */
+    val music: StateFlow<Boolean> = preferences.music.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
     val uiState: StateFlow<MainUiState> = combine(preferences.theme, observeEditions(), preferences.fairyAnimations) {
             theme,
             editions,

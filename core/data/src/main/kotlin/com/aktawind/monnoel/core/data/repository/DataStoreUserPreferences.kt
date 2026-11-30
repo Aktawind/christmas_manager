@@ -37,6 +37,12 @@ class DataStoreUserPreferences @Inject constructor(private val store: DataStore<
         store.edit { it[FAIRY] = enabled }
     }
 
+    override val music: Flow<Boolean> = store.data.map { it[MUSIC] ?: true }
+
+    override suspend fun setMusic(enabled: Boolean) {
+        store.edit { it[MUSIC] = enabled }
+    }
+
     override suspend fun setTheme(theme: ThemePreference) {
         store.edit { it[THEME] = theme.name }
     }
@@ -50,6 +56,7 @@ class DataStoreUserPreferences @Inject constructor(private val store: DataStore<
     private companion object {
         val THEME = stringPreferencesKey("theme")
         val FAIRY = booleanPreferencesKey("fairy_animations")
+        val MUSIC = booleanPreferencesKey("music")
         val SELECTED_EDITION = stringPreferencesKey("selected_edition_id")
         val DISABLED_SUGGESTIONS = stringSetPreferencesKey("disabled_suggestions")
     }

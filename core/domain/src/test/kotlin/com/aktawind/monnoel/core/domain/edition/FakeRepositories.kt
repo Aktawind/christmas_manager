@@ -51,6 +51,12 @@ class FakePreferences : UserPreferencesRepository {
         fairyAnimations.value = enabled
     }
 
+    override val music = MutableStateFlow(true)
+
+    override suspend fun setMusic(enabled: Boolean) {
+        music.value = enabled
+    }
+
     override suspend fun setTheme(theme: ThemePreference) {
         this.theme.value = theme
     }

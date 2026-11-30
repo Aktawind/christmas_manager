@@ -104,6 +104,8 @@ fun SettingsRoute(
                     viewModel::setTheme,
                     state.fairyAnimations,
                     viewModel::setFairyAnimations,
+                    state.music,
+                    viewModel::setMusic,
                     onOpenCategories,
                     onOpenRecipeCategories,
                     onOpenPath,
@@ -159,6 +161,8 @@ private fun PersonalizeSection(
     onSelect: (ThemePreference) -> Unit,
     fairy: Boolean,
     onFairy: (Boolean) -> Unit,
+    music: Boolean,
+    onMusic: (Boolean) -> Unit,
     onOpenCategories: () -> Unit,
     onOpenRecipeCategories: () -> Unit,
     onOpenPath: () -> Unit,
@@ -187,6 +191,17 @@ private fun PersonalizeSection(
                 )
             }
             Switch(checked = fairy, onCheckedChange = onFairy)
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.settings_music), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    stringResource(R.string.settings_music_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = LocalMonNoelColors.current.secondaryText,
+                )
+            }
+            Switch(checked = music, onCheckedChange = onMusic)
         }
         SettingsLink(
             title = stringResource(R.string.settings_categories),

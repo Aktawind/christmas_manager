@@ -16,6 +16,7 @@ import android.text.TextPaint
 import com.aktawind.monnoel.core.common.MediaPaths
 import com.aktawind.monnoel.core.domain.gifts.formatEuro
 import com.aktawind.monnoel.core.domain.journal.YearBook
+import com.aktawind.monnoel.core.ui.label
 import com.aktawind.monnoel.core.ui.longDateFormat
 import com.aktawind.monnoel.feature.years.R
 import java.io.OutputStream
@@ -75,14 +76,21 @@ object YearBookPdf {
             Triple(s.crafts, p?.crafts, R.string.book_stat_crafts),
             Triple(s.moments, p?.moments, R.string.book_stat_moments),
         ).filter { it.first > 0 || (it.second ?: 0) > 0 }
-        lines.forEach { (now, before, label) ->
-            val previous = before?.let { "  (${p?.year} : $it)" }.orEmpty()
-            writer.text("• $now ${context.getString(label)}$previous")
-        }
-        if (s.spentCents > 0) {
-            val previous = p?.let { "  (${it.year} : ${formatEuro(it.spentCents)})" }.orEmpty()
-            writer.text("• ${formatEuro(s.spentCents)} ${context.getString(R.string.book_stat_spent)}$previous")
-        }
+        // Des petites tuiles centrées : le chiffre en grand, puis l'année d'avant en petit.
+        val tiles = lines.map { (now, before, label) ->
+            Triple(now.toString(), context.getString(label), before?.let { "${p?.year} : $it" })
+        } + listOfNotNull(
+            if (s.spentCents > 0) {
+                Triple(
+                    formatEuro(s.spentCents),
+                    context.getString(R.string.book_stat_spent),
+                    p?.let { "${it.year} : ${formatEuro(it.spentCents)}" },
+                )
+            } else {
+                null
+            },
+        )
+        writer.statTiles(tiles)
 
         if (book.journal.isNotEmpty()) {
             writer.section(context.getString(R.string.book_journal))
@@ -97,21 +105,24 @@ object YearBookPdf {
         if (book.gifts.isNotEmpty()) {
             writer.section(context.getString(R.string.book_gifts))
             book.gifts.forEach { (name, gifts) ->
-                writer.text(name.ifBlank { context.getString(R.string.book_someone) }, bold = true)
-                gifts.forEach { g -> writer.photoLine(g.photoPath, g.title) }
-                writer.gap(4f)
+                // Le prénom, puis les cadeaux en grandes photos carrées (le titre seulement s'il n'y a pas de photo).
+                writer.name(name.ifBlank { context.getString(R.string.book_someone) })
+                writer.photoGrid(gifts.map { it.photoPath to it.title }, size = 96f, captions = false)
+                writer.gap(6f)
             }
         }
         if (book.calendars.isNotEmpty()) {
             writer.section(context.getString(R.string.book_calendars))
-            book.calendars.forEach { c ->
-                val detail = if (c.calendar.isReadyMade) {
-                    context.getString(R.string.book_calendar_ready_made)
-                } else {
-                    context.getString(R.string.book_calendar_boxes, c.calendar.boxCount)
-                }
-                writer.photoLine(c.calendar.coverPhotoPath, "${c.calendar.name} · $detail")
-            }
+            writer.twoColumns(
+                book.calendars.map { c ->
+                    val detail = if (c.calendar.isReadyMade) {
+                        context.getString(R.string.book_calendar_ready_made)
+                    } else {
+                        context.getString(R.string.book_calendar_boxes, c.calendar.boxCount)
+                    }
+                    c.calendar.coverPhotoPath to "${c.calendar.name} · $detail"
+                },
+            )
         }
         if (book.meals.isNotEmpty()) {
             writer.section(context.getString(R.string.book_meals))
@@ -139,18 +150,19 @@ object YearBookPdf {
         }
         if (book.traditions.isNotEmpty()) {
             writer.section(context.getString(R.string.book_traditions))
-            book.traditions.forEach { t ->
-                val note = t.year.memoryNote.takeIf { it.isNotBlank() }?.let { " — « $it »" }.orEmpty()
-                writer.photoLine(t.year.memoryPhotoPath ?: t.tradition.photoPath, t.tradition.name + note, size = 70f)
+            writer.photoGrid(book.traditions.map { (it.year.memoryPhotoPath ?: it.tradition.photoPath) to it.tradition.name }, size = 96f)
+            book.traditions.filter { it.year.memoryNote.isNotBlank() }.forEach { t ->
+                writer.text("✦ ${t.tradition.name} : « ${t.year.memoryNote} »", size = 10f, color = HAZEL)
             }
         }
         if (book.crafts.isNotEmpty()) {
             writer.section(context.getString(R.string.book_crafts))
-            book.crafts.forEach { c -> writer.photoLine(c.year.resultPhotoPath ?: c.craft.photoPath, c.craft.title, size = 70f) }
+            writer.photoGrid(book.crafts.map { (it.year.resultPhotoPath ?: it.craft.photoPath) to it.craft.title }, size = 96f)
         }
         if (book.inspirations.isNotEmpty()) {
             writer.section(context.getString(R.string.book_inspirations))
-            writer.text(book.inspirations.joinToString(" · ") { it.title })
+            // Pas d'icône dans le PDF : le type en toutes lettres (« Film · Le Grinch »).
+            writer.twoColumns(book.inspirations.map { null to "${context.getString(it.kind.label)} · ${it.title}" })
         }
         writer.finish()
     }
@@ -175,6 +187,12 @@ object YearBookPdf {
             pageNumber++
             canvas = sink.startPage(pageNumber, WIDTH, HEIGHT)
             canvas.drawColor(Color.rgb(0xFB, 0xF6, 0xEC))
+            // Quelques étoiles dorées ici et là, pour la magie.
+            val alpha = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = GOLD }
+            STARS.forEach { (x, yy, r) ->
+                alpha.alpha = if (r > 5f) 150 else 90
+                star(x, yy, r, alpha)
+            }
             y = MARGIN
         }
 
@@ -193,22 +211,27 @@ object YearBookPdf {
                 typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
             }
             draw(text, paint, Layout.Alignment.ALIGN_CENTER)
-            val line = Paint().apply { color = GOLD }
-            canvas.drawRect(WIDTH / 2f - 60f, y + 4f, WIDTH / 2f + 60f, y + 6f, line)
-            y += 14f
+            val gold = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = GOLD }
+            canvas.drawRect(WIDTH / 2f - 60f, y + 6f, WIDTH / 2f - 14f, y + 7f, gold)
+            star(WIDTH / 2f, y + 6.5f, 6f, gold)
+            canvas.drawRect(WIDTH / 2f + 14f, y + 6f, WIDTH / 2f + 60f, y + 7f, gold)
+            y += 18f
         }
 
         fun section(text: String) {
-            ensure(60f)
+            // Jamais un titre seul en bas de page : on garde de la place pour une rangée de photos.
+            ensure(170f)
             y += 14f
             val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = FIR
                 textSize = 16f
                 typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
             }
-            draw(text, paint)
-            canvas.drawRect(MARGIN, y + 2f, WIDTH - MARGIN, y + 3f, Paint().apply { color = GOLD })
-            y += 10f
+            val gold = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = GOLD }
+            star(MARGIN + 6f, y + 10f, 6f, gold)
+            draw(text, paint, left = MARGIN + 18f)
+            canvas.drawRect(MARGIN, y + 3f, WIDTH - MARGIN, y + 3.8f, gold.apply { alpha = 140 })
+            y += 12f
         }
 
         fun text(text: String, size: Float = 11f, color: Int = INK, bold: Boolean = false) {
@@ -238,25 +261,161 @@ object YearBookPdf {
         }
 
         /** Une petite photo (ou rien) suivie d'un texte. */
-        fun photoLine(path: String?, text: String, size: Float = 40f) {
+        fun photoLine(path: String?, text: String, size: Float = 40f, left: Float = MARGIN, width: Float = WIDTH - 2 * MARGIN) {
             val bitmap = path?.let { load(it, size.toInt() * 2) }
             if (bitmap == null) {
-                text("• $text")
+                val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = INK
+                    textSize = 11f
+                }
+                val layout = StaticLayout.Builder.obtain("✦ $text", 0, text.length + 2, paint, width.toInt()).build()
+                ensure(layout.height.toFloat())
+                canvas.save()
+                canvas.translate(left, y)
+                layout.draw(canvas)
+                canvas.restore()
+                y += layout.height + 4f
                 return
             }
             ensure(size + 6f)
-            drawBitmap(bitmap, RectF(MARGIN, y, MARGIN + size, y + size))
+            drawBitmap(bitmap, RectF(left, y, left + size, y + size))
             val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = INK
                 textSize = 11f
             }
             val start = y
-            val layout = StaticLayout.Builder.obtain(text, 0, text.length, paint, (WIDTH - 2 * MARGIN - size - 10f).toInt()).build()
+            val layout = StaticLayout.Builder.obtain(text, 0, text.length, paint, (width - size - 10f).toInt()).build()
             canvas.save()
-            canvas.translate(MARGIN + size + 10f, start + (size - layout.height).coerceAtLeast(0f) / 2)
+            canvas.translate(left + size + 10f, start + (size - layout.height).coerceAtLeast(0f) / 2)
             layout.draw(canvas)
             canvas.restore()
             y = start + maxOf(size, layout.height.toFloat()) + 6f
+        }
+
+        /** Petite étoile dorée à cinq branches. */
+        fun star(cx: Float, cy: Float, radius: Float, paint: Paint) {
+            val path = android.graphics.Path()
+            for (i in 0 until 10) {
+                val r = if (i % 2 == 0) radius else radius * 0.45f
+                val angle = -Math.PI / 2 + i * Math.PI / 5
+                val x = cx + (r * Math.cos(angle)).toFloat()
+                val yy = cy + (r * Math.sin(angle)).toFloat()
+                if (i == 0) path.moveTo(x, yy) else path.lineTo(x, yy)
+            }
+            path.close()
+            canvas.drawPath(path, paint)
+        }
+
+        /** Le prénom d'une personne, en vert, précédé d'une petite étoile. */
+        fun name(text: String) {
+            ensure(130f)
+            y += 4f
+            text("✦ $text", size = 13f, color = FIR, bold = true)
+            y += 2f
+        }
+
+        /** Tuiles du bilan, centrées : la valeur en grand, le libellé, l'année d'avant. */
+        fun statTiles(tiles: List<Triple<String, String, String?>>) {
+            if (tiles.isEmpty()) return
+            val tileW = 150f
+            val tileH = 62f
+            val gap = 12f
+            val perRow = 3
+            tiles.chunked(perRow).forEach { row ->
+                ensure(tileH + gap)
+                val rowW = row.size * tileW + (row.size - 1) * gap
+                var x = (WIDTH - rowW) / 2
+                row.forEach { (value, label, before) ->
+                    val box = RectF(x, y, x + tileW, y + tileH)
+                    canvas.drawRoundRect(box, 10f, 10f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(0xE8, 0xEF, 0xE6) })
+                    centered(value, box.centerX(), y + 22f, 18f, FIR, bold = true)
+                    centered(label, box.centerX(), y + 38f, 9.5f, INK)
+                    if (before != null) centered(before, box.centerX(), y + 52f, 8.5f, HAZEL)
+                    x += tileW + gap
+                }
+                y += tileH + gap
+            }
+        }
+
+        private fun centered(text: String, cx: Float, baseline: Float, size: Float, color: Int, bold: Boolean = false) {
+            val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+                this.color = color
+                textSize = size
+                textAlign = Paint.Align.CENTER
+                typeface = Typeface.create(Typeface.SANS_SERIF, if (bold) Typeface.BOLD else Typeface.NORMAL)
+            }
+            canvas.drawText(text, cx, baseline, paint)
+        }
+
+        /**
+         * Grille de photos carrées. Sans photo, une tuile crème avec une étoile et le titre ;
+         * [captions] ajoute le titre sous chaque photo.
+         */
+        fun photoGrid(items: List<Pair<String?, String>>, size: Float, captions: Boolean = true) {
+            if (items.isEmpty()) return
+            val gap = 10f
+            val perRow = ((WIDTH - 2 * MARGIN + gap) / (size + gap)).toInt().coerceAtLeast(1)
+            val captionH = if (captions) 16f else 0f
+            items.chunked(perRow).forEach { row ->
+                ensure(size + captionH + gap)
+                var x = MARGIN
+                row.forEach { (path, title) ->
+                    val target = RectF(x, y, x + size, y + size)
+                    val bitmap = path?.let { load(it, size.toInt() * 2) }
+                    if (bitmap != null) {
+                        canvas.save()
+                        canvas.clipPath(android.graphics.Path().apply { addRoundRect(target, 8f, 8f, android.graphics.Path.Direction.CW) })
+                        drawBitmap(bitmap, target)
+                        canvas.restore()
+                    } else {
+                        canvas.drawRoundRect(target, 8f, 8f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(0xF1, 0xE8, 0xD4) })
+                        star(target.centerX(), y + size * 0.32f, size * 0.12f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = GOLD })
+                        if (!captions) {
+                            val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+                                color = INK
+                                textSize = 9.5f
+                            }
+                            val layout = StaticLayout.Builder.obtain(title, 0, title.length, paint, (size - 12f).toInt())
+                                .setAlignment(Layout.Alignment.ALIGN_CENTER)
+                                .setMaxLines(3)
+                                .setEllipsize(android.text.TextUtils.TruncateAt.END)
+                                .build()
+                            canvas.save()
+                            canvas.translate(x + 6f, y + size * 0.5f)
+                            layout.draw(canvas)
+                            canvas.restore()
+                        }
+                    }
+                    if (captions) {
+                        val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+                            color = HAZEL
+                            textSize = 9f
+                        }
+                        val shown = android.text.TextUtils.ellipsize(title, paint, size, android.text.TextUtils.TruncateAt.END).toString()
+                        paint.textAlign = Paint.Align.CENTER
+                        canvas.drawText(shown, target.centerX(), y + size + 11f, paint)
+                    }
+                    x += size + gap
+                }
+                y += size + captionH + gap
+            }
+        }
+
+        /** Des lignes (petite photo facultative + texte) réparties sur deux colonnes. */
+        fun twoColumns(items: List<Pair<String?, String>>) {
+            val colW = (WIDTH - 2 * MARGIN - 20f) / 2
+            items.chunked(2).forEach { pair ->
+                // La rangée entière sur la même page.
+                ensure(48f)
+                val start = y
+                var bottom = start
+                pair.forEachIndexed { i, (path, text) ->
+                    y = start
+                    photoLine(path, text, left = MARGIN + i * (colW + 20f), width = colW)
+                    bottom = maxOf(bottom, y)
+                }
+                y = bottom
+            }
         }
 
         /** Une rangée de photos de même hauteur. */
@@ -308,6 +467,19 @@ object YearBookPdf {
             const val WIDTH = 595
             const val HEIGHT = 842
             const val MARGIN = 40f
+
+            /** Étoiles décoratives dans les marges (x, y, rayon). */
+            val STARS = listOf(
+                Triple(22f, 24f, 6f),
+                Triple(40f, 14f, 3f),
+                Triple(572f, 26f, 5f),
+                Triple(556f, 12f, 3f),
+                Triple(18f, 818f, 4f),
+                Triple(577f, 820f, 6f),
+                Triple(560f, 834f, 3f),
+                Triple(574f, 420f, 3f),
+                Triple(20f, 380f, 3f),
+            )
         }
     }
 }

@@ -25,16 +25,20 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import com.aktawind.monnoel.core.designsystem.theme.MonNoelTheme
 import com.aktawind.monnoel.core.domain.gifts.PreviewIssue
 import com.aktawind.monnoel.core.model.ThemePreference
 import com.aktawind.monnoel.core.ui.QuickIdeaDialog
 import com.aktawind.monnoel.ui.MonNoelApp
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     private val viewModel: MainViewModel by viewModels()
+    private val music by lazy { BackgroundMusic(applicationContext) }
+    private var visible = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()
@@ -42,6 +46,10 @@ class MainActivity : ComponentActivity() {
         splash.setKeepOnScreenCondition { viewModel.uiState.value is MainUiState.Loading }
         enableEdgeToEdge()
         if (savedInstanceState == null) handleShare(intent)
+        // La petite musique suit le réglage, et ne joue que quand l'app est à l'écran.
+        lifecycleScope.launch {
+            viewModel.music.collect { enabled -> if (enabled && visible) music.play() else music.pause() }
+        }
         setContent {
             val state by viewModel.uiState.collectAsStateWithLifecycle()
             val ready = state as? MainUiState.Ready ?: return@setContent
@@ -92,6 +100,23 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        visible = true
+        if (viewModel.music.value) music.play()
+    }
+
+    override fun onStop() {
+        visible = false
+        music.pause()
+        super.onStop()
+    }
+
+    override fun onDestroy() {
+        music.release()
+        super.onDestroy()
     }
 
     override fun onNewIntent(intent: Intent) {

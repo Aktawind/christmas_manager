@@ -352,7 +352,8 @@ private fun WishList(
     filters: (@Composable () -> Unit)? = null,
 ) {
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(210.dp),
+        // Cartes moyennes : une de plus par ligne, tablette en portrait comprise.
+        columns = GridCells.Adaptive(150.dp),
         contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 96.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -402,13 +403,15 @@ private fun WishCard(
         PhotoImage(
             card.photoPath,
             null,
-            modifier = Modifier.fillMaxWidth().aspectRatio(1.5f),
-            size = 200.dp,
+            // Photos carrées.
+            modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+            size = 150.dp,
             shape = RectangleShape,
             placeholder = card.placeholder,
         )
         Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(card.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // Toujours deux lignes de titre : les titres longs tiennent, les cartes restent alignées.
+            Text(card.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis)
             Text(
                 card.subtitle,
                 style = MaterialTheme.typography.bodySmall,
@@ -434,7 +437,7 @@ private fun WishCard(
                             planned -> stringResource(R.string.tradition_planned)
                             else -> stringResource(R.string.tradition_plan)
                         }
-                        Text(label, maxLines = 1)
+                        Text(label, maxLines = 1, style = MaterialTheme.typography.labelMedium)
                     },
                 )
             }
@@ -463,7 +466,7 @@ private fun ProgramTab(
     }.filter { it.second.isNotEmpty() }
     LazyVerticalGrid(
         // Des cartes plus petites : beaucoup de traditions tiennent à l'écran.
-        columns = GridCells.Adaptive(170.dp),
+        columns = GridCells.Adaptive(118.dp),
         contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 48.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -518,8 +521,8 @@ private fun ProgramCard(card: WishCardData, memory: ProgramMemory, readOnly: Boo
             PhotoImage(
                 memory.photoPath ?: card.photoPath,
                 null,
-                modifier = Modifier.fillMaxWidth().aspectRatio(1.6f).alpha(if (memory.done) 0.75f else 1f),
-                size = 160.dp,
+                modifier = Modifier.fillMaxWidth().aspectRatio(1f).alpha(if (memory.done) 0.75f else 1f),
+                size = 118.dp,
                 shape = RectangleShape,
                 placeholder = card.placeholder,
             )
@@ -546,7 +549,8 @@ private fun ProgramCard(card: WishCardData, memory: ProgramMemory, readOnly: Boo
                     textDecoration = if (memory.done) TextDecoration.LineThrough else TextDecoration.None,
                 ),
                 color = if (memory.done) colors.secondaryText else MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
+                maxLines = 2,
+                minLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             val detail = listOfNotNull(memory.date?.let { "📅 " + it.format(shortDateFormat) }, memory.note.ifBlank { null })

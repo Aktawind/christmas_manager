@@ -20,6 +20,11 @@ interface UserPreferencesRepository {
 
     suspend fun setFairyAnimations(enabled: Boolean)
 
+    /** La petite musique de fond. */
+    val music: Flow<Boolean>
+
+    suspend fun setMusic(enabled: Boolean)
+
     suspend fun setTheme(theme: ThemePreference)
 
     suspend fun setSelectedEditionId(id: String?)

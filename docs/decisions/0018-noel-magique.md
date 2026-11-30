@@ -34,3 +34,16 @@
   moins d'une heure sont gardées (saisie en cours).
 - **Recherche** : filtres par type et par Noël.
 - Base Room v21, format de sauvegarde v13.
+
+## Complément (test 3) : musique et mises en page
+
+- **Musique** : une boîte à musique originale (valse en fa, 34 s en boucle, générée par
+  `tools/music/compose.py`, OGG de 120 Ko dans `app/src/main/res/raw`). `BackgroundMusic`
+  (MediaPlayer) joue à faible volume, respecte le focus audio et s'arrête dès que l'application
+  n'est plus visible. Réglage « Petite musique » (activé par défaut).
+- **Accueil** : les résumés deviennent des tuiles (`HomeTile`) en grille adaptative (≥ 300 dp) :
+  pastille emoji, teinte douce dorée / sauge / bordeaux, petite étoile.
+- **Cartes** : photos carrées partout dans les traditions ; programme 118 dp, listes 150 dp.
+- **Livre** : grille d'images (`PhotoGrid`) ; PDF : `photoGrid`, `twoColumns`, tuiles du bilan
+  et étoiles décoratives ; un titre de section n'est jamais seul en bas de page.
+

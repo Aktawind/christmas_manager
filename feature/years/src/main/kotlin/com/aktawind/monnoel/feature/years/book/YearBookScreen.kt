@@ -23,7 +23,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -52,6 +51,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.aktawind.monnoel.core.designsystem.component.GoldStar
+import com.aktawind.monnoel.core.designsystem.component.StarDivider
 import com.aktawind.monnoel.core.designsystem.theme.LocalMonNoelColors
 import com.aktawind.monnoel.core.domain.gifts.formatEuro
 import com.aktawind.monnoel.core.domain.journal.YearBook
@@ -59,6 +60,7 @@ import com.aktawind.monnoel.core.domain.journal.YearSummary
 import com.aktawind.monnoel.core.model.JournalEntry
 import com.aktawind.monnoel.core.ui.PhotoImage
 import com.aktawind.monnoel.core.ui.emoji
+import com.aktawind.monnoel.core.ui.label
 import com.aktawind.monnoel.core.ui.longDateFormat
 import com.aktawind.monnoel.core.ui.resolve
 import com.aktawind.monnoel.feature.years.R
@@ -176,21 +178,10 @@ private fun BookContent(book: YearBook, modifier: Modifier, onOpenMoment: (Strin
             item { Section(stringResource(R.string.book_gifts)) }
             items(book.gifts, key = { "g-" + it.first }) { (name, gifts) ->
                 Page {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(name.ifBlank { stringResource(R.string.book_someone) }, style = MaterialTheme.typography.titleSmall)
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            gifts.forEach { gift ->
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    PhotoImage(gift.photoPath, null, size = 40.dp, shape = MaterialTheme.shapes.small)
-                                    Text(
-                                        gift.title,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.widthIn(max = 220.dp),
-                                    )
-                                }
-                            }
-                        }
+                        // Les cadeaux en images seulement : le titre reste lu par TalkBack.
+                        PhotoGrid(gifts.map { BookPhoto(it.photoPath, it.title, "🎁") }, captions = false)
                     }
                 }
             }
@@ -231,30 +222,42 @@ private fun BookContent(book: YearBook, modifier: Modifier, onOpenMoment: (Strin
             item { Section(stringResource(R.string.book_productions)) }
             item {
                 Page {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        book.productions.forEach { p ->
-                            Column(Modifier.width(140.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                PhotoImage(p.photoPath ?: p.recipePhotoPath, null, size = 120.dp, placeholder = "🧁")
-                                val title = if (p.quantity > 1) "${p.recipeName} × ${p.quantity}" else p.recipeName
-                                Text(title, maxLines = 2, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall)
-                            }
-                        }
-                    }
+                    PhotoGrid(
+                        book.productions.map { p ->
+                            BookPhoto(
+                                p.photoPath ?: p.recipePhotoPath,
+                                if (p.quantity > 1) "${p.recipeName} × ${p.quantity}" else p.recipeName,
+                                "🧁",
+                            )
+                        },
+                    )
                 }
             }
         }
         if (book.traditions.isNotEmpty()) {
             item { Section(stringResource(R.string.book_traditions)) }
-            items(book.traditions, key = { it.year.id }) { t ->
+            item {
                 Page {
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        PhotoImage(t.year.memoryPhotoPath ?: t.tradition.photoPath, null, size = 72.dp, placeholder = "❤️")
-                        Column(Modifier.weight(1f)) {
-                            Text(t.tradition.name, style = MaterialTheme.typography.titleSmall)
-                            t.year.date?.let {
-                                Text(it.format(longDateFormat), style = MaterialTheme.typography.bodySmall, color = secondary)
+                    PhotoGrid(
+                        book.traditions.map { t ->
+                            BookPhoto(t.year.memoryPhotoPath ?: t.tradition.photoPath, t.tradition.name, "❤️")
+                        },
+                    )
+                }
+            }
+            // Les petits mots des souvenirs, sous les images.
+            val notes = book.traditions.filter { it.year.memoryNote.isNotBlank() }
+            if (notes.isNotEmpty()) {
+                item {
+                    Page {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            notes.forEach { t ->
+                                Text(
+                                    "✦ ${t.tradition.name} : « ${t.year.memoryNote} »",
+                                    color = secondary,
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
                             }
-                            if (t.year.memoryNote.isNotBlank()) Text("« ${t.year.memoryNote} »", color = secondary)
                         }
                     }
                 }
@@ -264,14 +267,7 @@ private fun BookContent(book: YearBook, modifier: Modifier, onOpenMoment: (Strin
             item { Section(stringResource(R.string.book_crafts)) }
             item {
                 Page {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        book.crafts.forEach { c ->
-                            Column(Modifier.width(140.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                PhotoImage(c.year.resultPhotoPath ?: c.craft.photoPath, null, size = 120.dp, placeholder = "✂️")
-                                Text(c.craft.title, maxLines = 2, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall)
-                            }
-                        }
-                    }
+                    PhotoGrid(book.crafts.map { c -> BookPhoto(c.year.resultPhotoPath ?: c.craft.photoPath, c.craft.title, "✂️") })
                 }
             }
         }
@@ -280,7 +276,8 @@ private fun BookContent(book: YearBook, modifier: Modifier, onOpenMoment: (Strin
             item {
                 Page {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        book.inspirations.forEach { Text("${it.kind.emoji} ${it.title}") }
+                        // Le type en toutes lettres : « 🎬 Film · Le Grinch ».
+                        book.inspirations.forEach { Text("${it.kind.emoji} ${stringResource(it.kind.label)} · ${it.title}") }
                     }
                 }
             }
@@ -297,12 +294,21 @@ private fun SummaryCard(summary: YearSummary, previous: YearSummary?) {
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
         modifier = Modifier.widthIn(max = 840.dp).fillMaxWidth(),
     ) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(
-                stringResource(R.string.book_summary_title, summary.year),
-                style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.semantics { heading() },
-            )
+        Column(
+            Modifier.fillMaxWidth().padding(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                GoldStar(size = 14.dp)
+                Text(
+                    stringResource(R.string.book_summary_title, summary.year),
+                    style = MaterialTheme.typography.headlineSmall,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.semantics { heading() },
+                )
+                GoldStar(size = 14.dp)
+            }
             val tiles = listOf(
                 Triple("🎁", R.string.book_stat_gifts, summary.gifts to previous?.gifts),
                 Triple("🗓️", R.string.book_stat_calendars, summary.calendars to previous?.calendars),
@@ -311,7 +317,10 @@ private fun SummaryCard(summary: YearSummary, previous: YearSummary?) {
                 Triple("✂️", R.string.book_stat_crafts, summary.crafts to previous?.crafts),
                 Triple("📖", R.string.book_stat_moments, summary.moments to previous?.moments),
             ).filter { (_, _, values) -> values.first > 0 || (values.second ?: 0) > 0 }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
                 tiles.forEach { (emoji, label, values) ->
                     StatTile(emoji, values.first.toString(), stringResource(label), values.second?.let { "${previous?.year} : $it" })
                 }
@@ -337,9 +346,13 @@ private fun StatTile(emoji: String, value: String, label: String, before: String
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         modifier = Modifier.width(150.dp),
     ) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(
+            Modifier.fillMaxWidth().padding(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
             Text("$emoji  $value", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), maxLines = 1)
-            Text(label, style = MaterialTheme.typography.bodySmall)
+            Text(label, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
             Text(before ?: "", style = MaterialTheme.typography.labelSmall, color = LocalMonNoelColors.current.secondaryText, minLines = 1)
         }
     }
@@ -365,16 +378,45 @@ private fun MomentCard(entry: JournalEntry, onClick: () -> Unit) {
 @Composable
 private fun Section(title: String) {
     Column(Modifier.widthIn(max = 840.dp).fillMaxWidth().padding(top = 8.dp)) {
-        HorizontalDivider(Modifier.padding(bottom = 12.dp), color = LocalMonNoelColors.current.gold.copy(alpha = 0.35f))
-        Text(
-            title,
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-            modifier = Modifier.semantics { heading() },
-        )
+        StarDivider(Modifier.padding(bottom = 10.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            GoldStar(size = 10.dp)
+            Text(
+                title,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                modifier = Modifier.semantics { heading() },
+            )
+        }
     }
 }
 
 @Composable
 private fun Page(content: @Composable () -> Unit) {
     Box(Modifier.widthIn(max = 840.dp).fillMaxWidth()) { content() }
+}
+
+/** Une image du livre ; [title] sert de légende (ou de description pour TalkBack). */
+private data class BookPhoto(val path: String?, val title: String, val placeholder: String)
+
+/** Grille d'images carrées : le livre privilégie les photos. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PhotoGrid(photos: List<BookPhoto>, captions: Boolean = true) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        photos.forEach { photo ->
+            Column(Modifier.width(112.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                PhotoImage(photo.path, photo.title, size = 112.dp, placeholder = photo.placeholder)
+                if (captions) {
+                    Text(
+                        photo.title,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = LocalMonNoelColors.current.secondaryText,
+                    )
+                }
+            }
+        }
+    }
 }
