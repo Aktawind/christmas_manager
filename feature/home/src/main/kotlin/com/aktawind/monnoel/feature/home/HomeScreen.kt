@@ -612,18 +612,6 @@ private fun AdventSummaryCard(calendars: List<CalendarProgress>, onOpen: () -> U
             )
             if (details.isNotEmpty()) Text(details.joinToString(" · "), color = secondary)
         }
-        // En décembre : la case du jour de chaque calendrier fait maison.
-        calendars.filter { it.todayNumber != null && it.readyMadeBought == null }.forEach { c ->
-            val content = c.todayBox?.let { box ->
-                listOfNotNull(box.type?.emoji, box.title.takeIf { it.isNotBlank() }).joinToString(" ")
-            }
-                .orEmpty()
-                .ifBlank { stringResource(R.string.home_advent_today_empty) }
-            Text(
-                stringResource(R.string.home_advent_today_named, c.name, c.todayNumber ?: 0, content),
-                color = MaterialTheme.colorScheme.primary,
-            )
-        }
     }
 }
 

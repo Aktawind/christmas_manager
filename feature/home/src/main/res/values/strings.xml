@@ -88,7 +88,6 @@
     <string name="home_cooking_progress">%1$d sur %2$d préparés</string>
     <string name="home_cooking_all_done">Tout est prêt : %1$d gourmandises ✨</string>
     <string name="home_advent_empty">Aucun calendrier pour l’instant.</string>
-    <string name="home_advent_today_empty">encore vide</string>
     <string name="home_path_title">Le chemin vers Noël</string>
     <string name="home_path_advent">Ouverture des calendriers</string>
     <string name="home_path_eve">Réveillon</string>
@@ -112,7 +111,6 @@
     </plurals>
     <string name="home_advent_in_progress">%1$d en préparation</string>
     <string name="home_advent_to_buy">%1$d à acheter</string>
-    <string name="home_advent_today_named">%1$s · aujourd’hui, case n°%2$d : %3$s</string>
     <string name="home_book_title">Le livre de Noël %1$d</string>
     <string name="home_book_hint">Une anecdote, un fou rire, la première neige… gardez les moments de ce Noël.</string>
 </resources>
