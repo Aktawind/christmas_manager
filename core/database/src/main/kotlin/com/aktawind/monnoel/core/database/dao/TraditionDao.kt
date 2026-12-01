@@ -6,9 +6,8 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Upsert
-import com.aktawind.monnoel.core.database.entity.InspirationDateEntity
-import com.aktawind.monnoel.core.database.entity.InspirationDoneEntity
 import com.aktawind.monnoel.core.database.entity.InspirationEntity
+import com.aktawind.monnoel.core.database.entity.InspirationYearEntity
 import com.aktawind.monnoel.core.database.entity.TraditionEntity
 import com.aktawind.monnoel.core.database.entity.TraditionPersonEntity
 import com.aktawind.monnoel.core.database.entity.TraditionYearEntity
@@ -107,33 +106,30 @@ interface TraditionDao {
     @Query("DELETE FROM inspiration")
     suspend fun deleteAllInspirations()
 
-    @Query("SELECT inspiration_id FROM inspiration_done WHERE edition_id = :editionId")
-    fun observeDone(editionId: String): Flow<List<String>>
+    @Query("SELECT * FROM inspiration_year WHERE edition_id = :editionId")
+    fun observeInspirationYears(editionId: String): Flow<List<InspirationYearEntity>>
 
-    @Query("SELECT * FROM inspiration_done")
-    suspend fun getAllDone(): List<InspirationDoneEntity>
+    @Query("SELECT * FROM inspiration_year")
+    fun observeAllInspirationYears(): Flow<List<InspirationYearEntity>>
 
-    @Insert(onConflict = OnConflictStrategy.IGNORE)
-    suspend fun insertDone(entities: List<InspirationDoneEntity>)
+    @Query("SELECT * FROM inspiration_year")
+    suspend fun getAllInspirationYears(): List<InspirationYearEntity>
 
-    @Query("DELETE FROM inspiration_done WHERE edition_id = :editionId AND inspiration_id = :inspirationId")
-    suspend fun deleteDone(editionId: String, inspirationId: String)
+    @Query("SELECT * FROM inspiration_year WHERE edition_id = :editionId AND inspiration_id = :inspirationId")
+    suspend fun getInspirationYear(editionId: String, inspirationId: String): InspirationYearEntity?
 
-    @Query("DELETE FROM inspiration_done")
-    suspend fun deleteAllDone()
+    @Query("SELECT * FROM inspiration_year WHERE inspiration_id = :inspirationId")
+    suspend fun getInspirationYearsOf(inspirationId: String): List<InspirationYearEntity>
 
-    @Query("SELECT * FROM inspiration_date WHERE edition_id = :editionId")
-    fun observeInspirationDates(editionId: String): Flow<List<InspirationDateEntity>>
+    @Upsert
+    suspend fun upsertInspirationYear(entity: InspirationYearEntity)
 
-    @Query("SELECT * FROM inspiration_date")
-    suspend fun getAllInspirationDates(): List<InspirationDateEntity>
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertInspirationYears(entities: List<InspirationYearEntity>)
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertInspirationDates(entities: List<InspirationDateEntity>)
+    @Query("DELETE FROM inspiration_year WHERE id = :id")
+    suspend fun deleteInspirationYear(id: String)
 
-    @Query("DELETE FROM inspiration_date WHERE edition_id = :editionId AND inspiration_id = :inspirationId")
-    suspend fun deleteInspirationDate(editionId: String, inspirationId: String)
-
-    @Query("DELETE FROM inspiration_date")
-    suspend fun deleteAllInspirationDates()
+    @Query("DELETE FROM inspiration_year")
+    suspend fun deleteAllInspirationYears()
 }

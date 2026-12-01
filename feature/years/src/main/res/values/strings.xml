@@ -47,8 +47,7 @@
     <string name="book_gifts">Les cadeaux offerts</string>
     <string name="book_someone">Quelqu’un</string>
     <string name="book_calendars">Les calendriers de l’Avent</string>
-    <string name="book_calendar_boxes">%1$d cases</string>
-    <string name="book_calendar_ready_made">tout prêt</string>
+    <string name="book_calendar_for">pour %1$s</string>
     <string name="book_meals">Les repas</string>
     <string name="book_meal_guests">Avec %1$s</string>
     <string name="book_traditions">Les traditions de l’année</string>
@@ -65,8 +64,13 @@
     <string name="carry_title">Reprendre de Noël %1$d</string>
     <string name="carry_hint">Ce qui a plu revient, remis à zéro : sans dates, rien de fait ni d’acheté.</string>
     <string name="carry_traditions">❤️ Les traditions au programme (%1$d)</string>
+    <string name="carry_inspirations">🎬 Les inspirations au programme (%1$d)</string>
     <string name="carry_envelopes">🎁 Les enveloppes de chacun (%1$d)</string>
     <string name="carry_calendars">🗓️ Les calendriers de l’Avent (%1$d)</string>
     <string name="carry_meals">🍽️ Les repas et leurs menus (%1$d)</string>
     <string name="carry_crafts">✂️ Les bricolages (%1$d)</string>
+    <string name="book_pdf_share">Partager le livre en PDF</string>
+    <string name="book_pdf_file">Livre-de-Noel-%1$d.pdf</string>
+    <string name="book_pdf_error">Le PDF n’a pas pu être créé.</string>
+    <string name="book_productions">Les préparations</string>
 </resources>

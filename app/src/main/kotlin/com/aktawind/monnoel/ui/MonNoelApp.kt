@@ -1,6 +1,8 @@
 package com.aktawind.monnoel.ui
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
@@ -52,7 +54,6 @@ import com.aktawind.monnoel.feature.cooking.navigation.RecipeEditDestination
 import com.aktawind.monnoel.feature.cooking.navigation.cookingGraph
 import com.aktawind.monnoel.feature.gifts.navigation.GiftEditDestination
 import com.aktawind.monnoel.feature.gifts.navigation.GiftsDestination
-import com.aktawind.monnoel.feature.gifts.navigation.IdeaEditDestination
 import com.aktawind.monnoel.feature.gifts.navigation.PersonDestination
 import com.aktawind.monnoel.feature.gifts.navigation.PersonEditDestination
 import com.aktawind.monnoel.feature.gifts.navigation.giftsGraph
@@ -86,7 +87,6 @@ private enum class TopLevelDestination(
         listOf(
             GiftsDestination::class,
             GiftEditDestination::class,
-            IdeaEditDestination::class,
             PersonDestination::class,
             PersonEditDestination::class,
         ),
@@ -176,7 +176,7 @@ fun MonNoelApp(hasEditions: Boolean) {
     val openLink: (LinkType, String) -> Unit = { type, id ->
         val destination: Any = when (type) {
             LinkType.PERSON -> PersonDestination(id)
-            LinkType.IDEA -> IdeaEditDestination(ideaId = id)
+            LinkType.IDEA -> GiftEditDestination(ideaId = id)
             LinkType.GIFT -> GiftEditDestination(giftId = id)
             LinkType.CALENDAR -> CalendarDestination(id)
             LinkType.BOX -> BoxEditDestination(id)
@@ -189,7 +189,6 @@ fun MonNoelApp(hasEditions: Boolean) {
             LinkType.TRADITION -> TraditionEditDestination(id)
             LinkType.INSPIRATION -> TraditionsDestination(inspirationId = id)
             LinkType.CRAFT -> CraftEditDestination(id)
-            LinkType.DECOR -> TraditionsDestination(decorId = id)
             LinkType.JOURNAL -> YearBookDestination(id)
         }
         navController.navigate(destination)
@@ -210,7 +209,15 @@ fun MonNoelApp(hasEditions: Boolean) {
         },
     ) {
         Surface(Modifier.windowInsetsPadding(contentInsets), color = MaterialTheme.colorScheme.background) {
-            NavHost(navController = navController, startDestination = HomeDestination) {
+            // Pas de transition entre les écrans : ça change tout de suite (choix de l'utilisatrice).
+            NavHost(
+                navController = navController,
+                startDestination = HomeDestination,
+                enterTransition = { EnterTransition.None },
+                exitTransition = { ExitTransition.None },
+                popEnterTransition = { EnterTransition.None },
+                popExitTransition = { ExitTransition.None },
+            ) {
                 homeScreen(
                     onOpenGifts = { openTab(GiftsDestination(tab = "GIFTS")) },
                     onOpenAdvent = { navigate(TopLevelDestination.ADVENT) },

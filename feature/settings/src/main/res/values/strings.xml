@@ -59,4 +59,11 @@
         <item>décembre</item>
         <item>janvier</item>
     </string-array>
+    <string name="settings_fairy">✨ Animations féériques</string>
+    <string name="settings_fairy_subtitle">La neige sur le compte à rebours, une étincelle quand on coche.</string>
+    <string name="settings_clean">🧹 Nettoyer les photos inutilisées</string>
+    <string name="settings_clean_subtitle">Libère de la place : les photos qu’aucun élément n’utilise plus sont supprimées.</string>
+    <string name="settings_clean_done">%1$d photo(s) inutilisée(s) supprimée(s)</string>
+    <string name="settings_music">🎵 Petite musique</string>
+    <string name="settings_music_subtitle">Une petite valse de boîte à musique, toute douce, quand l’app est ouverte.</string>
 </resources>

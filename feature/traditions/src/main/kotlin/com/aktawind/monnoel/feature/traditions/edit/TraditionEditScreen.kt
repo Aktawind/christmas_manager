@@ -2,10 +2,8 @@ package com.aktawind.monnoel.feature.traditions.edit
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
@@ -75,16 +73,11 @@ fun TraditionEditRoute(onDone: () -> Unit, onOpenCopy: (String) -> Unit, viewMod
                 modifier = Modifier.weight(1f),
             )
         }
-        if (state.persons.isNotEmpty()) {
-            Text(stringResource(R.string.field_tradition_persons), style = MaterialTheme.typography.titleSmall)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                state.persons.forEach { p ->
-                    FilterChip(selected = p.id in form.personIds, onClick = {
-                        viewModel.togglePerson(p.id)
-                    }, label = { Text(p.displayName) })
-                }
-            }
-        }
+        // Date et lieu : de simples informations, sans lien avec « au programme ».
+        DateField(form.date, { d ->
+            viewModel.update { copy(date = d) }
+        }, defaultDateFor(state.edition?.year ?: java.time.LocalDate.now().year))
+        TextInput(form.place, { v -> viewModel.update { copy(place = v) } }, stringResource(R.string.memory_place), Modifier.fillMaxWidth())
         state.edition?.let { edition ->
             SectionTitle(stringResource(R.string.tradition_this_year, edition.year))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -95,15 +88,6 @@ fun TraditionEditRoute(onDone: () -> Unit, onOpenCopy: (String) -> Unit, viewMod
                 )
                 Switch(checked = state.planned, onCheckedChange = viewModel::setPlanned)
             }
-            DateField(state.date, viewModel::setDate, defaultDateFor(edition.year))
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                stringResource(R.string.field_tradition_favorite),
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.weight(1f),
-            )
-            Switch(checked = form.favorite, onCheckedChange = { v -> viewModel.update { copy(favorite = v) } })
         }
         TextInput(
             form.notes,

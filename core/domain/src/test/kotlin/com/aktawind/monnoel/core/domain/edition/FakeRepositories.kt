@@ -45,6 +45,18 @@ class FakePreferences : UserPreferencesRepository {
         disabledSuggestions.value = if (enabled) disabledSuggestions.value - kind else disabledSuggestions.value + kind
     }
 
+    override val fairyAnimations = MutableStateFlow(true)
+
+    override suspend fun setFairyAnimations(enabled: Boolean) {
+        fairyAnimations.value = enabled
+    }
+
+    override val music = MutableStateFlow(true)
+
+    override suspend fun setMusic(enabled: Boolean) {
+        music.value = enabled
+    }
+
     override suspend fun setTheme(theme: ThemePreference) {
         this.theme.value = theme
     }

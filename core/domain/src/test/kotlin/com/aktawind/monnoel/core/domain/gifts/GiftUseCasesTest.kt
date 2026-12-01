@@ -87,6 +87,16 @@ internal class FakeGifts : PlannedGiftRepository {
 
     override fun observeBudgets(editionId: String) = budgets.map { l -> l.filter { it.editionId == editionId } }
 
+    val donePersons = MutableStateFlow<Set<Pair<String, String>>>(emptySet())
+
+    override fun observeDonePersons(editionId: String) = donePersons.map { s ->
+        s.filter { it.first == editionId }.map { it.second }.toSet()
+    }
+
+    override suspend fun setPersonDone(editionId: String, personId: String, done: Boolean) {
+        donePersons.value = if (done) donePersons.value + (editionId to personId) else donePersons.value - (editionId to personId)
+    }
+
     override suspend fun setBudget(editionId: String, personId: String, amountCents: Long?) {
         budgets.value = budgets.value.filterNot { it.editionId == editionId && it.personId == personId } +
             listOfNotNull(amountCents?.let { PersonBudget(editionId, personId, it) })

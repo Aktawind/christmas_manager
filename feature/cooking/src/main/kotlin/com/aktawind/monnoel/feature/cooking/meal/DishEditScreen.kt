@@ -3,7 +3,6 @@ package com.aktawind.monnoel.feature.cooking.meal
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -16,10 +15,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.aktawind.monnoel.core.designsystem.component.MagicCheckbox
 import com.aktawind.monnoel.core.designsystem.theme.LocalMonNoelColors
 import com.aktawind.monnoel.core.model.CourseType
 import com.aktawind.monnoel.core.ui.DropdownField
 import com.aktawind.monnoel.core.ui.EditorScaffold
+import com.aktawind.monnoel.core.ui.MoneyInput
 import com.aktawind.monnoel.core.ui.PhotoImage
 import com.aktawind.monnoel.core.ui.TextInput
 import com.aktawind.monnoel.core.ui.emoji
@@ -77,6 +78,13 @@ fun DishEditRoute(onDone: () -> Unit, viewModel: DishEditViewModel = hiltViewMod
             Modifier.fillMaxWidth(),
             enabled = editable,
         )
+        MoneyInput(
+            form.realCost,
+            { v -> viewModel.update { copy(realCost = v) } },
+            stringResource(R.string.field_dish_real_cost),
+            Modifier.fillMaxWidth(),
+            enabled = editable,
+        )
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.field_to_order), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
             Switch(checked = form.toOrder, onCheckedChange = { v ->
@@ -85,7 +93,7 @@ fun DishEditRoute(onDone: () -> Unit, viewModel: DishEditViewModel = hiltViewMod
         }
         if (form.toOrder) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(checked = form.ordered, onCheckedChange = { v -> viewModel.update { copy(ordered = v) } }, enabled = editable)
+                MagicCheckbox(checked = form.ordered, onCheckedChange = { v -> viewModel.update { copy(ordered = v) } }, enabled = editable)
                 Text(stringResource(R.string.field_ordered), style = MaterialTheme.typography.bodyLarge)
             }
         }

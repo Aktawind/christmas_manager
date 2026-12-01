@@ -29,4 +29,7 @@ interface BackupRepository {
 
     /** Lance immédiatement une sauvegarde automatique dans le dossier choisi. */
     suspend fun runAutoBackupNow(): AppResult<Unit>
+
+    /** Supprime les photos qu'aucun élément n'utilise plus ; renvoie leur nombre. */
+    suspend fun cleanUnusedPhotos(): AppResult<Int>
 }

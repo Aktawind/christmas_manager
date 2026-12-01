@@ -83,6 +83,8 @@ data class MonNoelExtraColors(
     val secondaryText: Color,
     /** Barre d'un budget dépassé : un or plus orangé, sans autre message (aucune pression). */
     val overBudget: Color = Color(0xFFC0691E),
+    /** « C'est bon » : tous les cadeaux d'une personne sont trouvés (coche et contour verts). */
+    val success: Color = Color(0xFF2E8B57),
 )
 
 val LocalMonNoelColors = staticCompositionLocalOf {
@@ -90,13 +92,19 @@ val LocalMonNoelColors = staticCompositionLocalOf {
 }
 
 @Composable
-fun MonNoelTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+fun MonNoelTheme(darkTheme: Boolean = isSystemInDarkTheme(), fairyAnimations: Boolean = true, content: @Composable () -> Unit) {
     val extra = if (darkTheme) {
-        MonNoelExtraColors(gold = ChampagneNight, burgundy = BurgundyNight, secondaryText = HazelnutNight, overBudget = Color(0xFFE59A50))
+        MonNoelExtraColors(
+            gold = ChampagneNight,
+            burgundy = BurgundyNight,
+            secondaryText = HazelnutNight,
+            overBudget = Color(0xFFE59A50),
+            success = Color(0xFF5BC489),
+        )
     } else {
         MonNoelExtraColors(gold = Champagne, burgundy = Burgundy, secondaryText = Hazelnut)
     }
-    CompositionLocalProvider(LocalMonNoelColors provides extra) {
+    CompositionLocalProvider(LocalMonNoelColors provides extra, LocalFairyAnimations provides fairyAnimations) {
         MaterialTheme(
             colorScheme = if (darkTheme) DarkColors else LightColors,
             typography = MonNoelTypography,
@@ -105,3 +113,6 @@ fun MonNoelTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composabl
         )
     }
 }
+
+/** Neige et étincelles autorisées (réglage « Animations féériques » et réglage d'Android). */
+val LocalFairyAnimations = androidx.compose.runtime.staticCompositionLocalOf { true }

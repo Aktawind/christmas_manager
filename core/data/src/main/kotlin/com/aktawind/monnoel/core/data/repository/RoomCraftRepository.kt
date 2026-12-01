@@ -8,7 +8,6 @@ import com.aktawind.monnoel.core.domain.traditions.CraftRepository
 import com.aktawind.monnoel.core.model.Craft
 import com.aktawind.monnoel.core.model.CraftSupply
 import com.aktawind.monnoel.core.model.CraftYear
-import com.aktawind.monnoel.core.model.DecorIdea
 import javax.inject.Inject
 import kotlinx.coroutines.flow.map
 
@@ -44,12 +43,4 @@ class RoomCraftRepository @Inject constructor(private val dao: CraftDao) : Craft
     override suspend fun setBought(editionId: String, supplyId: String, bought: Boolean) {
         if (bought) dao.insertBought(listOf(CraftSupplyBoughtEntity(editionId, supplyId))) else dao.deleteBought(editionId, supplyId)
     }
-
-    override fun observeDecor() = dao.observeDecor().map { l -> l.map { it.asModel() } }
-
-    override suspend fun getDecor(id: String) = dao.getDecor(id)?.asModel()
-
-    override suspend fun saveDecor(decor: DecorIdea) = dao.upsertDecor(decor.asEntity())
-
-    override suspend fun deleteDecor(id: String) = dao.deleteDecor(id)
 }

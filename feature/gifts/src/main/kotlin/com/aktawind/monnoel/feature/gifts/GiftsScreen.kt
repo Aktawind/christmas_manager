@@ -1,7 +1,6 @@
 package com.aktawind.monnoel.feature.gifts
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,7 +21,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -32,7 +30,6 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
@@ -40,7 +37,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -51,7 +47,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -62,16 +57,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.aktawind.monnoel.core.designsystem.icon.MonNoelIcons
 import com.aktawind.monnoel.core.designsystem.theme.LocalMonNoelColors
 import com.aktawind.monnoel.core.domain.gifts.formatEuro
-import com.aktawind.monnoel.core.model.GiftIdea
 import com.aktawind.monnoel.core.model.GiftStatus
 import com.aktawind.monnoel.core.model.Person
 import com.aktawind.monnoel.core.model.PlannedGift
 import com.aktawind.monnoel.core.ui.EmptyState
 import com.aktawind.monnoel.core.ui.PersonAvatar
-import com.aktawind.monnoel.core.ui.PhotoImage
 import com.aktawind.monnoel.core.ui.resolve
 import com.aktawind.monnoel.feature.gifts.components.EnvelopeProgress
 import com.aktawind.monnoel.feature.gifts.components.GiftRow
@@ -82,7 +74,6 @@ private enum class GiftsTab(@StringRes val label: Int) {
         R.string.tab_gifts,
     ),
     PERSONS(R.string.tab_persons),
-    IDEAS(R.string.tab_ideas),
     LISTS(R.string.tab_lists),
 }
 
@@ -106,7 +97,6 @@ fun GiftsRoute(
     onOpenPerson: (String) -> Unit,
     onNewPerson: () -> Unit,
     onOpenIdea: (String) -> Unit,
-    onNewIdea: () -> Unit,
     requestedTab: String? = null,
     viewModel: GiftsViewModel = hiltViewModel(),
 ) {
@@ -118,9 +108,8 @@ fun GiftsRoute(
         onOpenPerson = onOpenPerson,
         onNewPerson = onNewPerson,
         onOpenIdea = onOpenIdea,
-        onNewIdea = onNewIdea,
         onStatus = viewModel::setStatus,
-        onOffer = viewModel::offer,
+        onDeleteGift = viewModel::deleteGift,
         onRequestDone = viewModel::setRequestDone,
         onMessageShown = viewModel::messageShown,
         requestedTab = requestedTab,
@@ -136,9 +125,8 @@ internal fun GiftsScreen(
     onOpenPerson: (String) -> Unit,
     onNewPerson: () -> Unit,
     onOpenIdea: (String) -> Unit,
-    onNewIdea: () -> Unit,
     onStatus: (String, GiftStatus) -> Unit,
-    onOffer: (String, String?) -> Unit,
+    onDeleteGift: (String) -> Unit,
     onRequestDone: (String, Boolean) -> Unit,
     onMessageShown: () -> Unit,
     requestedTab: String? = null,
@@ -146,7 +134,6 @@ internal fun GiftsScreen(
     var tab by rememberSaveable { mutableStateOf(GiftsTab.GIFTS) }
     // Arrivée depuis l'accueil : on ouvre l'onglet demandé.
     LaunchedEffect(requestedTab) { GiftsTab.entries.firstOrNull { it.name == requestedTab }?.let { tab = it } }
-    var offering by remember { mutableStateOf<GiftIdea?>(null) }
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
     LaunchedEffect(state.message) {
@@ -179,7 +166,6 @@ internal fun GiftsScreen(
             val (label, action) = when (tab) {
                 GiftsTab.GIFTS -> R.string.fab_new_gift to onNewGift
                 GiftsTab.PERSONS -> R.string.fab_new_person to onNewPerson
-                GiftsTab.IDEAS -> R.string.fab_new_idea to onNewIdea
                 GiftsTab.LISTS -> R.string.fab_new_person to onNewPerson
             }
             if (!(tab == GiftsTab.GIFTS && state.readOnly) && tab != GiftsTab.LISTS) {
@@ -193,29 +179,21 @@ internal fun GiftsScreen(
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             when (tab) {
-                GiftsTab.GIFTS -> GiftsTabContent(state, onOpenGift, onStatus)
+                GiftsTab.GIFTS -> GiftsTabContent(state, onOpenGift, onStatus, onDeleteGift)
                 GiftsTab.PERSONS -> PersonsTabContent(state, onOpenPerson)
-                GiftsTab.IDEAS -> IdeasTabContent(state, onOpenIdea, onOffer = { offering = it })
                 GiftsTab.LISTS -> ListsTabContent(state, onOpenPerson, onRequestDone)
             }
         }
     }
-
-    offering?.let { idea ->
-        OfferDialog(
-            idea = idea,
-            persons = state.persons,
-            onPick = { personId ->
-                onOffer(idea.id, personId)
-                offering = null
-            },
-            onDismiss = { offering = null },
-        )
-    }
 }
 
 @Composable
-private fun GiftsTabContent(state: GiftsUiState, onOpenGift: (String) -> Unit, onStatus: (String, GiftStatus) -> Unit) {
+private fun GiftsTabContent(
+    state: GiftsUiState,
+    onOpenGift: (String) -> Unit,
+    onStatus: (String, GiftStatus) -> Unit,
+    onDelete: (String) -> Unit,
+) {
     var grouping by rememberSaveable { mutableStateOf(Grouping.PERSON) }
     var filter by rememberSaveable { mutableStateOf(QuickFilter.ALL) }
     val categoryNames = state.categories.associate { it.id to it.name }
@@ -283,6 +261,7 @@ private fun GiftsTabContent(state: GiftsUiState, onOpenGift: (String) -> Unit, o
                     count = list.size,
                     person = personId?.let { id -> state.persons.firstOrNull { it.id == id } },
                     budget = personId?.let { state.budget.byPerson[it] },
+                    done = personId != null && personId in state.donePersons,
                     showAvatar = grouping == Grouping.PERSON,
                     first = index == 0,
                 )
@@ -295,6 +274,7 @@ private fun GiftsTabContent(state: GiftsUiState, onOpenGift: (String) -> Unit, o
                     onClick = { onOpenGift(gift.id) },
                     onStatus = { onStatus(gift.id, it) },
                     showDivider = gift.id != list.last().id,
+                    onDelete = { onDelete(gift.id) },
                 )
             }
         }
@@ -352,6 +332,7 @@ private fun GroupHeader(
     count: Int,
     person: Person?,
     budget: com.aktawind.monnoel.core.domain.gifts.PersonGiftBudget?,
+    done: Boolean,
     showAvatar: Boolean,
     first: Boolean,
 ) {
@@ -367,7 +348,7 @@ private fun GroupHeader(
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (showAvatar) PersonAvatar(person?.photoPath, person?.initials ?: "", size = 40.dp)
+            if (showAvatar) PersonAvatar(person?.photoPath, person?.initials ?: "", size = 40.dp, done = done)
             Text(
                 title,
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
@@ -426,7 +407,12 @@ private fun PersonsTabContent(state: GiftsUiState, onOpenPerson: (String) -> Uni
         modifier = Modifier.fillMaxSize(),
     ) {
         items(state.persons, key = { it.id }) { person ->
-            PersonCard(person, state.budget.byPerson[person.id], onClick = { onOpenPerson(person.id) })
+            PersonCard(
+                person,
+                state.budget.byPerson[person.id],
+                done = person.id in state.donePersons,
+                onClick = { onOpenPerson(person.id) },
+            )
         }
     }
 }
@@ -435,6 +421,7 @@ private fun PersonsTabContent(state: GiftsUiState, onOpenPerson: (String) -> Uni
 private fun PersonCard(
     person: Person,
     budget: com.aktawind.monnoel.core.domain.gifts.PersonGiftBudget?,
+    done: Boolean,
     onClick: () -> Unit,
 ) {
     Card(
@@ -446,7 +433,7 @@ private fun PersonCard(
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            PersonAvatar(person.photoPath, person.initials, size = 84.dp)
+            PersonAvatar(person.photoPath, person.initials, size = 84.dp, done = done)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     person.displayName,
@@ -465,133 +452,8 @@ private fun PersonCard(
     }
 }
 
-@Composable
-private fun IdeasTabContent(state: GiftsUiState, onOpenIdea: (String) -> Unit, onOffer: (GiftIdea) -> Unit) {
-    var categoryFilter by rememberSaveable { mutableStateOf<String?>(null) }
-    val visible = state.ideas.filter { categoryFilter == null || it.categoryId == categoryFilter }
-    val personNames = state.persons.associate { it.id to it.firstName.ifBlank { it.displayName } }
-    LazyVerticalGrid(
-        columns = GridCells.Adaptive(300.dp),
-        contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 96.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-        modifier = Modifier.fillMaxSize(),
-    ) {
-        fullWidth {
-            ChipRow {
-                FilterChip(selected = categoryFilter == null, onClick = {
-                    categoryFilter = null
-                }, label = { Text(stringResource(R.string.filter_all)) })
-                state.categories.filter { c -> state.ideas.any { it.categoryId == c.id } }.forEach { c ->
-                    FilterChip(selected = categoryFilter == c.id, onClick = {
-                        categoryFilter = c.id
-                    }, label = { Text(c.name) })
-                }
-            }
-        }
-        if (state.ideas.isEmpty() && !state.loading) {
-            fullWidth {
-                EmptyState(
-                    emoji = "💡",
-                    title = stringResource(R.string.ideas_empty_title),
-                    message = stringResource(R.string.ideas_empty_message),
-                )
-            }
-        }
-        items(visible, key = { it.id }) { idea ->
-            IdeaCard(
-                idea = idea,
-                forNames = idea.personIds.mapNotNull(personNames::get).sorted(),
-                canOffer = !state.readOnly && state.edition != null,
-                onClick = { onOpenIdea(idea.id) },
-                onOffer = { onOffer(idea) },
-            )
-        }
-    }
-}
-
 private fun LazyGridScope.fullWidth(content: @Composable () -> Unit) {
     item(span = { GridItemSpan(maxLineSpan) }) { content() }
 }
 
 /** Carte d'idée compacte : beaucoup d'idées tiennent à l'écran, la photo reste bien visible. */
-@Composable
-private fun IdeaCard(
-    idea: GiftIdea,
-    forNames: List<String>,
-    canOffer: Boolean,
-    onClick: () -> Unit,
-    onOffer: () -> Unit,
-) {
-    Card(
-        onClick = onClick,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            PhotoImage(idea.photoPath, null, size = 84.dp, shape = RectangleShape, placeholder = "💡")
-            Column(
-                Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(
-                    idea.title,
-                    style = MaterialTheme.typography.titleSmall,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                val details = listOfNotNull(
-                    idea.estimatedPriceCents?.let { formatEuro(it) },
-                    forNames.takeIf {
-                        it.isNotEmpty()
-                    }?.let { stringResource(R.string.idea_for, it.joinToString(", ")) },
-                ).joinToString(" · ")
-                if (details.isNotBlank()) {
-                    Text(
-                        details,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = LocalMonNoelColors.current.secondaryText,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            if (canOffer) {
-                IconButton(onClick = onOffer) {
-                    Icon(MonNoelIcons.Gift, contentDescription = stringResource(R.string.idea_offer_to, idea.title))
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun OfferDialog(idea: GiftIdea, persons: List<Person>, onPick: (String?) -> Unit, onDismiss: () -> Unit) {
-    val suggested = persons.sortedByDescending { it.id in idea.personIds }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.offer_title, idea.title)) },
-        text = {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                items(suggested, key = { it.id }) { person ->
-                    Row(
-                        Modifier.fillMaxWidth().clickable { onPick(person.id) }.padding(vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        PersonAvatar(person.photoPath, person.initials, size = 40.dp)
-                        Text(person.displayName, style = MaterialTheme.typography.bodyLarge)
-                    }
-                }
-                item {
-                    TextButton(onClick = { onPick(null) }) { Text(stringResource(R.string.offer_no_recipient)) }
-                }
-            }
-        },
-        confirmButton = {},
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(com.aktawind.monnoel.core.ui.R.string.action_cancel))
-            }
-        },
-    )
-}

@@ -19,6 +19,8 @@
     <string name="search_traditions">Traditions</string>
     <string name="search_inspirations">Inspirations</string>
     <string name="search_crafts">Bricolages</string>
-    <string name="search_decor">Décoration</string>
     <string name="search_journal">Journal de Noël</string>
+    <string name="search_filter_all">Tout</string>
+    <string name="search_filter_all_years">Tous les Noëls</string>
+    <string name="search_filter_year">Noël %1$d</string>
 </resources>

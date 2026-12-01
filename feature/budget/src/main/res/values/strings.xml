@@ -23,12 +23,11 @@
     <string name="post_meals">Repas</string>
     <string name="post_crafts">Atelier</string>
     <string name="post_other">Autres dépenses</string>
-    <string name="post_amounts">Prévu %1$s · dépensé %2$s</string>
-    <string name="post_spent_only">Dépensé %1$s</string>
+    <string name="post_planned_of">sur %1$s prévus</string>
+    <string name="post_spent_label">Dépensé, sans budget prévu</string>
     <string name="post_envelopes">Prévu : vos enveloppes</string>
     <string name="post_budgets">Prévu : vos budgets</string>
     <string name="expenses_amounts">Total %1$s · payé %2$s</string>
-    <string name="post_meals_hint">Un repas compte comme dépensé à partir de sa date.</string>
     <string name="expenses_title">Autres dépenses</string>
     <string name="expenses_empty">Sapin, guirlandes, papier cadeau… tout ce qui n’est ni un cadeau, ni un calendrier, ni un repas.</string>
     <string name="expense_paid">Payé</string>
@@ -47,4 +46,5 @@
     <string name="expense_outings">Sorties</string>
     <string name="expense_other">Divers</string>
     <string name="budget_years_title">Dépensé chaque Noël</string>
+    <string name="post_meals_estimated">Prévu : coûts estimés des repas ; dépensé : coûts réels des plats</string>
 </resources>

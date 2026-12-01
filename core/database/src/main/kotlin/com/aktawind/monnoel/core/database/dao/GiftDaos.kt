@@ -11,6 +11,7 @@ import com.aktawind.monnoel.core.database.entity.GiftIdeaEntity
 import com.aktawind.monnoel.core.database.entity.IdeaPersonEntity
 import com.aktawind.monnoel.core.database.entity.PersonBudgetEntity
 import com.aktawind.monnoel.core.database.entity.PersonEntity
+import com.aktawind.monnoel.core.database.entity.PersonGiftsDoneEntity
 import com.aktawind.monnoel.core.database.entity.PlannedGiftEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -148,6 +149,21 @@ interface PlannedGiftDao {
 
     @Query("DELETE FROM planned_gift")
     suspend fun deleteAll()
+
+    @Query("SELECT person_id FROM person_gifts_done WHERE edition_id = :editionId")
+    fun observeDonePersons(editionId: String): Flow<List<String>>
+
+    @Query("SELECT * FROM person_gifts_done")
+    suspend fun getAllDonePersons(): List<PersonGiftsDoneEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertDonePersons(entities: List<PersonGiftsDoneEntity>)
+
+    @Query("DELETE FROM person_gifts_done WHERE edition_id = :editionId AND person_id = :personId")
+    suspend fun deleteDonePerson(editionId: String, personId: String)
+
+    @Query("DELETE FROM person_gifts_done")
+    suspend fun deleteAllDonePersons()
 
     @Query("SELECT * FROM person_budget WHERE edition_id = :editionId")
     fun observeBudgets(editionId: String): Flow<List<PersonBudgetEntity>>

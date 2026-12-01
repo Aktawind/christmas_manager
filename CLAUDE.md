@@ -86,7 +86,7 @@ après année. Ambiance chaleureuse et féérique, jamais « outil de gestion de
   - `:core:media` — import, redimensionnement et stockage des photos.
   - `:core:backup` — export / import / sauvegarde automatique.
   - `:feature:<module>` — un module par domaine (home, years, gifts, advent, cooking, budget,
-    traditions, search, settings ; à venir : activities, decoration, memories).
+    traditions (dont inspirations, déco et bricolages), search, settings ; le livre et le journal sont dans years).
     « Ma liste » (tâches) a été supprimée de l'interface en v0.8.0 : les tâches restent en
     interne pour l'état des demandes d'idées.
 - Un module `feature` ne dépend jamais d'un autre module `feature`.

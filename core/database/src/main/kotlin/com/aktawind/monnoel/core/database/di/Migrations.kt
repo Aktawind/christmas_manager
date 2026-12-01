@@ -297,9 +297,90 @@ object Migrations {
         }
     }
 
+    /**
+     * v1.0.0 : traditions, inspirations et bricolages gérés de la même façon.
+     * - inspiration_year remplace inspiration_done et inspiration_date ;
+     * - dessins animés → films, activités supprimées, idées déco → inspirations « Décoration » ;
+     * - bricolages : « En cours » → au programme, petit mot et date ;
+     * - archivage au lieu de la suppression (historique des Noëls passés) ;
+     * - coût réel des plats ; « c'est bon pour cette personne ».
+     */
+    val MIGRATION_20_21 = object : Migration(20, 21) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            listOf(
+                "ALTER TABLE tradition ADD COLUMN `archived` INTEGER NOT NULL DEFAULT 0",
+                "ALTER TABLE inspiration ADD COLUMN `archived` INTEGER NOT NULL DEFAULT 0",
+                "ALTER TABLE craft ADD COLUMN `archived` INTEGER NOT NULL DEFAULT 0",
+                "ALTER TABLE craft_year ADD COLUMN `memory_note` TEXT NOT NULL DEFAULT ''",
+                "ALTER TABLE craft_year ADD COLUMN `date` TEXT",
+                "UPDATE craft_year SET status = 'PLANNED' WHERE status = 'IN_PROGRESS'",
+                "ALTER TABLE meal_dish ADD COLUMN `real_cost_cents` INTEGER",
+                "CREATE TABLE IF NOT EXISTS `inspiration_year` (`id` TEXT NOT NULL, `edition_id` TEXT NOT NULL, " +
+                    "`inspiration_id` TEXT NOT NULL, `done` INTEGER NOT NULL, `memory_photo_path` TEXT, `memory_note` TEXT NOT NULL, " +
+                    "`date` TEXT, `created_at` INTEGER NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`edition_id`) REFERENCES " +
+                    "`christmas_edition`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`inspiration_id`) REFERENCES " +
+                    "`inspiration`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+                "CREATE UNIQUE INDEX IF NOT EXISTS `index_inspiration_year_edition_id_inspiration_id` ON `inspiration_year` " +
+                    "(`edition_id`, `inspiration_id`)",
+                "CREATE INDEX IF NOT EXISTS `index_inspiration_year_inspiration_id` ON `inspiration_year` (`inspiration_id`)",
+                // Une inspiration « faite » ou datée devient une ligne du programme de son Noël.
+                "INSERT INTO inspiration_year (id, edition_id, inspiration_id, done, memory_photo_path, memory_note, date, created_at) " +
+                    "SELECT edition_id || ':' || inspiration_id, edition_id, inspiration_id, MAX(done), NULL, '', MAX(date), 0 FROM (" +
+                    "SELECT edition_id, inspiration_id, 1 AS done, NULL AS date FROM inspiration_done UNION ALL " +
+                    "SELECT edition_id, inspiration_id, 0 AS done, date FROM inspiration_date) GROUP BY edition_id, inspiration_id",
+                "DROP TABLE inspiration_done",
+                "DROP TABLE inspiration_date",
+                "UPDATE inspiration SET kind = 'FILM' WHERE kind = 'CARTOON'",
+                "DELETE FROM inspiration WHERE kind = 'ACTIVITY'",
+                "INSERT INTO inspiration (id, kind, title, photo_path, url, notes, created_at, updated_at, archived) " +
+                    "SELECT id, 'DECORATION', CASE WHEN TRIM(title) = '' THEN 'Idée déco' ELSE title END, photo_path, url, comment, " +
+                    "created_at, updated_at, 0 FROM decor_idea",
+                "DROP TABLE decor_idea",
+                "CREATE TABLE IF NOT EXISTS `person_gifts_done` (`edition_id` TEXT NOT NULL, `person_id` TEXT NOT NULL, " +
+                    "PRIMARY KEY(`edition_id`, `person_id`), FOREIGN KEY(`edition_id`) REFERENCES `christmas_edition`(`id`) " +
+                    "ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`person_id`) REFERENCES `person`(`id`) " +
+                    "ON UPDATE NO ACTION ON DELETE CASCADE )",
+                "CREATE INDEX IF NOT EXISTS `index_person_gifts_done_person_id` ON `person_gifts_done` (`person_id`)",
+            ).forEach(db::execSQL)
+        }
+    }
+
+    /** v1.0.0 : un lieu (facultatif) pour chaque élément au programme. */
+    val MIGRATION_21_22 = object : Migration(21, 22) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            listOf("tradition_year", "inspiration_year", "craft_year").forEach { table ->
+                db.execSQL("ALTER TABLE `$table` ADD COLUMN `place` TEXT NOT NULL DEFAULT ''")
+            }
+        }
+    }
+
+    /**
+     * v1.0.0 : la date et le lieu deviennent de simples informations de la tradition, de
+     * l'inspiration ou du bricolage (sans lien avec le programme). On reprend ceux de l'année
+     * la plus récente.
+     */
+    val MIGRATION_22_23 = object : Migration(22, 23) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            listOf(
+                Triple("tradition", "tradition_year", "tradition_id"),
+                Triple("inspiration", "inspiration_year", "inspiration_id"),
+                Triple("craft", "craft_year", "craft_id"),
+            ).forEach { (table, years, key) ->
+                db.execSQL("ALTER TABLE `$table` ADD COLUMN `date` TEXT")
+                db.execSQL("ALTER TABLE `$table` ADD COLUMN `place` TEXT NOT NULL DEFAULT ''")
+                val latest = "FROM `$years` y JOIN christmas_edition e ON e.id = y.edition_id WHERE y.$key = `$table`.id"
+                db.execSQL(
+                    "UPDATE `$table` SET " +
+                        "date = (SELECT y.date $latest AND y.date IS NOT NULL ORDER BY e.year DESC LIMIT 1), " +
+                        "place = COALESCE((SELECT y.place $latest AND y.place != '' ORDER BY e.year DESC LIMIT 1), '')",
+                )
+            }
+        }
+    }
+
     val ALL: Array<Migration> = arrayOf(
         MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9,
         MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16,
-        MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20,
+        MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23,
     )
 }

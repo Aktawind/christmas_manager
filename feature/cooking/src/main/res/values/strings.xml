@@ -99,4 +99,5 @@
         <item>Collègues</item>
         <item>École</item>
     </string-array>
+    <string name="field_dish_real_cost">Coût réel (facultatif)</string>
 </resources>

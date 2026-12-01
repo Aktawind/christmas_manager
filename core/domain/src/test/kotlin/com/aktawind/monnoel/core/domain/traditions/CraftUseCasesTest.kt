@@ -16,8 +16,6 @@ import com.aktawind.monnoel.core.model.CraftCategory
 import com.aktawind.monnoel.core.model.CraftStatus
 import com.aktawind.monnoel.core.model.CraftSupply
 import com.aktawind.monnoel.core.model.CraftYear
-import com.aktawind.monnoel.core.model.DecorIdea
-import com.aktawind.monnoel.core.model.DecorPlace
 import com.aktawind.monnoel.core.model.EditionStatus
 import java.time.Instant
 import java.time.LocalDate
@@ -33,7 +31,6 @@ class FakeCraftRepository : CraftRepository {
     val supplies = MutableStateFlow<List<CraftSupply>>(emptyList())
     val years = MutableStateFlow<List<CraftYear>>(emptyList())
     val bought = MutableStateFlow<Set<Pair<String, String>>>(emptySet())
-    val decor = MutableStateFlow<List<DecorIdea>>(emptyList())
 
     override fun observeCrafts() = crafts
 
@@ -81,18 +78,6 @@ class FakeCraftRepository : CraftRepository {
     override suspend fun setBought(editionId: String, supplyId: String, bought: Boolean) {
         this.bought.value = if (bought) this.bought.value + (editionId to supplyId) else this.bought.value - (editionId to supplyId)
     }
-
-    override fun observeDecor() = decor
-
-    override suspend fun getDecor(id: String) = decor.value.firstOrNull { it.id == id }
-
-    override suspend fun saveDecor(decor: DecorIdea) {
-        this.decor.value = this.decor.value.filterNot { it.id == decor.id } + decor
-    }
-
-    override suspend fun deleteDecor(id: String) {
-        decor.value = decor.value.filterNot { it.id == id }
-    }
 }
 
 class CraftUseCasesTest {
@@ -115,7 +100,7 @@ class CraftUseCasesTest {
     }
 
     @Test
-    fun `bricolage fournitures avancement et budget atelier`() = runTest {
+    fun `bricolage avancement, sans budget atelier`() = runTest {
         seedEditions()
         assertEquals(AppResult.Failure(AppError.InvalidInput), save(null, CraftDraft(" ")))
         val craft = (save(null, CraftDraft(" Couronne ", CraftCategory.DECORATION)) as AppResult.Success).value
@@ -126,22 +111,15 @@ class CraftUseCasesTest {
         assertEquals(listOf(0, 1, 2), repo.getSupplies(craft.id).map { it.sortOrder })
         assertEquals(AppResult.Failure(AppError.InvalidInput), saveSupply(null, craft.id, "Colle", -1))
 
-        // Pas encore au programme : rien dans le budget.
+        // Les fournitures ne comptent plus dans le budget (plus de poste « Atelier »).
         val edition = editions.getById("e")!!
-        fun budget() = computeYearBudget(
+        val budget = computeYearBudget(
             edition,
             BudgetSource(craftYears = repo.years.value, craftSupplies = repo.supplies.value, craftBought = repo.bought.value),
             LocalDate.of(2026, 11, 22),
-        ).post(BudgetPost.CRAFTS)
-        assertEquals(0, budget().plannedCents)
-
+        )
+        assertTrue(budget.posts.none { it.post == BudgetPost.CRAFTS })
         setStatus("e", craft.id, CraftStatus.PLANNED)
-        setBought("e", ruban.id, true)
-        assertEquals(750, budget().plannedCents)
-        assertEquals(450, budget().spentCents)
-        setBought("e", ruban.id, false)
-        setBought("e", mousse.id, true)
-        assertEquals(300, budget().spentCents)
 
         setStatus("e", craft.id, CraftStatus.DONE)
         assertEquals(CraftStatus.DONE, repo.getYear("e", craft.id)?.status)
@@ -152,7 +130,6 @@ class CraftUseCasesTest {
         setStatus("e", craft.id, null)
         assertNull(repo.getYear("e", craft.id))
         assertTrue("photos/resultat.jpg" in photos.deleted)
-        assertEquals(0, budget().plannedCents)
 
         // Une année archivée est en lecture seule.
         assertEquals(AppResult.Failure(AppError.ReadOnly), setStatus("old", craft.id, CraftStatus.PLANNED))
@@ -160,14 +137,19 @@ class CraftUseCasesTest {
     }
 
     @Test
-    fun `supprimer un bricolage supprime ses photos`() = runTest {
+    fun `supprimer un bricolage fait l'archive, sinon le supprime avec ses photos`() = runTest {
         seedEditions()
         val craft = (save(null, CraftDraft("Bougies", photoPath = "photos/b.jpg")) as AppResult.Success).value
         setResult("e", craft.id, "photos/r.jpg")
         assertEquals(CraftStatus.DONE, repo.getYear("e", craft.id)?.status)
         DeleteCraftUseCase(repo, photos)(craft.id)
-        assertTrue(repo.crafts.value.isEmpty())
-        assertTrue(photos.deleted.containsAll(listOf("photos/b.jpg", "photos/r.jpg")))
+        // Fait un Noël : gardé pour le livre de ce Noël, seulement retiré de la liste.
+        assertEquals(true, repo.getCraft(craft.id)?.archived)
+        assertTrue(photos.deleted.isEmpty())
+        val idea = (save(null, CraftDraft("Cartes", photoPath = "photos/c.jpg")) as AppResult.Success).value
+        DeleteCraftUseCase(repo, photos)(idea.id)
+        assertEquals(null, repo.getCraft(idea.id))
+        assertTrue("photos/c.jpg" in photos.deleted)
     }
 
     @Test
@@ -177,18 +159,6 @@ class CraftUseCasesTest {
         assertEquals(1, add(listOf(craftIdeas.first())))
         assertEquals(craftIdeas.first().supplies.size, repo.supplies.value.size)
         assertEquals(craftIdeas.size - 1, availableCraftIdeas(repo.crafts.value).size)
-    }
-
-    @Test
-    fun `decoration favorite et suppression`() = runTest {
-        val saveDecor = SaveDecorUseCase(repo, photos, time, ids)
-        assertEquals(AppResult.Failure(AppError.InvalidInput), saveDecor(null, DecorDraft(" ")))
-        val d = (saveDecor(null, DecorDraft("", DecorPlace.TABLE, photoPath = "photos/t.jpg")) as AppResult.Success).value
-        saveDecor(d.id, DecorDraft("Table dorée", DecorPlace.TABLE, "photos/t.jpg", favorite = true))
-        assertEquals(true, repo.getDecor(d.id)?.favorite)
-        DeleteDecorUseCase(repo, photos)(d.id)
-        assertTrue(repo.decor.value.isEmpty())
-        assertTrue("photos/t.jpg" in photos.deleted)
     }
 
     @Test
@@ -203,8 +173,5 @@ class CraftUseCasesTest {
         assertEquals(2, repo.getSupplies(craft.id).size)
         // L'avancement de l'année n'est pas copié.
         assertNull(repo.getYear("e", copy.id))
-        val decor = (SaveDecorUseCase(repo, photos, time, ids)(null, DecorDraft("Table", DecorPlace.TABLE)) as AppResult.Success).value
-        val decorCopy = (DuplicateDecorUseCase(repo, photos, time, ids)(decor.id, "Table (copie)") as AppResult.Success).value
-        assertEquals(DecorPlace.TABLE, decorCopy.place)
     }
 }

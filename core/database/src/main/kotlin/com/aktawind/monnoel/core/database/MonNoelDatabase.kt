@@ -28,7 +28,6 @@ import com.aktawind.monnoel.core.database.entity.CraftEntity
 import com.aktawind.monnoel.core.database.entity.CraftSupplyBoughtEntity
 import com.aktawind.monnoel.core.database.entity.CraftSupplyEntity
 import com.aktawind.monnoel.core.database.entity.CraftYearEntity
-import com.aktawind.monnoel.core.database.entity.DecorIdeaEntity
 import com.aktawind.monnoel.core.database.entity.DismissedSuggestionEntity
 import com.aktawind.monnoel.core.database.entity.EditionEntity
 import com.aktawind.monnoel.core.database.entity.ExpenseEntity
@@ -36,9 +35,8 @@ import com.aktawind.monnoel.core.database.entity.GiftCategoryEntity
 import com.aktawind.monnoel.core.database.entity.GiftIdeaEntity
 import com.aktawind.monnoel.core.database.entity.IdeaPersonEntity
 import com.aktawind.monnoel.core.database.entity.IdeaRequestEntity
-import com.aktawind.monnoel.core.database.entity.InspirationDateEntity
-import com.aktawind.monnoel.core.database.entity.InspirationDoneEntity
 import com.aktawind.monnoel.core.database.entity.InspirationEntity
+import com.aktawind.monnoel.core.database.entity.InspirationYearEntity
 import com.aktawind.monnoel.core.database.entity.JournalEntryEntity
 import com.aktawind.monnoel.core.database.entity.JournalPhotoEntity
 import com.aktawind.monnoel.core.database.entity.MealDishEntity
@@ -46,6 +44,7 @@ import com.aktawind.monnoel.core.database.entity.MealEntity
 import com.aktawind.monnoel.core.database.entity.MealPersonEntity
 import com.aktawind.monnoel.core.database.entity.PersonBudgetEntity
 import com.aktawind.monnoel.core.database.entity.PersonEntity
+import com.aktawind.monnoel.core.database.entity.PersonGiftsDoneEntity
 import com.aktawind.monnoel.core.database.entity.PlannedGiftEntity
 import com.aktawind.monnoel.core.database.entity.ProductionEntity
 import com.aktawind.monnoel.core.database.entity.RecipeCategoryEntity
@@ -105,18 +104,17 @@ import com.aktawind.monnoel.core.database.entity.WhisperEntity
         TraditionPersonEntity::class,
         TraditionYearEntity::class,
         InspirationEntity::class,
-        InspirationDoneEntity::class,
-        InspirationDateEntity::class,
+        InspirationYearEntity::class,
         SpecialDateEntity::class,
         CraftEntity::class,
         CraftSupplyEntity::class,
         CraftYearEntity::class,
         CraftSupplyBoughtEntity::class,
-        DecorIdeaEntity::class,
+        PersonGiftsDoneEntity::class,
         JournalEntryEntity::class,
         JournalPhotoEntity::class,
     ],
-    version = 20,
+    version = 23,
     exportSchema = true,
 )
 abstract class MonNoelDatabase : RoomDatabase() {

@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -27,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import com.aktawind.monnoel.core.designsystem.component.MagicCheckbox
 import com.aktawind.monnoel.core.designsystem.theme.LocalMonNoelColors
 import com.aktawind.monnoel.core.model.IdeaRequest
 import com.aktawind.monnoel.core.model.IdeaRequestKind
@@ -97,7 +97,7 @@ private fun requestLabel(request: IdeaRequest, first: String, names: Map<String,
 private fun RequestRow(label: String, done: Boolean, readOnly: Boolean, onDone: (Boolean) -> Unit, onRemove: () -> Unit) {
     Column(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(checked = done, onCheckedChange = if (readOnly) null else onDone)
+            MagicCheckbox(checked = done, onCheckedChange = if (readOnly) null else onDone)
             Text(
                 label,
                 style = MaterialTheme.typography.bodyLarge,

@@ -97,6 +97,8 @@ data class DishDraft(
     val broughtBy: String = "",
     val toOrder: Boolean = false,
     val ordered: Boolean = false,
+    /** Ce que le plat a vraiment coûté (facultatif) : il compte dans le dépensé. */
+    val realCostCents: Long? = null,
 )
 
 /**
@@ -112,7 +114,7 @@ class SaveDishUseCase @Inject constructor(
     private val ids: IdGenerator,
 ) {
     suspend operator fun invoke(id: String?, mealId: String, draft: DishDraft): AppResult<MealDish> {
-        if (draft.name.isBlank()) return AppResult.Failure(AppError.InvalidInput)
+        if (draft.name.isBlank() || (draft.realCostCents ?: 0) < 0) return AppResult.Failure(AppError.InvalidInput)
         val existing = id?.let { meals.getDish(it) }
         val meal = meals.getMeal(existing?.mealId ?: mealId) ?: return AppResult.Failure(AppError.NotFound)
         guard.check(meal.editionId)?.let { return AppResult.Failure(it) }
@@ -136,6 +138,7 @@ class SaveDishUseCase @Inject constructor(
             ordered = draft.toOrder && draft.ordered,
             sortOrder = order,
             createdAt = existing?.createdAt ?: time.now(),
+            realCostCents = draft.realCostCents,
         )
         meals.saveDish(dish)
         return AppResult.Success(dish)

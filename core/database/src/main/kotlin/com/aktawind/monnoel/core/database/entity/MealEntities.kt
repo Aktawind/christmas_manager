@@ -72,6 +72,7 @@ data class MealDishEntity(
     val ordered: Boolean,
     @ColumnInfo(name = "sort_order") val sortOrder: Int,
     @ColumnInfo(name = "created_at") val createdAt: Long,
+    @ColumnInfo(name = "real_cost_cents") val realCostCents: Long? = null,
 )
 
 fun MealEntity.asModel(personIds: Set<String>): Meal {
@@ -101,9 +102,9 @@ fun Meal.asEntity() = MealEntity(
 
 fun MealDishEntity.asModel() = MealDish(
     id, mealId, runCatching { CourseType.valueOf(course) }.getOrDefault(CourseType.MAIN), recipeId, name, photoPath, broughtBy,
-    toOrder, ordered, sortOrder, Instant.ofEpochMilli(createdAt),
+    toOrder, ordered, sortOrder, Instant.ofEpochMilli(createdAt), realCostCents,
 )
 
 fun MealDish.asEntity() = MealDishEntity(
-    id, mealId, course.name, recipeId, name, photoPath, broughtBy, toOrder, ordered, sortOrder, createdAt.toEpochMilli(),
+    id, mealId, course.name, recipeId, name, photoPath, broughtBy, toOrder, ordered, sortOrder, createdAt.toEpochMilli(), realCostCents,
 )

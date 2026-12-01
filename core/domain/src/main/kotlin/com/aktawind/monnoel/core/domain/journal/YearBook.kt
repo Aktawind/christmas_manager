@@ -2,6 +2,7 @@ package com.aktawind.monnoel.core.domain.journal
 
 import com.aktawind.monnoel.core.domain.advent.AdventRepository
 import com.aktawind.monnoel.core.domain.budget.ObserveBudgetsUseCase
+import com.aktawind.monnoel.core.domain.cooking.CookingRepository
 import com.aktawind.monnoel.core.domain.edition.ObserveEditionsUseCase
 import com.aktawind.monnoel.core.domain.meals.MealRepository
 import com.aktawind.monnoel.core.domain.repository.PlannedGiftRepository
@@ -19,6 +20,7 @@ import com.aktawind.monnoel.core.model.JournalEntry
 import com.aktawind.monnoel.core.model.Meal
 import com.aktawind.monnoel.core.model.MealDish
 import com.aktawind.monnoel.core.model.PlannedGift
+import com.aktawind.monnoel.core.model.Production
 import com.aktawind.monnoel.core.model.Tradition
 import com.aktawind.monnoel.core.model.TraditionYear
 import java.time.LocalDate
@@ -38,7 +40,8 @@ data class YearSummary(
     val spentCents: Long,
 )
 
-data class BookCalendar(val calendar: AdventCalendar, val ready: Int)
+/** Un calendrier du livre, avec les prénoms de ceux à qui il est destiné. */
+data class BookCalendar(val calendar: AdventCalendar, val ready: Int, val forNames: List<String> = emptyList())
 
 data class BookMeal(val meal: Meal, val dishes: List<MealDish>)
 
@@ -57,6 +60,8 @@ data class YearBook(
     val gifts: List<Pair<String, List<PlannedGift>>>,
     val calendars: List<BookCalendar>,
     val meals: List<BookMeal>,
+    /** Les préparations de la cuisine (biscuits, bûche…), avec leur photo. */
+    val productions: List<Production> = emptyList(),
     val traditions: List<BookTradition>,
     val crafts: List<BookCraft>,
     val inspirations: List<Inspiration>,
@@ -67,6 +72,7 @@ private data class Kitchen(
     val boxes: List<AdventBox>,
     val meals: List<Meal>,
     val dishes: List<MealDish>,
+    val persons: List<com.aktawind.monnoel.core.model.Person>,
 )
 
 private data class Memories(
@@ -82,20 +88,21 @@ class ObserveYearBookUseCase @Inject constructor(
     private val gifts: PlannedGiftRepository,
     private val advent: AdventRepository,
     private val meals: MealRepository,
+    private val cooking: CookingRepository,
     private val traditions: TraditionRepository,
     private val crafts: CraftRepository,
     private val journal: JournalRepository,
     private val observeBudgets: ObserveBudgetsUseCase,
+    private val persons: com.aktawind.monnoel.core.domain.repository.PersonRepository,
 ) {
     operator fun invoke(editionId: String): Flow<YearBook?> {
-        val kitchen = combine(advent.observeAllCalendars(), advent.observeAllBoxes(), meals.observeAllMeals(), meals.observeAllDishes()) {
-                c,
-                b,
-                m,
-                d,
-            ->
-            Kitchen(c, b, m, d)
-        }
+        val kitchen = combine(
+            advent.observeAllCalendars(),
+            advent.observeAllBoxes(),
+            meals.observeAllMeals(),
+            meals.observeAllDishes(),
+            persons.observePersons(),
+        ) { c, b, m, d, p -> Kitchen(c, b, m, d, p) }
         val memories = combine(
             traditions.observeTraditions(),
             traditions.observeAllYears(),
@@ -103,8 +110,13 @@ class ObserveYearBookUseCase @Inject constructor(
             crafts.observeYears(),
             journal.observeEntries(),
         ) { t, ty, c, cy, j -> Memories(t, ty, c, cy, j) }
-        val inspirations = combine(traditions.observeInspirations(), traditions.observeDone(editionId)) { list, done ->
-            list.filter { it.id in done }
+        val inspirations = combine(
+            traditions.observeInspirations(),
+            traditions.observeInspirationYears(editionId),
+            cooking.observeAllProductions(),
+        ) { list, years, productions ->
+            val done = years.filter { it.done }.map { it.inspirationId }.toSet()
+            list.filter { it.id in done } to productions.filter { it.editionId == editionId }
         }
         return combine(
             observeEditions(),
@@ -112,7 +124,7 @@ class ObserveYearBookUseCase @Inject constructor(
             combine(kitchen, memories) { k, m -> k to m },
             inspirations,
             observeBudgets(),
-        ) { editionState, allGifts, (k, m), seen, budgets ->
+        ) { editionState, allGifts, (k, m), (seen, productions), budgets ->
             val edition = editionState.editions.firstOrNull { it.id == editionId } ?: return@combine null
             val spent = budgets.history.associate { it.editionId to it.spentCents }
             fun summary(e: ChristmasEdition) = YearSummary(
@@ -139,13 +151,18 @@ class ObserveYearBookUseCase @Inject constructor(
                     .toList()
                     .sortedBy { it.first.lowercase() },
                 calendars = k.calendars.filter { it.editionId == editionId }.map { c ->
-                    BookCalendar(c, k.boxes.count { it.calendarId == c.id && it.status == BoxStatus.READY })
+                    BookCalendar(
+                        c,
+                        k.boxes.count { it.calendarId == c.id && it.status == BoxStatus.READY },
+                        k.persons.filter { it.id in c.personIds }.map { it.firstName.ifBlank { it.displayName } }.sorted(),
+                    )
                 },
                 meals = k.meals.filter { it.editionId == editionId }
                     .sortedBy { it.date ?: LocalDate.MAX }
                     .map {
                         BookMeal(it, dishesByMeal[it.id].orEmpty().sortedWith(compareBy({ d -> d.course.ordinal }, { d -> d.sortOrder })))
                     },
+                productions = productions,
                 traditions = m.traditionYears.filter { it.editionId == editionId && it.done }
                     .mapNotNull { y -> traditionsById[y.traditionId]?.let { BookTradition(it, y) } }
                     .sortedBy { it.year.date ?: LocalDate.MAX },

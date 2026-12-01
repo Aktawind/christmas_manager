@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -23,6 +22,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import com.aktawind.monnoel.core.designsystem.component.MagicCheckbox
 import com.aktawind.monnoel.core.designsystem.theme.LocalMonNoelColors
 import com.aktawind.monnoel.core.model.IdeaRequest
 import com.aktawind.monnoel.core.model.IdeaRequestKind
@@ -64,16 +64,6 @@ internal fun ListsTabContent(state: GiftsUiState, onOpenPerson: (String) -> Unit
                 )
             }
         }
-        if (state.requests.isNotEmpty()) {
-            item {
-                Text(
-                    stringResource(R.string.lists_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = LocalMonNoelColors.current.secondaryText,
-                    modifier = Modifier.widthIn(max = 840.dp).fillMaxWidth().padding(top = 16.dp),
-                )
-            }
-        }
     }
 }
 
@@ -92,7 +82,7 @@ private fun requestLine(request: IdeaRequest, names: Map<String, String>): Strin
 private fun RequestLine(label: String, done: Boolean, readOnly: Boolean, onDone: (Boolean) -> Unit, onClick: () -> Unit) {
     Column(Modifier.widthIn(max = 840.dp).fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().clickable(onClick = onClick), verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(checked = done, onCheckedChange = if (readOnly) null else onDone)
+            MagicCheckbox(checked = done, onCheckedChange = if (readOnly) null else onDone)
             Text(
                 label,
                 style = MaterialTheme.typography.bodyLarge,

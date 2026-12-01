@@ -18,7 +18,19 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w1280dp-h800dp-land")
 class AppSmokeTest {
-    @get:Rule
+    /** Comme « Supprimer les animations » d'Android : pas de neige, l'écran peut se mettre au repos. */
+    @get:Rule(order = 0)
+    val noAnimations = object : org.junit.rules.ExternalResource() {
+        override fun before() {
+            android.provider.Settings.Global.putFloat(
+                androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>().contentResolver,
+                android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
+                0f,
+            )
+        }
+    }
+
+    @get:Rule(order = 1)
     val compose = createAndroidComposeRule<MainActivity>()
 
     @Test

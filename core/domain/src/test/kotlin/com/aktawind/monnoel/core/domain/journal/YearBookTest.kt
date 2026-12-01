@@ -67,7 +67,10 @@ class YearBookTest {
         val journal = FakeJournalRepository()
         journal.entries.value = listOf(JournalEntry("j", "e26", "Neige !", null, true, emptyList(), t, t))
         val budgets = ObserveBudgetsUseCase(observeEditions, gifts, advent, meals, FakeExpenses(), crafts, FixedTime())
-        val observe = ObserveYearBookUseCase(observeEditions, gifts, advent, meals, traditions, crafts, journal, budgets)
+        val observe = ObserveYearBookUseCase(
+            observeEditions, gifts, advent, meals, com.aktawind.monnoel.core.domain.cooking.FakeCookingRepository(), traditions, crafts,
+            journal, budgets, com.aktawind.monnoel.core.domain.gifts.FakePersons(),
+        )
 
         val book = observe("e26").first()!!
         assertEquals(3, book.summary.gifts)

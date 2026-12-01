@@ -23,6 +23,8 @@ import kotlinx.coroutines.launch
 
 data class SettingsUiState(
     val theme: ThemePreference = ThemePreference.SYSTEM,
+    val fairyAnimations: Boolean = true,
+    val music: Boolean = true,
     val autoBackup: AutoBackupSettings? = null,
     val busy: Boolean = false,
     val pendingImport: Pair<String, BackupSummary>? = null,
@@ -46,12 +48,14 @@ class SettingsViewModel @Inject constructor(
     private val transient = MutableStateFlow(Transient())
 
     val uiState: StateFlow<SettingsUiState> = combine(
-        preferences.theme,
+        combine(preferences.theme, preferences.fairyAnimations, preferences.music) { theme, fairy, music -> Triple(theme, fairy, music) },
         backups.autoBackupSettings,
         transient,
-    ) { theme, auto, t ->
+    ) { (theme, fairy, music), auto, t ->
         SettingsUiState(
             theme = theme,
+            fairyAnimations = fairy,
+            music = music,
             autoBackup = auto,
             busy = t.busy,
             pendingImport = t.pendingImport,
@@ -64,6 +68,10 @@ class SettingsViewModel @Inject constructor(
     fun suggestedExportName(): String = backups.suggestedFileName()
 
     fun setTheme(theme: ThemePreference) = viewModelScope.launch { preferences.setTheme(theme) }
+
+    fun setFairyAnimations(enabled: Boolean) = viewModelScope.launch { preferences.setFairyAnimations(enabled) }
+
+    fun setMusic(enabled: Boolean) = viewModelScope.launch { preferences.setMusic(enabled) }
 
     fun export(uri: String) = run(success = UiMessage(R.string.settings_export_done)) { backups.exportTo(uri) }
 
@@ -91,6 +99,20 @@ class SettingsViewModel @Inject constructor(
     fun setAutoBackupEnabled(enabled: Boolean) = viewModelScope.launch { backups.setAutoBackupEnabled(enabled) }
 
     fun backupNow() = run(success = UiMessage(R.string.settings_auto_now_done)) { backups.runAutoBackupNow() }
+
+    fun cleanPhotos() = viewModelScope.launch {
+        transient.update { it.copy(busy = true) }
+        val result = backups.cleanUnusedPhotos()
+        transient.update {
+            it.copy(
+                busy = false,
+                message = when (result) {
+                    is AppResult.Success -> UiMessage(R.string.settings_clean_done, listOf(result.value))
+                    is AppResult.Failure -> result.error.toUiMessage()
+                },
+            )
+        }
+    }
 
     fun messageShown() = transient.update { it.copy(message = null) }
 

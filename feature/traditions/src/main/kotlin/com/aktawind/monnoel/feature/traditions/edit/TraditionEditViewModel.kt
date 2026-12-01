@@ -12,7 +12,6 @@ import com.aktawind.monnoel.core.domain.repository.PhotoRepository
 import com.aktawind.monnoel.core.domain.traditions.DeleteTraditionUseCase
 import com.aktawind.monnoel.core.domain.traditions.DuplicateTraditionUseCase
 import com.aktawind.monnoel.core.domain.traditions.SaveTraditionUseCase
-import com.aktawind.monnoel.core.domain.traditions.SetTraditionDateUseCase
 import com.aktawind.monnoel.core.domain.traditions.SetTraditionPlannedUseCase
 import com.aktawind.monnoel.core.domain.traditions.TraditionDraft
 import com.aktawind.monnoel.core.domain.traditions.TraditionRepository
@@ -23,7 +22,6 @@ import com.aktawind.monnoel.core.ui.toUiMessage
 import com.aktawind.monnoel.feature.traditions.PhotoDrafts
 import com.aktawind.monnoel.feature.traditions.navigation.TraditionEditDestination
 import dagger.hilt.android.lifecycle.HiltViewModel
-import java.time.LocalDate
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -45,7 +43,6 @@ data class TraditionEditUiState(
     /** Le Noël affiché, s'il est modifiable. */
     val edition: ChristmasEdition? = null,
     val planned: Boolean = false,
-    val date: LocalDate? = null,
     /** Copie créée : l'écran l'ouvre à la place de celle-ci. */
     val copyId: String? = null,
     val busy: Boolean = false,
@@ -64,7 +61,6 @@ class TraditionEditViewModel @Inject constructor(
     private val deleteTradition: DeleteTraditionUseCase,
     private val duplicateTradition: DuplicateTraditionUseCase,
     private val setPlanned: SetTraditionPlannedUseCase,
-    private val setDate: SetTraditionDateUseCase,
     @ApplicationScope appScope: CoroutineScope,
 ) : ViewModel() {
     private val route = savedStateHandle.toRoute<TraditionEditDestination>()
@@ -91,9 +87,8 @@ class TraditionEditViewModel @Inject constructor(
                     history = history,
                     edition = edition,
                     planned = year != null,
-                    date = year?.date,
                     form = tradition?.let { t ->
-                        TraditionDraft(t.name, t.category, t.period, t.photoPath, t.personIds, t.notes, t.favorite)
+                        TraditionDraft(t.name, t.category, t.period, t.photoPath, t.personIds, t.notes, t.favorite, t.date, t.place)
                     } ?: TraditionDraft(""),
                 )
             }
@@ -102,9 +97,9 @@ class TraditionEditViewModel @Inject constructor(
 
     fun update(transform: TraditionDraft.() -> TraditionDraft) = state.update { it.copy(form = it.form.transform()) }
 
-    fun setPlanned(planned: Boolean) = state.update { it.copy(planned = planned, date = if (planned) it.date else null) }
-
-    fun setDate(date: LocalDate?) = state.update { it.copy(date = date, planned = it.planned || date != null) }
+    fun setPlanned(planned: Boolean) = state.update {
+        it.copy(planned = planned)
+    }
 
     fun duplicate(newName: String) = viewModelScope.launch {
         val id = route.traditionId ?: return@launch
@@ -134,7 +129,6 @@ class TraditionEditViewModel @Inject constructor(
         val edition = current.edition
         if (result is AppResult.Success && edition != null) {
             setPlanned(edition.id, result.value.id, current.planned)
-            if (current.planned) setDate(edition.id, result.value.id, current.date)
         }
         state.update {
             when (result) {

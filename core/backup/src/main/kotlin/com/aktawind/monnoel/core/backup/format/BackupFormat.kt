@@ -7,7 +7,7 @@ import kotlinx.serialization.json.Json
  * Version du format de sauvegarde (ADR 0004). À incrémenter à chaque changement de
  * structure de `data.json`, en ajoutant la conversion dans [BackupMigrations].
  */
-const val BACKUP_FORMAT_VERSION = 12
+const val BACKUP_FORMAT_VERSION = 14
 
 const val MANIFEST_ENTRY = "manifest.json"
 const val DATA_ENTRY = "data.json"
@@ -60,14 +60,13 @@ data class BackupData(
     val traditionPersons: List<TraditionPersonDto> = emptyList(),
     val traditionYears: List<TraditionYearDto> = emptyList(),
     val inspirations: List<InspirationDto> = emptyList(),
-    val inspirationsDone: List<InspirationDoneDto> = emptyList(),
+    val inspirationYears: List<InspirationYearDto> = emptyList(),
     val specialDates: List<SpecialDateDto> = emptyList(),
     val crafts: List<CraftDto> = emptyList(),
     val craftSupplies: List<CraftSupplyDto> = emptyList(),
     val craftYears: List<CraftYearDto> = emptyList(),
     val craftSuppliesBought: List<CraftSupplyBoughtDto> = emptyList(),
-    val decorIdeas: List<DecorIdeaDto> = emptyList(),
-    val inspirationDates: List<InspirationDateDto> = emptyList(),
+    val personsGiftsDone: List<PersonGiftsDoneDto> = emptyList(),
     val journalEntries: List<JournalEntryDto> = emptyList(),
     val journalPhotos: List<JournalPhotoDto> = emptyList(),
 ) {
@@ -91,7 +90,6 @@ data class BackupData(
         "traditions" to traditions.size,
         "inspirations" to inspirations.size,
         "crafts" to crafts.size,
-        "decorIdeas" to decorIdeas.size,
         "journalEntries" to journalEntries.size,
     )
 }
@@ -323,6 +321,7 @@ data class MealDishDto(
     val ordered: Boolean = false,
     val sortOrder: Int = 0,
     val createdAt: Long,
+    val realCostCents: Long? = null,
 )
 
 @Serializable
@@ -378,6 +377,9 @@ data class TraditionDto(
     val favorite: Boolean = false,
     val createdAt: Long,
     val updatedAt: Long,
+    val archived: Boolean = false,
+    val date: String? = null,
+    val place: String = "",
 )
 
 @Serializable
@@ -393,6 +395,7 @@ data class TraditionYearDto(
     val memoryNote: String = "",
     val createdAt: Long,
     val date: String? = null,
+    val place: String = "",
 )
 
 @Serializable
@@ -405,13 +408,26 @@ data class InspirationDto(
     val notes: String = "",
     val createdAt: Long,
     val updatedAt: Long,
+    val archived: Boolean = false,
+    val date: String? = null,
+    val place: String = "",
 )
 
 @Serializable
-data class InspirationDateDto(val editionId: String, val inspirationId: String, val date: String)
+data class InspirationYearDto(
+    val id: String,
+    val editionId: String,
+    val inspirationId: String,
+    val done: Boolean = false,
+    val memoryPhotoPath: String? = null,
+    val memoryNote: String = "",
+    val date: String? = null,
+    val createdAt: Long = 0,
+    val place: String = "",
+)
 
 @Serializable
-data class InspirationDoneDto(val editionId: String, val inspirationId: String)
+data class PersonGiftsDoneDto(val editionId: String, val personId: String)
 
 @Serializable
 data class SpecialDateDto(val id: String, val month: Int, val day: Int, val label: String, val emoji: String = "⭐")
@@ -426,6 +442,9 @@ data class CraftDto(
     val notes: String = "",
     val createdAt: Long,
     val updatedAt: Long,
+    val archived: Boolean = false,
+    val date: String? = null,
+    val place: String = "",
 )
 
 @Serializable
@@ -439,23 +458,13 @@ data class CraftYearDto(
     val status: String,
     val resultPhotoPath: String? = null,
     val createdAt: Long,
+    val memoryNote: String = "",
+    val date: String? = null,
+    val place: String = "",
 )
 
 @Serializable
 data class CraftSupplyBoughtDto(val editionId: String, val supplyId: String)
-
-@Serializable
-data class DecorIdeaDto(
-    val id: String,
-    val title: String,
-    val photoPath: String? = null,
-    val url: String = "",
-    val comment: String = "",
-    val place: String,
-    val favorite: Boolean = false,
-    val createdAt: Long,
-    val updatedAt: Long,
-)
 
 @Serializable
 data class JournalEntryDto(

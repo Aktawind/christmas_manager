@@ -83,7 +83,7 @@ class SearchViewModel @Inject constructor(
             crafts.observeCrafts(),
             crafts.observeSupplies(),
         ) { t, x, w, cr, cs -> Misc(t, x, w, cr, cs) },
-        combine(editions.observeEditions(), crafts.observeDecor(), journal.observeEntries()) { e, d, j -> Triple(e, d, j) },
+        combine(editions.observeEditions(), journal.observeEntries()) { e, j -> e to j },
         combine(cooking.observeRecipes(), cooking.observeAllProductions(), meals.observeAllMeals(), meals.observeAllDishes()) {
                 r,
                 pr,
@@ -92,10 +92,10 @@ class SearchViewModel @Inject constructor(
             ->
             Kitchen(r, pr, m, d)
         },
-    ) { (p, i, g), (c, b, tr, ins), misc, (e, decor, moments), k ->
+    ) { (p, i, g), (c, b, tr, ins), misc, (e, moments), k ->
         SearchData(
             p, i, g, c, b, emptyList(), e.associate { it.id to it.year }, k.recipes, k.productions, k.meals, k.dishes, misc.expenses,
-            misc.whispers, tr, ins, misc.crafts, misc.supplies, decor, moments,
+            misc.whispers, tr, ins, misc.crafts, misc.supplies, moments,
         )
     }
 

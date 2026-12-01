@@ -19,6 +19,11 @@ data class Tradition(
     val favorite: Boolean,
     val createdAt: Instant,
     val updatedAt: Instant,
+    /** Retirée de la liste mais gardée pour l'historique (souvenirs des Noëls passés). */
+    val archived: Boolean = false,
+    /** Date et lieu : de simples informations, indépendantes du programme d'un Noël. */
+    val date: LocalDate? = null,
+    val place: String = "",
 )
 
 /** Une tradition au programme d'un Noël : faite ou non, avec un souvenir (photo, petit mot). */
@@ -32,9 +37,11 @@ data class TraditionYear(
     val createdAt: Instant,
     /** Date prévue cette année (facultative). */
     val date: LocalDate? = null,
+    /** Lieu cette année (facultatif), ex. « Valencin ». */
+    val place: String = "",
 )
 
-enum class InspirationKind { FILM, CARTOON, BOOK, MUSIC, OUTING, ACTIVITY }
+enum class InspirationKind { FILM, BOOK, MUSIC, OUTING, DECORATION }
 
 /** Une inspiration (film, livre, sortie…), à piocher chaque année. */
 data class Inspiration(
@@ -46,12 +53,29 @@ data class Inspiration(
     val notes: String,
     val createdAt: Instant,
     val updatedAt: Instant,
+    val archived: Boolean = false,
+    /** Date et lieu : de simples informations, indépendantes du programme d'un Noël. */
+    val date: LocalDate? = null,
+    val place: String = "",
+)
+
+/** Une inspiration au programme d'un Noël : faite ou non, avec un souvenir et une date. */
+data class InspirationYear(
+    val id: String,
+    val editionId: String,
+    val inspirationId: String,
+    val done: Boolean,
+    val memoryPhotoPath: String?,
+    val memoryNote: String,
+    val createdAt: Instant,
+    val date: LocalDate? = null,
+    val place: String = "",
 )
 
 enum class CraftCategory { DECORATION, HANDMADE_GIFT, WRAPPING, CARDS, KIDS, OTHER }
 
-/** Avancement d'un bricolage pour un Noël (sans ligne = simple idée). */
-enum class CraftStatus { PLANNED, IN_PROGRESS, DONE }
+/** Un bricolage au programme d'un Noël, puis fait (sans ligne = simple envie). */
+enum class CraftStatus { PLANNED, DONE }
 
 /** Un bricolage (DIY), gardé d'une année à l'autre ; le tutoriel reste sur son site. */
 data class Craft(
@@ -63,12 +87,16 @@ data class Craft(
     val notes: String,
     val createdAt: Instant,
     val updatedAt: Instant,
+    val archived: Boolean = false,
+    /** Date et lieu : de simples informations, indépendantes du programme d'un Noël. */
+    val date: LocalDate? = null,
+    val place: String = "",
 )
 
 /** Une fourniture d'un bricolage (prix facultatif). */
 data class CraftSupply(val id: String, val craftId: String, val name: String, val priceCents: Long?, val sortOrder: Int)
 
-/** Un bricolage au programme d'un Noël : où il en est, la photo du résultat. */
+/** Un bricolage au programme d'un Noël : fait ou non, la photo du résultat, un petit mot, une date. */
 data class CraftYear(
     val id: String,
     val editionId: String,
@@ -76,19 +104,9 @@ data class CraftYear(
     val status: CraftStatus,
     val resultPhotoPath: String?,
     val createdAt: Instant,
-)
-
-enum class DecorPlace { TREE, TABLE, ENTRANCE, WINDOWS, OUTDOOR, OTHER }
-
-/** Une inspiration de décoration (photo, lien, commentaire). */
-data class DecorIdea(
-    val id: String,
-    val title: String,
-    val photoPath: String?,
-    val url: String,
-    val comment: String,
-    val place: DecorPlace,
-    val favorite: Boolean,
-    val createdAt: Instant,
-    val updatedAt: Instant,
-)
+    val memoryNote: String = "",
+    val date: LocalDate? = null,
+    val place: String = "",
+) {
+    val done: Boolean get() = status == CraftStatus.DONE
+}

@@ -36,6 +36,7 @@ class YearBookViewModel @Inject constructor(
     private val saveEntry: SaveJournalEntryUseCase,
     private val deleteEntry: DeleteJournalEntryUseCase,
     @ApplicationScope private val appScope: CoroutineScope,
+    @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
 ) : ViewModel() {
     private val route = savedStateHandle.toRoute<YearBookDestination>()
 
@@ -79,6 +80,20 @@ class YearBookViewModel @Inject constructor(
         val toDelete = pendingPhotos.toList()
         pendingPhotos.clear()
         if (toDelete.isNotEmpty()) appScope.launch { toDelete.forEach { photos.deletePhoto(it) } }
+    }
+
+    /** Fabrique le PDF du livre dans le cache, puis [onReady] le partage (Fichiers, Drive, messagerie…). */
+    fun exportPdf(onReady: (android.net.Uri) -> Unit) = viewModelScope.launch {
+        val book = uiState.value.book ?: return@launch
+        val uri = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                val dir = java.io.File(context.cacheDir, "pdf").apply { mkdirs() }
+                val file = java.io.File(dir, context.getString(R.string.book_pdf_file, book.edition.year))
+                file.outputStream().use { YearBookPdf.write(context, book, it) }
+                androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".fileprovider", file)
+            }.getOrNull()
+        }
+        if (uri != null) onReady(uri) else message.value = UiMessage(R.string.book_pdf_error)
     }
 
     fun messageShown() {

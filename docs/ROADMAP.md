@@ -22,7 +22,7 @@ Légende des statuts : ⬜ À faire · 🚧 En cours · 🧪 À tester · ✅ Va
 | v0.8.0  | Les traditions              | Catalogue de traditions, programme annuel, inspirations               | ✅ |
 | v0.9.0  | L'atelier des lutins        | Bricolages avec fournitures, tableau d'inspiration déco, poste Atelier | ✅ |
 | v0.10.0 | La boîte à souvenirs        | Livre de chaque Noël, journal, bilan comparé, assistant « Nouveau Noël » (PDF reporté) | ✅ |
-| v1.0.0  | Noël magique                | Finitions, animations, accessibilité, performances, robustesse        | ⬜ |
+| v1.0.0  | Noël magique                | Neige, PDF du livre, traditions unifiées, écran unique des cadeaux, coûts réels | ✅ |
 
 Chaque version : un jalon GitHub, une checklist `docs/test-checklists/vX.Y.Z.md`,
 des notes de version `docs/release-notes/vX.Y.Z.md`.
@@ -197,8 +197,32 @@ Pas de dates ni de priorités (ADR 0006).
 
 | ID    | Fonctionnalité                                                                 | Statut |
 | ----- | ------------------------------------------------------------------------------ | ------ |
-| X-001 | Animations et touches féériques (neige légère, transitions)                    | ⬜ |
-| X-002 | Audit accessibilité (TalkBack, contrastes, tailles de police)                  | ⬜ |
-| X-003 | Recherche : filtres avancés                                                     | ⬜ |
-| X-004 | Performances (grandes bibliothèques de photos) et tests de migration complets  | ⬜ |
-| X-005 | Corrections issues des retours                                                  | ⬜ |
+| X-001 | Neige sur le compte à rebours, de plus en plus jusqu'à Noël (texte toujours lisible) | ✅ |
+| X-002 | Étincelle dorée en cochant (programme, cadeau emballé/offert) ; réglage « Animations féériques » ; coupé si Android supprime les animations | ✅ |
+| X-003 | Aucune transition entre les écrans (changement immédiat, choix utilisatrice)   | ✅ |
+| X-004 | Recherche : filtres par type et par Noël                                         | ✅ |
+| X-005 | Ménage des photos inutilisées (Réglages, et après la suppression d'un Noël)      | ✅ |
+| X-006 | Accessibilité : descriptions TalkBack des boutons, contrastes, grandes polices   | ✅ |
+| S-006 | Export PDF du livre de Noël (partage : Fichiers, Drive, messagerie…)              | ✅ |
+| T-020 | Traditions : 4 onglets (Au programme · Traditions · Inspirations · Bricolages) gérés pareil ; cartes ; « + Au programme » ; date ; souvenir | ✅ |
+| T-021 | Au programme : groupes Traditions / Inspirations / Bricolages, cartes illustrées compactes, faits à la fin cochés | ✅ |
+| T-022 | Inspirations : dessins animés → films, activités retirées, la décoration devient une inspiration (onglet Décoration retiré) | ✅ |
+| T-023 | Traditions sans « avec qui » ni favori ; bricolages sans « En cours » ; ~40 idées de bricolages | ✅ |
+| T-024 | Historique figé : un élément déjà fait un Noël est archivé (et non effacé) quand on le retire | ✅ |
+| G-040 | Écran unique Cadeau / Idée / Idée soufflée (le type se change, « de la part de » pour une idée soufflée) | ✅ |
+| G-041 | Petite croix pour supprimer un cadeau, une idée, une idée soufflée ; dupliquer pour les trois | ✅ |
+| G-042 | Onglet Idées retiré : les idées, comme les idées soufflées, seulement dans la fiche de chaque personne | ✅ |
+| G-043 | « C'est bon pour cette personne » : coche et contour verts sur sa photo | ✅ |
+| M-020 | Repas : coût réel de chaque plat ; comptes : prévu = estimé, dépensé = réel     | ✅ |
+| X-007 | Petite valse originale (2 min 17, stéréo, 4 parties dont un pont en ré mineur, reprise en fondu : boîte à musique, cordes, contrebasse, flûte, célesta, balais), coupée en arrière-plan ; réglage « Petite musique » | ✅ |
+| H-020 | Accueil : sous le chemin vers Noël, petites tuiles colorées en grille (grand emoji, sans boutons) au lieu de grandes cartes | ✅ |
+| T-025 | Cartes carrées plus petites : programme (titre sur une ligne) et listes (une carte de plus par ligne, portrait compris) | ✅ |
+| S-007 | Livre : bilan centré, cadeaux / traditions / préparations / bricolages en images ; PDF en grilles de photos, calendriers sur 2 colonnes, type des inspirations, étoiles | ✅ |
+| T-028 | Bricolages sans fournitures ni prix (juste des notes) ; plus de poste « Atelier » dans les comptes | ✅ |
+| T-026 | Date et lieu facultatifs pour chaque tradition, inspiration, bricolage : de simples informations, sans lien avec « au programme », affichées sur les cartes | ✅ |
+| T-027 | « Fait » bien visible : contour vert, rond vert avec coche blanche, voile vert sur la photo | ✅ |
+| S-008 | Livre (écran et PDF) dans l'ordre : chiffres, journal, traditions, vu-lu-écouté, bricolages, calendriers, préparations, repas, cadeaux ; journal toujours dans le PDF | ✅ |
+| X-008 | Toutes les cases à cocher rebondissent et lancent des étincelles dorées (`MagicCheckbox`) | ✅ |
+| S-009 | Livre : préparations en images dans le PDF, « Vu, lu, écouté » groupé par type, icône du type de repas | ✅ |
+| B-020 | Comptes plus chaleureux : bandeau vert étoilé, tuiles colorées par poste, dépenses en petites cartes | ✅ |
+| S-010 | Livre : calendriers = titre et pour qui ; photos du journal en grand ; icônes du PDF dessinées en images | ✅ |

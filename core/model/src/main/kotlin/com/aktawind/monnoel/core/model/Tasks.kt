@@ -41,7 +41,6 @@ enum class LinkType {
     TRADITION,
     INSPIRATION,
     CRAFT,
-    DECOR,
     JOURNAL,
 }
 

@@ -15,6 +15,16 @@ interface UserPreferencesRepository {
 
     suspend fun setSuggestionEnabled(kind: SuggestionKind, enabled: Boolean)
 
+    /** Neige et étincelles (désactivables ; coupées aussi quand Android supprime les animations). */
+    val fairyAnimations: Flow<Boolean>
+
+    suspend fun setFairyAnimations(enabled: Boolean)
+
+    /** La petite musique de fond. */
+    val music: Flow<Boolean>
+
+    suspend fun setMusic(enabled: Boolean)
+
     suspend fun setTheme(theme: ThemePreference)
 
     suspend fun setSelectedEditionId(id: String?)

@@ -213,9 +213,7 @@ class HomeViewModel @Inject constructor(
             CraftsSummary(
                 planned = own.size,
                 done = own.count { it.status == CraftStatus.DONE },
-                inProgress = own.count { it.status == CraftStatus.IN_PROGRESS },
                 next = own.filter { it.status != CraftStatus.DONE }
-                    .sortedByDescending { it.status.ordinal }
                     .mapNotNull { names[it.craftId] },
             )
         }

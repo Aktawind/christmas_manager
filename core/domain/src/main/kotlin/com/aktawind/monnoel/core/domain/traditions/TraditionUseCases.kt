@@ -24,6 +24,8 @@ data class TraditionDraft(
     val personIds: Set<String> = emptySet(),
     val notes: String = "",
     val favorite: Boolean = false,
+    val date: LocalDate? = null,
+    val place: String = "",
 )
 
 /** Une idée de tradition à piocher (ajoutée seulement si on la choisit). */
@@ -113,6 +115,8 @@ class SaveTraditionUseCase @Inject constructor(
             favorite = draft.favorite,
             createdAt = existing?.createdAt ?: now,
             updatedAt = now,
+            date = draft.date,
+            place = draft.place.trim(),
         )
         traditions.saveTradition(tradition)
         return AppResult.Success(tradition)
@@ -134,12 +138,21 @@ class SetTraditionFavoriteUseCase @Inject constructor(private val traditions: Tr
 }
 
 class DeleteTraditionUseCase @Inject constructor(private val traditions: TraditionRepository, private val photos: PhotoRepository) {
-    /** Supprime la tradition, son programme de chaque année et leurs photos. */
+    /**
+     * Retire la tradition. Si elle a déjà été faite un Noël, elle est seulement archivée : ses
+     * souvenirs restent dans les Noëls passés et leur livre (historique figé). Sinon elle est
+     * supprimée avec ses photos.
+     */
     suspend operator fun invoke(id: String): AppResult<Unit> {
         val tradition = traditions.getTradition(id) ?: return AppResult.Failure(AppError.NotFound)
-        val memories = traditions.getYearsOf(id).mapNotNull { it.memoryPhotoPath }
-        traditions.deleteTradition(id)
-        (listOfNotNull(tradition.photoPath) + memories).forEach { photos.deletePhoto(it) }
+        val years = traditions.getYearsOf(id)
+        if (years.any { it.done }) {
+            years.filterNot { it.done }.forEach { traditions.deleteYear(it.id) }
+            traditions.saveTradition(tradition.copy(archived = true))
+        } else {
+            traditions.deleteTradition(id)
+            (listOfNotNull(tradition.photoPath) + years.mapNotNull { it.memoryPhotoPath }).forEach { photos.deletePhoto(it) }
+        }
         return AppResult.Success(Unit)
     }
 }
@@ -193,6 +206,8 @@ data class InspirationDraft(
     val photoPath: String? = null,
     val url: String = "",
     val notes: String = "",
+    val date: LocalDate? = null,
+    val place: String = "",
 )
 
 class SaveInspirationUseCase @Inject constructor(
@@ -215,6 +230,8 @@ class SaveInspirationUseCase @Inject constructor(
             draft.notes.trim(),
             existing?.createdAt ?: now,
             now,
+            date = draft.date,
+            place = draft.place.trim(),
         )
         traditions.saveInspiration(inspiration)
         return AppResult.Success(inspiration)
@@ -222,44 +239,17 @@ class SaveInspirationUseCase @Inject constructor(
 }
 
 class DeleteInspirationUseCase @Inject constructor(private val traditions: TraditionRepository, private val photos: PhotoRepository) {
+    /** Comme pour les traditions : archivée si elle a déjà été faite un Noël, sinon supprimée. */
     suspend operator fun invoke(id: String): AppResult<Unit> {
         val inspiration = traditions.getInspiration(id) ?: return AppResult.Failure(AppError.NotFound)
-        traditions.deleteInspiration(id)
-        inspiration.photoPath?.let { photos.deletePhoto(it) }
-        return AppResult.Success(Unit)
-    }
-}
-
-/** Vu / fait pendant ce Noël (chaque année repart à zéro). */
-class SetInspirationDoneUseCase @Inject constructor(private val traditions: TraditionRepository, private val guard: EditionGuard) {
-    suspend operator fun invoke(editionId: String, inspirationId: String, done: Boolean): AppResult<Unit> {
-        guard.check(editionId)?.let { return AppResult.Failure(it) }
-        traditions.setDone(editionId, inspirationId, done)
-        return AppResult.Success(Unit)
-    }
-}
-
-/** Date prévue d'une tradition pour un Noël ; elle passe au programme si besoin. */
-class SetTraditionDateUseCase @Inject constructor(
-    private val traditions: TraditionRepository,
-    private val guard: EditionGuard,
-    private val time: TimeProvider,
-    private val ids: IdGenerator,
-) {
-    suspend operator fun invoke(editionId: String, traditionId: String, date: LocalDate?): AppResult<Unit> {
-        guard.check(editionId)?.let { return AppResult.Failure(it) }
-        val existing = traditions.getYear(editionId, traditionId)
-        if (existing == null && date == null) return AppResult.Success(Unit)
-        val year = existing ?: TraditionYear(ids.newId(), editionId, traditionId, false, null, "", time.now())
-        traditions.saveYear(year.copy(date = date))
-        return AppResult.Success(Unit)
-    }
-}
-
-class SetInspirationDateUseCase @Inject constructor(private val traditions: TraditionRepository, private val guard: EditionGuard) {
-    suspend operator fun invoke(editionId: String, inspirationId: String, date: LocalDate?): AppResult<Unit> {
-        guard.check(editionId)?.let { return AppResult.Failure(it) }
-        traditions.setInspirationDate(editionId, inspirationId, date)
+        val years = traditions.getInspirationYearsOf(id)
+        if (years.any { it.done }) {
+            years.filterNot { it.done }.forEach { traditions.deleteInspirationYear(it.id) }
+            traditions.saveInspiration(inspiration.copy(archived = true))
+        } else {
+            traditions.deleteInspiration(id)
+            (listOfNotNull(inspiration.photoPath) + years.mapNotNull { it.memoryPhotoPath }).forEach { photos.deletePhoto(it) }
+        }
         return AppResult.Success(Unit)
     }
 }

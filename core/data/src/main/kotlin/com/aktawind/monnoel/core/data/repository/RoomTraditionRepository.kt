@@ -1,15 +1,13 @@
 package com.aktawind.monnoel.core.data.repository
 
 import com.aktawind.monnoel.core.database.dao.TraditionDao
-import com.aktawind.monnoel.core.database.entity.InspirationDateEntity
-import com.aktawind.monnoel.core.database.entity.InspirationDoneEntity
 import com.aktawind.monnoel.core.database.entity.asEntity
 import com.aktawind.monnoel.core.database.entity.asModel
 import com.aktawind.monnoel.core.domain.traditions.TraditionRepository
 import com.aktawind.monnoel.core.model.Inspiration
+import com.aktawind.monnoel.core.model.InspirationYear
 import com.aktawind.monnoel.core.model.Tradition
 import com.aktawind.monnoel.core.model.TraditionYear
-import java.time.LocalDate
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -50,21 +48,16 @@ class RoomTraditionRepository @Inject constructor(private val dao: TraditionDao)
 
     override suspend fun deleteInspiration(id: String) = dao.deleteInspiration(id)
 
-    override fun observeDone(editionId: String) = dao.observeDone(editionId).map { it.toSet() }
+    override fun observeInspirationYears(editionId: String) = dao.observeInspirationYears(editionId).map { l -> l.map { it.asModel() } }
 
-    override suspend fun setDone(editionId: String, inspirationId: String, done: Boolean) {
-        if (done) dao.insertDone(listOf(InspirationDoneEntity(editionId, inspirationId))) else dao.deleteDone(editionId, inspirationId)
-    }
+    override fun observeAllInspirationYears() = dao.observeAllInspirationYears().map { l -> l.map { it.asModel() } }
 
-    override fun observeInspirationDates(editionId: String) = dao.observeInspirationDates(editionId).map { list ->
-        list.mapNotNull { e -> runCatching { LocalDate.parse(e.date) }.getOrNull()?.let { e.inspirationId to it } }.toMap()
-    }
+    override suspend fun getInspirationYear(editionId: String, inspirationId: String) =
+        dao.getInspirationYear(editionId, inspirationId)?.asModel()
 
-    override suspend fun setInspirationDate(editionId: String, inspirationId: String, date: LocalDate?) {
-        if (date == null) {
-            dao.deleteInspirationDate(editionId, inspirationId)
-        } else {
-            dao.insertInspirationDates(listOf(InspirationDateEntity(editionId, inspirationId, date.toString())))
-        }
-    }
+    override suspend fun getInspirationYearsOf(inspirationId: String) = dao.getInspirationYearsOf(inspirationId).map { it.asModel() }
+
+    override suspend fun saveInspirationYear(year: InspirationYear) = dao.upsertInspirationYear(year.asEntity())
+
+    override suspend fun deleteInspirationYear(id: String) = dao.deleteInspirationYear(id)
 }

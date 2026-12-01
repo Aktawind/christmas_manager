@@ -14,9 +14,11 @@ import com.aktawind.monnoel.core.domain.traditions.CraftRepository
 import com.aktawind.monnoel.core.domain.traditions.DeleteCraftSupplyUseCase
 import com.aktawind.monnoel.core.domain.traditions.DeleteCraftUseCase
 import com.aktawind.monnoel.core.domain.traditions.DuplicateCraftUseCase
+import com.aktawind.monnoel.core.domain.traditions.ProgramKind
+import com.aktawind.monnoel.core.domain.traditions.ProgramMemory
 import com.aktawind.monnoel.core.domain.traditions.SaveCraftSupplyUseCase
 import com.aktawind.monnoel.core.domain.traditions.SaveCraftUseCase
-import com.aktawind.monnoel.core.domain.traditions.SetCraftResultPhotoUseCase
+import com.aktawind.monnoel.core.domain.traditions.SaveProgramMemoryUseCase
 import com.aktawind.monnoel.core.domain.traditions.SetCraftStatusUseCase
 import com.aktawind.monnoel.core.domain.traditions.SetCraftSupplyBoughtUseCase
 import com.aktawind.monnoel.core.model.ChristmasEdition
@@ -46,6 +48,7 @@ data class CraftEditUiState(
     val edition: ChristmasEdition? = null,
     val status: CraftStatus? = null,
     val resultPhotoPath: String? = null,
+    val memoryNote: String = "",
     /** Fournitures achetées pour ce Noël. */
     val bought: Set<String> = emptySet(),
     /** Années où il a été terminé. */
@@ -71,7 +74,7 @@ class CraftEditViewModel @Inject constructor(
     private val saveSupply: SaveCraftSupplyUseCase,
     private val deleteSupply: DeleteCraftSupplyUseCase,
     private val setStatus: SetCraftStatusUseCase,
-    private val setResultPhoto: SetCraftResultPhotoUseCase,
+    private val saveMemory: SaveProgramMemoryUseCase,
     private val setBought: SetCraftSupplyBoughtUseCase,
     private val duplicateCraft: DuplicateCraftUseCase,
     @ApplicationScope appScope: CoroutineScope,
@@ -105,10 +108,13 @@ class CraftEditViewModel @Inject constructor(
                 it.copy(
                     loading = false,
                     edition = edition,
-                    form = craft?.let { c -> CraftDraft(c.title, c.category, c.photoPath, c.tutorialUrl, c.notes) } ?: CraftDraft(""),
+                    form =
+                    craft?.let { c -> CraftDraft(c.title, c.category, c.photoPath, c.tutorialUrl, c.notes, c.date, c.place) }
+                        ?: CraftDraft(""),
                     supplies = supplies.map { s -> SupplyForm(s.id, s.name, s.priceCents) },
                     status = year?.status,
                     resultPhotoPath = year?.resultPhotoPath,
+                    memoryNote = year?.memoryNote.orEmpty(),
                     bought = bought,
                     history = history,
                 )
@@ -118,7 +124,10 @@ class CraftEditViewModel @Inject constructor(
 
     fun update(transform: CraftDraft.() -> CraftDraft) = state.update { it.copy(form = it.form.transform()) }
 
-    fun setStatus(status: CraftStatus?) = state.update { it.copy(status = status) }
+    /** Au programme cette année (un bricolage déjà fait le reste). */
+    fun setPlanned(planned: Boolean) = state.update {
+        it.copy(status = if (planned) it.status ?: CraftStatus.PLANNED else null)
+    }
 
     fun addSupply(name: String, priceCents: Long?) {
         if (name.isBlank()) return
@@ -130,10 +139,6 @@ class CraftEditViewModel @Inject constructor(
     fun toggleBought(id: String) = state.update { it.copy(bought = if (id in it.bought) it.bought - id else it.bought + id) }
 
     fun importPhoto(uri: String) = import(uri) { path -> update { copy(photoPath = path) } }
-
-    fun importResultPhoto(uri: String) = import(uri) { path -> state.update { it.copy(resultPhotoPath = path) } }
-
-    fun removeResultPhoto() = state.update { it.copy(resultPhotoPath = null) }
 
     private fun import(uri: String, onImported: (String) -> Unit) = viewModelScope.launch {
         when (val result = photos.importPhoto(uri)) {
@@ -159,13 +164,22 @@ class CraftEditViewModel @Inject constructor(
         current.supplies.forEach { saveSupply(it.id, craft.id, it.name, it.priceCents) }
         val edition = current.edition
         if (edition != null && current.canEditYear) {
-            setStatus(edition.id, craft.id, current.status)
-            if (current.status != null) setResultPhoto(edition.id, craft.id, current.resultPhotoPath)
+            if (current.status == null) {
+                setStatus(edition.id, craft.id, null)
+            } else {
+                val memory =
+                    ProgramMemory(
+                        current.status == CraftStatus.DONE,
+                        current.resultPhotoPath,
+                        current.memoryNote,
+                    )
+                saveMemory(ProgramKind.CRAFT, edition.id, craft.id, memory)
+            }
             val bought = current.bought.intersect(kept)
             (bought - originalBought).forEach { setBought(edition.id, it, true) }
             (originalBought.intersect(kept) - bought).forEach { setBought(edition.id, it, false) }
         }
-        drafts.committed(current.form.photoPath, current.resultPhotoPath.takeIf { current.status != null && current.canEditYear })
+        drafts.committed(current.form.photoPath)
         state.update { it.copy(busy = false, done = true) }
     }
 

@@ -71,6 +71,14 @@ class YearBudgetTest {
             ),
             supplies = listOf(AdventSupply("s", "c", "Sachets", 24, 600, false, 0)),
             meals = listOf(meal(12_000, LocalDate.of(2026, 12, 24)), meal(8_000, LocalDate.of(2026, 11, 1))),
+            dishes = listOf(
+                com.aktawind.monnoel.core.model.MealDish(
+                    "d1", "m12000", com.aktawind.monnoel.core.model.CourseType.MAIN, null, "Chapon", null, "", false, false, 0, t, 3_500,
+                ),
+                com.aktawind.monnoel.core.model.MealDish(
+                    "d2", "m8000", com.aktawind.monnoel.core.model.CourseType.DESSERT, null, "Bûche", null, "", false, false, 0, t, 2_000,
+                ),
+            ),
             expenses = listOf(
                 Expense("x1", "e", "Sapin", 4_500, ExpenseCategory.TREE, true, "", t, t),
                 Expense("x2", "e", "Guirlandes", 1_500, ExpenseCategory.DECORATION, false, "", t, t),
@@ -87,19 +95,18 @@ class YearBudgetTest {
         assertEquals(1_900, advent.plannedCents)
         assertEquals(500, advent.spentCents)
         assertNull(advent.overCents)
-        // Le repas du 24 décembre n'est pas encore « dépensé ».
+        // Repas : prévu = coûts estimés (même avant la date), dépensé = coûts réels des plats.
         assertEquals(20_000, budget.post(BudgetPost.MEALS).plannedCents)
-        assertEquals(8_000, budget.post(BudgetPost.MEALS).spentCents)
+        assertEquals(20_000, budget.post(BudgetPost.MEALS).budgetCents)
+        assertEquals(5_500, budget.post(BudgetPost.MEALS).spentCents)
         assertEquals(6_000, budget.post(BudgetPost.OTHER).plannedCents)
         assertEquals(4_500, budget.post(BudgetPost.OTHER).spentCents)
         assertEquals(33_900, budget.plannedCents)
         assertEquals(26_100, budget.marginCents)
         // « Prévu » à l'écran : le budget global, sinon la somme des enveloppes et budgets.
         assertEquals(60_000, budget.expectedCents)
-        assertEquals(9_000, computeYearBudget(edition.copy(plannedBudgetCents = null), source, LocalDate.of(2026, 11, 16)).expectedCents)
+        assertEquals(29_000, computeYearBudget(edition.copy(plannedBudgetCents = null), source, LocalDate.of(2026, 11, 16)).expectedCents)
         assertEquals(false, gifts.isOverSpent)
-        // Le jour du repas, il compte comme dépensé.
-        assertEquals(20_000, computeYearBudget(edition, source, LocalDate.of(2026, 12, 24)).post(BudgetPost.MEALS).spentCents)
     }
 
     @Test

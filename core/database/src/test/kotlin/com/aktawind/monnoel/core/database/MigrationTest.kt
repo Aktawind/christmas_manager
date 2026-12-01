@@ -104,7 +104,7 @@ class MigrationTest {
     @Test
     fun `toutes les migrations depuis la v0_1_0`() {
         helper.createDatabase(dbName, 1).close()
-        helper.runMigrationsAndValidate(dbName, 20, true, *Migrations.ALL).close()
+        helper.runMigrationsAndValidate(dbName, 21, true, *Migrations.ALL).close()
     }
 
     @Test
@@ -470,6 +470,83 @@ class MigrationTest {
             db.query("SELECT COUNT(*) FROM journal_entry").use { c ->
                 c.moveToFirst()
                 assertEquals(0, c.getInt(0))
+            }
+        }
+    }
+
+    @Test
+    fun `migration 20 vers 21 unifie traditions, inspirations et bricolages`() {
+        helper.createDatabase(dbName, 20).use { db ->
+            listOf(
+                "INSERT INTO christmas_edition (id, year, status, planned_budget_cents, created_at, updated_at) VALUES ('e', 2026, 'ACTIVE', NULL, 1, 1)",
+                "INSERT INTO inspiration VALUES ('grinch', 'CARTOON', 'Le Grinch', NULL, '', '', 1, 1)",
+                "INSERT INTO inspiration VALUES ('act', 'ACTIVITY', 'Luge', NULL, '', '', 1, 1)",
+                "INSERT INTO inspiration VALUES ('livre', 'BOOK', 'Contes', NULL, '', '', 1, 1)",
+                "INSERT INTO inspiration_done VALUES ('e', 'grinch')",
+                "INSERT INTO inspiration_date VALUES ('e', 'grinch', '2026-12-19')",
+                "INSERT INTO inspiration_date VALUES ('e', 'livre', '2026-12-20')",
+                "INSERT INTO decor_idea VALUES ('d', '', 'photos/d.jpg', '', 'Table dorée', 'TABLE', 1, 1, 1)",
+                "INSERT INTO craft VALUES ('c', 'Couronne', NULL, 'DECORATION', '', '', 1, 1)",
+                "INSERT INTO craft_year VALUES ('cy', 'e', 'c', 'IN_PROGRESS', NULL, 1)",
+            ).forEach(db::execSQL)
+        }
+        helper.runMigrationsAndValidate(dbName, 21, true, Migrations.MIGRATION_20_21).use { db ->
+            fun rows(sql: String) = db.query(sql).use { c ->
+                buildList { while (c.moveToNext()) add((0 until c.columnCount).joinToString("|") { c.getString(it) ?: "null" }) }
+            }
+            assertEquals(
+                listOf("d|DECORATION|Idée déco|Table dorée", "grinch|FILM|Le Grinch|", "livre|BOOK|Contes|"),
+                rows("SELECT id, kind, title, notes FROM inspiration ORDER BY id"),
+            )
+            assertEquals(
+                listOf("grinch|1|2026-12-19", "livre|0|2026-12-20"),
+                rows("SELECT inspiration_id, done, date FROM inspiration_year ORDER BY inspiration_id"),
+            )
+            assertEquals(listOf("PLANNED|"), rows("SELECT status, memory_note FROM craft_year"))
+        }
+    }
+
+    @Test
+    fun `migration 21 vers 22 ajoute un lieu vide au programme`() {
+        helper.createDatabase(dbName, 21).use { db ->
+            listOf(
+                "INSERT INTO christmas_edition (id, year, status, planned_budget_cents, created_at, updated_at) " +
+                    "VALUES ('e', 2026, 'ACTIVE', NULL, 1, 1)",
+                "INSERT INTO tradition VALUES ('t', 'Illuminations', NULL, 'OUTINGS', 'ADVENT', '', 0, 1, 1, 0)",
+                "INSERT INTO tradition_year VALUES ('ty', 'e', 't', 0, NULL, '', 1, '2026-12-12')",
+            ).forEach(db::execSQL)
+        }
+        helper.runMigrationsAndValidate(dbName, 22, true, Migrations.MIGRATION_21_22).use { db ->
+            db.query("SELECT date, place FROM tradition_year").use { c ->
+                c.moveToFirst()
+                assertEquals("2026-12-12", c.getString(0))
+                assertEquals("", c.getString(1))
+            }
+        }
+    }
+
+    @Test
+    fun `migration 22 vers 23 met la date et le lieu sur la tradition`() {
+        helper.createDatabase(dbName, 22).use { db ->
+            listOf(
+                "INSERT INTO christmas_edition (id, year, status, planned_budget_cents, created_at, updated_at) " +
+                    "VALUES ('a', 2025, 'ARCHIVED', NULL, 1, 1)",
+                "INSERT INTO christmas_edition (id, year, status, planned_budget_cents, created_at, updated_at) " +
+                    "VALUES ('b', 2026, 'ACTIVE', NULL, 1, 1)",
+                "INSERT INTO tradition VALUES ('t', 'Illuminations', NULL, 'OUTINGS', 'ADVENT', '', 0, 1, 1, 0)",
+                "INSERT INTO tradition VALUES ('u', 'Lutin', NULL, 'HOME', 'ADVENT', '', 0, 1, 1, 0)",
+                "INSERT INTO tradition_year VALUES ('y1', 'a', 't', 1, NULL, '', 1, '2025-12-10', 'Lyon')",
+                "INSERT INTO tradition_year VALUES ('y2', 'b', 't', 0, NULL, '', 1, '2026-12-12', 'Valencin')",
+            ).forEach(db::execSQL)
+        }
+        helper.runMigrationsAndValidate(dbName, 23, true, Migrations.MIGRATION_22_23).use { db ->
+            db.query("SELECT id, date, place FROM tradition ORDER BY id").use { c ->
+                c.moveToFirst()
+                assertEquals("2026-12-12", c.getString(1))
+                assertEquals("Valencin", c.getString(2))
+                c.moveToNext()
+                assertEquals(null, c.getString(1))
+                assertEquals("", c.getString(2))
             }
         }
     }

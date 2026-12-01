@@ -15,7 +15,6 @@ import com.aktawind.monnoel.core.backup.format.CraftDto
 import com.aktawind.monnoel.core.backup.format.CraftSupplyBoughtDto
 import com.aktawind.monnoel.core.backup.format.CraftSupplyDto
 import com.aktawind.monnoel.core.backup.format.CraftYearDto
-import com.aktawind.monnoel.core.backup.format.DecorIdeaDto
 import com.aktawind.monnoel.core.backup.format.DismissedSuggestionDto
 import com.aktawind.monnoel.core.backup.format.EditionDto
 import com.aktawind.monnoel.core.backup.format.ExpenseDto
@@ -23,9 +22,8 @@ import com.aktawind.monnoel.core.backup.format.GiftCategoryDto
 import com.aktawind.monnoel.core.backup.format.GiftIdeaDto
 import com.aktawind.monnoel.core.backup.format.IdeaPersonDto
 import com.aktawind.monnoel.core.backup.format.IdeaRequestDto
-import com.aktawind.monnoel.core.backup.format.InspirationDateDto
-import com.aktawind.monnoel.core.backup.format.InspirationDoneDto
 import com.aktawind.monnoel.core.backup.format.InspirationDto
+import com.aktawind.monnoel.core.backup.format.InspirationYearDto
 import com.aktawind.monnoel.core.backup.format.JournalEntryDto
 import com.aktawind.monnoel.core.backup.format.JournalPhotoDto
 import com.aktawind.monnoel.core.backup.format.MealDishDto
@@ -33,6 +31,7 @@ import com.aktawind.monnoel.core.backup.format.MealDto
 import com.aktawind.monnoel.core.backup.format.MealPersonDto
 import com.aktawind.monnoel.core.backup.format.PersonBudgetDto
 import com.aktawind.monnoel.core.backup.format.PersonDto
+import com.aktawind.monnoel.core.backup.format.PersonGiftsDoneDto
 import com.aktawind.monnoel.core.backup.format.PlannedGiftDto
 import com.aktawind.monnoel.core.backup.format.ProductionDto
 import com.aktawind.monnoel.core.backup.format.RecipeCategoryDto
@@ -127,24 +126,26 @@ class BackupDataSourceTest {
                 ),
             ),
             mealPersons = listOf(MealPersonDto("m", "p")),
-            traditions = listOf(TraditionDto("tr", "Lutin farceur", null, "HOME", "ADVENT", "", true, 1L, 1L)),
+            traditions = listOf(
+                TraditionDto("tr", "Lutin farceur", null, "HOME", "ADVENT", "", true, 1L, 1L),
+                TraditionDto("old", "Ancienne", null, "HOME", "ADVENT", "", false, 1L, 1L, archived = true),
+            ),
             traditionPersons = listOf(TraditionPersonDto("tr", "p")),
             traditionYears = listOf(TraditionYearDto("ty", "e", "tr", true, "photos/ty.jpg", "Magique", 1L, "2026-12-06")),
             inspirations = listOf(InspirationDto("in", "FILM", "Le Pôle Express", null, "", "", 1L, 1L)),
-            inspirationsDone = listOf(InspirationDoneDto("e", "in")),
-            inspirationDates = listOf(InspirationDateDto("e", "in", "2026-12-20")),
+            inspirationYears = listOf(InspirationYearDto("iy", "e", "in", true, "photos/iy.jpg", "Génial", "2026-12-20", 1L)),
+            personsGiftsDone = listOf(PersonGiftsDoneDto("e", "p")),
             journalEntries = listOf(JournalEntryDto("j", "e", "Tom a mis l'étoile", "2026-12-06", true, 1L, 1L)),
             journalPhotos = listOf(JournalPhotoDto("j-0", "j", "photos/j.jpg", 0)),
             specialDates = listOf(SpecialDateDto("sd", 12, 13, "Sainte-Lucie", "🕯️")),
             crafts = listOf(CraftDto("cr", "Couronne", "photos/cr.jpg", "DECORATION", "https://tuto", "", 1L, 1L)),
             craftSupplies = listOf(CraftSupplyDto("cs", "cr", "Ruban", 450, 0), CraftSupplyDto("cs2", "cr", "Colle", null, 1)),
-            craftYears = listOf(CraftYearDto("cy", "e", "cr", "DONE", "photos/cy.jpg", 1L)),
+            craftYears = listOf(CraftYearDto("cy", "e", "cr", "DONE", "photos/cy.jpg", 1L, "Réussi", "2026-12-12")),
             craftSuppliesBought = listOf(CraftSupplyBoughtDto("e", "cs")),
-            decorIdeas = listOf(DecorIdeaDto("de", "Table dorée", "photos/de.jpg", "", "Joli", "TABLE", true, 1L, 1L)),
             ideaRequests = listOf(IdeaRequestDto("r", "e", "TO_SEND", "p", null, "Collègues", "t", 1L)),
             whispers = listOf(WhisperDto("w", "e", "p", "Montre", 8_000, "", "p", "Léa Martin", false, "", 1L, 1L, "photos/w.jpg")),
             expenses = listOf(ExpenseDto("x", "e", "Sapin", 4_500, "TREE", true, "", 1L, 1L)),
-            mealDishes = listOf(MealDishDto("d", "m", "DESSERT", "r", "Bûche", "photos/rd.jpg", "Mamie", true, false, 0, 1L)),
+            mealDishes = listOf(MealDishDto("d", "m", "DESSERT", "r", "Bûche", "photos/rd.jpg", "Mamie", true, false, 0, 1L, 2_400)),
             dismissedSuggestions = listOf(DismissedSuggestionDto("e", "SUPPLY_BUY:s")),
             adventTemplates = listOf(AdventTemplateDto("t", "Modèle lutin", "Lutin", "", 24, 1L)),
             adventTemplateBoxes = listOf(AdventTemplateBoxDto("tb", "t", 3, "GAME", "Énigme", null, "", "", "")),
