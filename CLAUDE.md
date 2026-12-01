@@ -39,6 +39,9 @@ après année. Ambiance chaleureuse et féérique, jamais « outil de gestion de
   (d'après `monnoel.version`) et publie l'APK signé dans les Releases avec les notes de
   version. La session cloud ne peut pas pousser de tag (403) : ne pas essayer.
 - Juste après une publication : passer `monnoel.version` à la version suivante sur `develop`.
+- Juste après une publication, **fusionner `main` dans `develop`** (`git merge --no-ff origin/main`) :
+  sinon le commit de fusion de `main` donne à l'APK publié un `versionCode` plus grand que celui
+  des APK de test suivants, et Android refuse de les installer (« version plus récente déjà installée »).
 - Versionnage SemVer `0.x.y` jusqu'à la v1.0.0. `versionName` = version du tag
   (`0.2.0-dev+<sha>` sur develop). `versionCode` = nombre de commits
   (`git rev-list --count HEAD`) : toujours croissant, donc un APK develop et un APK
