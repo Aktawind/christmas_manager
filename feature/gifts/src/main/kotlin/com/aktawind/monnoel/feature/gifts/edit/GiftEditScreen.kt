@@ -75,7 +75,8 @@ fun GiftEditRoute(onDone: () -> Unit, onOpenCopy: (GiftEditDestination) -> Unit,
     val copyTitle = stringResource(com.aktawind.monnoel.core.ui.R.string.copy_title, form.title)
     val isGift = form.kind == GiftItemKind.GIFT
     val isIdea = form.kind == GiftItemKind.IDEA
-    val isWhisper = form.kind == GiftItemKind.WHISPER
+    // Une idée soufflée et un cadeau reçu ont les mêmes champs (pour qui, de la part de qui).
+    val isWhisper = form.kind.isWhisperLike
 
     EditorScaffold(
         title = stringResource(form.kind.title(state.isNew)),
@@ -407,6 +408,7 @@ internal val GiftItemKind.label: Int
         GiftItemKind.GIFT -> R.string.item_kind_gift
         GiftItemKind.IDEA -> R.string.item_kind_idea
         GiftItemKind.WHISPER -> R.string.item_kind_whisper
+        GiftItemKind.RECEIVED -> R.string.item_kind_received
     }
 
 internal val GiftItemKind.emoji: String
@@ -414,10 +416,12 @@ internal val GiftItemKind.emoji: String
         GiftItemKind.GIFT -> "🎁"
         GiftItemKind.IDEA -> "💡"
         GiftItemKind.WHISPER -> "🤫"
+        GiftItemKind.RECEIVED -> "🎀"
     }
 
 private fun GiftItemKind.title(isNew: Boolean): Int = when (this) {
     GiftItemKind.GIFT -> if (isNew) R.string.gift_new_title else R.string.gift_edit_title
     GiftItemKind.IDEA -> if (isNew) R.string.idea_new_title else R.string.idea_edit_title
     GiftItemKind.WHISPER -> R.string.whisper_dialog_title
+    GiftItemKind.RECEIVED -> R.string.received_dialog_title
 }

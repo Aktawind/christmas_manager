@@ -48,6 +48,7 @@ fun PersonRoute(
     onNewIdea: (String) -> Unit,
     onOpenWhisper: (String) -> Unit,
     onNewWhisper: (String) -> Unit,
+    onNewReceived: (String) -> Unit,
     viewModel: PersonViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -140,6 +141,7 @@ fun PersonRoute(
             state,
             onOpen = onOpenWhisper,
             onNew = { onNewWhisper(person.id) },
+            onNewReceived = { onNewReceived(person.id) },
             onDelete = { viewModel.deleteWhisper(it) },
         )
 

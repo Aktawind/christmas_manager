@@ -550,4 +550,27 @@ class MigrationTest {
             }
         }
     }
+
+    @Test
+    fun `migration 23 vers 24 ajoute la date annuelle et la couverture`() {
+        helper.createDatabase(dbName, 23).use { db ->
+            listOf(
+                "INSERT INTO christmas_edition (id, year, status, planned_budget_cents, created_at, updated_at) " +
+                    "VALUES ('e', 2026, 'ACTIVE', NULL, 1, 1)",
+                "INSERT INTO tradition VALUES ('t', 'Illuminations', NULL, 'OUTINGS', 'ADVENT', '', 0, 1, 1, 0, '2026-12-12', 'Valencin')",
+            ).forEach(db::execSQL)
+        }
+        helper.runMigrationsAndValidate(dbName, 24, true, Migrations.MIGRATION_23_24).use { db ->
+            db.query("SELECT date_yearly, place FROM tradition").use { c ->
+                c.moveToFirst()
+                assertEquals(0, c.getInt(0))
+                assertEquals("Valencin", c.getString(1))
+            }
+            db.query("SELECT cover_photo_path, cover_text FROM christmas_edition").use { c ->
+                c.moveToFirst()
+                assertEquals(null, c.getString(0))
+                assertEquals("", c.getString(1))
+            }
+        }
+    }
 }

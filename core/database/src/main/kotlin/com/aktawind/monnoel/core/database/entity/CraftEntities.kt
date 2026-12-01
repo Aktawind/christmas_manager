@@ -26,6 +26,8 @@ data class CraftEntity(
     @ColumnInfo(defaultValue = "0") val archived: Boolean = false,
     val date: String? = null,
     @ColumnInfo(defaultValue = "''") val place: String = "",
+    @ColumnInfo(name = "date_yearly", defaultValue = "0") val dateYearly: Boolean = false,
+
 )
 
 @Entity(
@@ -95,6 +97,7 @@ fun CraftEntity.asModel() = Craft(
     archived,
     date?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
     place,
+    dateYearly,
 )
 
 fun Craft.asEntity() = CraftEntity(
@@ -109,6 +112,7 @@ fun Craft.asEntity() = CraftEntity(
     archived,
     date?.toString(),
     place,
+    dateYearly,
 )
 
 fun CraftSupplyEntity.asModel() = CraftSupply(id, craftId, name, priceCents, sortOrder)

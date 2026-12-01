@@ -27,15 +27,23 @@ import com.aktawind.monnoel.feature.gifts.components.DeleteCross
 
 /** Fiche d'une personne : les idées soufflées pour elle, et de la part de qui, pour le Noël affiché. */
 @Composable
-internal fun WhisperSections(state: PersonUiState, onOpen: (String) -> Unit, onNew: () -> Unit, onDelete: (String) -> Unit) {
+internal fun WhisperSections(
+    state: PersonUiState,
+    onOpen: (String) -> Unit,
+    onNew: () -> Unit,
+    onNewReceived: () -> Unit,
+    onDelete: (String) -> Unit,
+) {
     state.person ?: return
     val edition = state.edition ?: return
     val secondary = LocalMonNoelColors.current.secondaryText
     val names = state.persons.associate { it.id to it.displayName }
 
+    // Les idées soufflées pas encore reçues ; les cadeaux reçus ont leur propre section.
+    val pending = state.whispersFor.filterNot { it.received }
     SectionTitle(stringResource(R.string.whispers_for_title, edition.year))
-    if (state.whispersFor.isEmpty()) Text(stringResource(R.string.whispers_none), color = secondary)
-    state.whispersFor.forEach { w ->
+    if (pending.isEmpty()) Text(stringResource(R.string.whispers_none), color = secondary)
+    pending.forEach { w ->
         val duplicates =
             whisperDuplicates(state.editionWhispers, w.editionId, w.recipientId, w.title, w.givenToPersonId, w.givenToName, w.id)
         WhisperRow(
@@ -55,10 +63,36 @@ internal fun WhisperSections(state: PersonUiState, onOpen: (String) -> Unit, onN
     if (!state.readOnly) {
         OutlinedButton(onClick = onNew) { Text(stringResource(R.string.whisper_add)) }
     }
+
+    val received = state.whispersFor.filter { it.received }
+    SectionTitle(stringResource(R.string.received_title, edition.year))
+    if (received.isEmpty()) Text(stringResource(R.string.received_none), color = secondary)
+    received.forEach { w ->
+        WhisperRow(
+            title = w.title,
+            detail = stringResource(R.string.whisper_given_to, w.givenToPersonId?.let(names::get) ?: w.givenToName),
+            warning = null,
+            photoPath = w.photoPath,
+            placeholder = "🎀",
+            onClick = { onOpen(w.id) },
+            onDelete = if (state.readOnly) null else ({ onDelete(w.id) }),
+        )
+    }
+    if (!state.readOnly) {
+        OutlinedButton(onClick = onNewReceived) { Text(stringResource(R.string.received_add)) }
+    }
 }
 
 @Composable
-private fun WhisperRow(title: String, detail: String, warning: String?, photoPath: String?, onClick: () -> Unit, onDelete: (() -> Unit)?) {
+private fun WhisperRow(
+    title: String,
+    detail: String,
+    warning: String?,
+    photoPath: String?,
+    onClick: () -> Unit,
+    onDelete: (() -> Unit)?,
+    placeholder: String = "🤫",
+) {
     val colors = LocalMonNoelColors.current
     Column(Modifier.fillMaxWidth()) {
         Row(
@@ -66,7 +100,7 @@ private fun WhisperRow(title: String, detail: String, warning: String?, photoPat
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            PhotoImage(photoPath, null, size = 44.dp, shape = MaterialTheme.shapes.small, placeholder = "🤫")
+            PhotoImage(photoPath, null, size = 44.dp, shape = MaterialTheme.shapes.small, placeholder = placeholder)
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.bodyLarge)
                 if (detail.isNotBlank()) Text(detail, style = MaterialTheme.typography.bodySmall, color = colors.secondaryText)

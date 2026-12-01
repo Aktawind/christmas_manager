@@ -60,3 +60,20 @@ class DeleteJournalEntryUseCase @Inject constructor(private val journal: Journal
 
 /** Les moments dans l'ordre du livre : datés d'abord (chronologiques), puis les autres. */
 fun List<JournalEntry>.inBookOrder(): List<JournalEntry> = sortedWith(compareBy({ it.date ?: LocalDate.MAX }, { it.createdAt }))
+
+/**
+ * La couverture du livre d'un Noël : une photo et une petite phrase. Modifiable même pour un
+ * Noël archivé (comme le journal). L'ancienne photo de couverture est supprimée si on la change.
+ */
+class SetBookCoverUseCase @Inject constructor(
+    private val editions: EditionRepository,
+    private val photos: PhotoRepository,
+    private val time: TimeProvider,
+) {
+    suspend operator fun invoke(editionId: String, photoPath: String?, text: String): AppResult<Unit> {
+        val edition = editions.getById(editionId) ?: return AppResult.Failure(AppError.NotFound)
+        edition.coverPhotoPath?.takeIf { it != photoPath }?.let { photos.deletePhoto(it) }
+        editions.update(edition.copy(coverPhotoPath = photoPath, coverText = text.trim(), updatedAt = time.now()))
+        return AppResult.Success(Unit)
+    }
+}

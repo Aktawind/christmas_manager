@@ -118,13 +118,24 @@ class SetItemInfoUseCase @Inject constructor(
     private val traditions: TraditionRepository,
     private val crafts: CraftRepository,
 ) {
-    suspend operator fun invoke(kind: ProgramKind, itemId: String, date: LocalDate?, place: String): AppResult<Unit> {
+    suspend operator fun invoke(
+        kind: ProgramKind,
+        itemId: String,
+        date: LocalDate?,
+        place: String,
+        yearly: Boolean = false,
+    ): AppResult<Unit> {
         val clean = place.trim()
+        val repeat = yearly && date != null
         when (kind) {
-            ProgramKind.TRADITION -> traditions.getTradition(itemId)?.let { traditions.saveTradition(it.copy(date = date, place = clean)) }
+            ProgramKind.TRADITION -> traditions.getTradition(itemId)?.let {
+                traditions.saveTradition(it.copy(date = date, place = clean, dateYearly = repeat))
+            }
             ProgramKind.INSPIRATION ->
-                traditions.getInspiration(itemId)?.let { traditions.saveInspiration(it.copy(date = date, place = clean)) }
-            ProgramKind.CRAFT -> crafts.getCraft(itemId)?.let { crafts.saveCraft(it.copy(date = date, place = clean)) }
+                traditions.getInspiration(itemId)?.let {
+                    traditions.saveInspiration(it.copy(date = date, place = clean, dateYearly = repeat))
+                }
+            ProgramKind.CRAFT -> crafts.getCraft(itemId)?.let { crafts.saveCraft(it.copy(date = date, place = clean, dateYearly = repeat)) }
         } ?: return AppResult.Failure(AppError.NotFound)
         return AppResult.Success(Unit)
     }

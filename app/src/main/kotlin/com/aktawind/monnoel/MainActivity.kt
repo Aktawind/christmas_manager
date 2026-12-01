@@ -28,6 +28,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.aktawind.monnoel.core.designsystem.theme.MonNoelTheme
 import com.aktawind.monnoel.core.domain.gifts.PreviewIssue
+import com.aktawind.monnoel.core.model.Ambiance
 import com.aktawind.monnoel.core.model.ThemePreference
 import com.aktawind.monnoel.core.ui.QuickIdeaDialog
 import com.aktawind.monnoel.ui.MonNoelApp
@@ -48,23 +49,28 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) handleShare(intent)
         // La petite musique suit le réglage, et ne joue que quand l'app est à l'écran.
         lifecycleScope.launch {
-            viewModel.music.collect { enabled -> if (enabled && visible) music.play() else music.pause() }
+            viewModel.music.collect { settings ->
+                music.configure(settings.track, settings.volume)
+                if (settings.enabled && visible) music.play() else music.pause()
+            }
         }
         setContent {
             val state by viewModel.uiState.collectAsStateWithLifecycle()
             val ready = state as? MainUiState.Ready ?: return@setContent
-            val dark = when (ready.theme) {
-                ThemePreference.SYSTEM -> isSystemInDarkTheme()
-                ThemePreference.LIGHT -> false
-                ThemePreference.DARK -> true
-            }
+            // La nuit étoilée est toujours sombre ; les autres ambiances suivent le réglage.
+            val dark = ready.ambiance == Ambiance.STARRY ||
+                when (ready.theme) {
+                    ThemePreference.SYSTEM -> isSystemInDarkTheme()
+                    ThemePreference.LIGHT -> false
+                    ThemePreference.DARK -> true
+                }
             // Animations féériques : le réglage de l'app, et rien si Android supprime les animations.
             val systemAnimations = android.provider.Settings.Global.getFloat(
                 contentResolver,
                 android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
                 1f,
             ) != 0f
-            MonNoelTheme(darkTheme = dark, fairyAnimations = ready.fairyAnimations && systemAnimations) {
+            MonNoelTheme(darkTheme = dark, fairyAnimations = ready.fairyAnimations && systemAnimations, ambiance = ready.ambiance) {
                 MonNoelApp(hasEditions = ready.hasEditions)
                 val sharedLoading by viewModel.sharedLoading.collectAsStateWithLifecycle()
                 if (sharedLoading) SharedLoadingDialog(onSkip = viewModel::skipSharedLoading)
@@ -105,7 +111,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         visible = true
-        if (viewModel.music.value) music.play()
+        if (viewModel.music.value.enabled) music.play()
     }
 
     override fun onStop() {

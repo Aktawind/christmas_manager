@@ -49,6 +49,9 @@ data class BookTradition(val tradition: Tradition, val year: TraditionYear)
 
 data class BookCraft(val craft: Craft, val year: CraftYear)
 
+/** Un cadeau reçu : son titre, sa photo et de la part de qui. */
+data class BookReceivedGift(val title: String, val photoPath: String?, val from: String)
+
 /** Le livre d'un Noël : le bilan, le journal et tout ce qui s'est passé cette année-là. */
 data class YearBook(
     val edition: ChristmasEdition,
@@ -64,6 +67,13 @@ data class YearBook(
     val productions: List<Production> = emptyList(),
     val traditions: List<BookTradition>,
     val crafts: List<BookCraft>,
+    /**
+     * La photo de couverture : celle choisie, sinon celle d'un moment ⭐ marquant du journal,
+     * sinon la première photo du journal.
+     */
+    val coverPhotoPath: String? = null,
+    /** Cadeaux reçus, par personne qui les a reçus. */
+    val received: List<Pair<String, List<BookReceivedGift>>> = emptyList(),
     val inspirations: List<Inspiration>,
 )
 
@@ -94,6 +104,7 @@ class ObserveYearBookUseCase @Inject constructor(
     private val journal: JournalRepository,
     private val observeBudgets: ObserveBudgetsUseCase,
     private val persons: com.aktawind.monnoel.core.domain.repository.PersonRepository,
+    private val whispers: com.aktawind.monnoel.core.domain.gifts.WhisperRepository,
 ) {
     operator fun invoke(editionId: String): Flow<YearBook?> {
         val kitchen = combine(
@@ -114,9 +125,10 @@ class ObserveYearBookUseCase @Inject constructor(
             traditions.observeInspirations(),
             traditions.observeInspirationYears(editionId),
             cooking.observeAllProductions(),
-        ) { list, years, productions ->
+            whispers.observeWhispers(editionId),
+        ) { list, years, productions, w ->
             val done = years.filter { it.done }.map { it.inspirationId }.toSet()
-            list.filter { it.id in done } to productions.filter { it.editionId == editionId }
+            Triple(list.filter { it.id in done }, productions.filter { it.editionId == editionId }, w.filter { it.received })
         }
         return combine(
             observeEditions(),
@@ -124,7 +136,7 @@ class ObserveYearBookUseCase @Inject constructor(
             combine(kitchen, memories) { k, m -> k to m },
             inspirations,
             observeBudgets(),
-        ) { editionState, allGifts, (k, m), (seen, productions), budgets ->
+        ) { editionState, allGifts, (k, m), (seen, productions, receivedGifts), budgets ->
             val edition = editionState.editions.firstOrNull { it.id == editionId } ?: return@combine null
             val spent = budgets.history.associate { it.editionId to it.spentCents }
             fun summary(e: ChristmasEdition) = YearSummary(
@@ -145,6 +157,9 @@ class ObserveYearBookUseCase @Inject constructor(
                 edition = edition,
                 summary = summary(edition),
                 previous = previous?.let { summary(it) },
+                coverPhotoPath = edition.coverPhotoPath
+                    ?: m.journal.filter { it.editionId == editionId && it.starred }.firstNotNullOfOrNull { it.photoPaths.firstOrNull() }
+                    ?: m.journal.filter { it.editionId == editionId }.firstNotNullOfOrNull { it.photoPaths.firstOrNull() },
                 journal = m.journal.filter { it.editionId == editionId }.inBookOrder(),
                 gifts = allGifts.filter { it.editionId == editionId }
                     .groupBy { it.recipientName }
@@ -162,6 +177,14 @@ class ObserveYearBookUseCase @Inject constructor(
                     .map {
                         BookMeal(it, dishesByMeal[it.id].orEmpty().sortedWith(compareBy({ d -> d.course.ordinal }, { d -> d.sortOrder })))
                     },
+                received = receivedGifts.groupBy { it.recipientId }
+                    .mapNotNull { (id, list) ->
+                        val names = k.persons.associate { p -> p.id to p.displayName }
+                        val name = names[id] ?: return@mapNotNull null
+                        name to
+                            list.map { g -> BookReceivedGift(g.title, g.photoPath, g.givenToPersonId?.let(names::get) ?: g.givenToName) }
+                    }
+                    .sortedBy { it.first.lowercase() },
                 productions = productions,
                 traditions = m.traditionYears.filter { it.editionId == editionId && it.done }
                     .mapNotNull { y -> traditionsById[y.traditionId]?.let { BookTradition(it, y) } }

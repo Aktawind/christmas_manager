@@ -34,9 +34,11 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.aktawind.monnoel.R
+import com.aktawind.monnoel.core.designsystem.component.starrySky
 import com.aktawind.monnoel.core.designsystem.icon.Cupcake
 import com.aktawind.monnoel.core.designsystem.icon.MonNoelIcons
 import com.aktawind.monnoel.core.designsystem.icon.Wallet
+import com.aktawind.monnoel.core.designsystem.theme.LocalMonNoelColors
 import com.aktawind.monnoel.core.model.LinkType
 import com.aktawind.monnoel.feature.advent.navigation.AdventDestination
 import com.aktawind.monnoel.feature.advent.navigation.BoxEditDestination
@@ -208,7 +210,11 @@ fun MonNoelApp(hasEditions: Boolean) {
             }
         },
     ) {
-        Surface(Modifier.windowInsetsPadding(contentInsets), color = MaterialTheme.colorScheme.background) {
+        val starry = com.aktawind.monnoel.core.designsystem.theme.LocalAmbiance.current == com.aktawind.monnoel.core.model.Ambiance.STARRY
+        Surface(
+            Modifier.windowInsetsPadding(contentInsets).starrySky(starry, LocalMonNoelColors.current.gold),
+            color = MaterialTheme.colorScheme.background,
+        ) {
             // Pas de transition entre les écrans : ça change tout de suite (choix de l'utilisatrice).
             NavHost(
                 navController = navController,

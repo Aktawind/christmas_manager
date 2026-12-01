@@ -158,7 +158,7 @@ class BackupDataSource @Inject constructor(private val db: MonNoelDatabase) {
             traditions = db.traditionDao().getAllTraditions().map {
                 TraditionDto(
                     it.id, it.name, it.photoPath, it.category, it.period, it.notes, it.favorite, it.createdAt, it.updatedAt, it.archived,
-                    it.date, it.place,
+                    it.date, it.place, it.dateYearly,
                 )
             },
             traditionPersons = db.traditionDao().getAllTraditionPersons().map { TraditionPersonDto(it.traditionId, it.personId) },
@@ -177,7 +177,8 @@ class BackupDataSource @Inject constructor(private val db: MonNoelDatabase) {
             },
             inspirations = db.traditionDao().getAllInspirations().map {
                 InspirationDto(
-                    it.id, it.kind, it.title, it.photoPath, it.url, it.notes, it.createdAt, it.updatedAt, it.archived, it.date, it.place,
+                    it.id, it.kind, it.title, it.photoPath, it.url, it.notes, it.createdAt, it.updatedAt, it.archived,
+                    it.date, it.place, it.dateYearly,
                 )
             },
             inspirationYears = db.traditionDao().getAllInspirationYears().map {
@@ -198,7 +199,7 @@ class BackupDataSource @Inject constructor(private val db: MonNoelDatabase) {
             crafts = db.craftDao().getAllCrafts().map {
                 CraftDto(
                     it.id, it.title, it.photoPath, it.category, it.tutorialUrl, it.notes, it.createdAt, it.updatedAt, it.archived,
-                    it.date, it.place,
+                    it.date, it.place, it.dateYearly,
                 )
             },
             craftSupplies = db.craftDao().getAllSupplies().map { CraftSupplyDto(it.id, it.craftId, it.name, it.priceCents, it.sortOrder) },
@@ -275,7 +276,7 @@ class BackupDataSource @Inject constructor(private val db: MonNoelDatabase) {
                 data.traditions.map {
                     TraditionEntity(
                         it.id, it.name, it.photoPath, it.category, it.period, it.notes, it.favorite, it.createdAt, it.updatedAt,
-                        it.archived, it.date, it.place,
+                        it.archived, it.date, it.place, it.dateYearly,
                     )
                 },
             )
@@ -299,7 +300,7 @@ class BackupDataSource @Inject constructor(private val db: MonNoelDatabase) {
                 data.inspirations.map {
                     InspirationEntity(
                         it.id, it.kind, it.title, it.photoPath, it.url, it.notes, it.createdAt, it.updatedAt, it.archived,
-                        it.date, it.place,
+                        it.date, it.place, it.dateYearly,
                     )
                 },
             )
@@ -323,7 +324,7 @@ class BackupDataSource @Inject constructor(private val db: MonNoelDatabase) {
                 data.crafts.map {
                     CraftEntity(
                         it.id, it.title, it.photoPath, it.category, it.tutorialUrl, it.notes, it.createdAt, it.updatedAt, it.archived,
-                        it.date, it.place,
+                        it.date, it.place, it.dateYearly,
                     )
                 },
             )
@@ -445,9 +446,9 @@ class BackupDataSource @Inject constructor(private val db: MonNoelDatabase) {
     }
 }
 
-private fun EditionEntity.toDto() = EditionDto(id, year, status, plannedBudgetCents, createdAt, updatedAt)
+private fun EditionEntity.toDto() = EditionDto(id, year, status, plannedBudgetCents, createdAt, updatedAt, coverPhotoPath, coverText)
 
-private fun EditionDto.toEntity() = EditionEntity(id, year, status, plannedBudgetCents, createdAt, updatedAt)
+private fun EditionDto.toEntity() = EditionEntity(id, year, status, plannedBudgetCents, createdAt, updatedAt, coverPhotoPath, coverText)
 
 private fun PersonEntity.toDto() = PersonDto(id, firstName, lastName, photoPath, interests, notes, createdAt, updatedAt)
 

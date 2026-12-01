@@ -1,5 +1,6 @@
 package com.aktawind.monnoel.feature.years.book
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -70,6 +72,7 @@ import com.aktawind.monnoel.feature.years.R
 fun YearBookRoute(onBack: () -> Unit, viewModel: YearBookViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     // null : fermé ; "" : nouveau moment ; sinon son id.
+    var editingCover by rememberSaveable { mutableStateOf(false) }
     var editing by rememberSaveable { mutableStateOf(if (viewModel.startWithNewMoment) "" else null) }
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
@@ -126,10 +129,25 @@ fun YearBookRoute(onBack: () -> Unit, viewModel: YearBookViewModel = hiltViewMod
                 if (state.loading) CircularProgressIndicator()
             }
         } else {
-            BookContent(book, Modifier.padding(padding), onOpenMoment = { editing = it })
+            BookContent(book, Modifier.padding(padding), onOpenMoment = { editing = it }, onEditCover = { editingCover = true })
         }
     }
     val current = book
+    if (editingCover && current != null) {
+        CoverDialog(
+            photoPath = current.edition.coverPhotoPath,
+            text = current.edition.coverText,
+            onImportPhoto = viewModel::importPhoto,
+            onSave = { photo, text ->
+                viewModel.saveCover(photo, text)
+                editingCover = false
+            },
+            onDismiss = {
+                viewModel.discardPhotos()
+                editingCover = false
+            },
+        )
+    }
     editing?.let { id ->
         val entry = current?.journal?.firstOrNull { it.id == id }
         if (current != null && (id.isEmpty() || entry != null)) {
@@ -158,7 +176,7 @@ fun YearBookRoute(onBack: () -> Unit, viewModel: YearBookViewModel = hiltViewMod
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun BookContent(book: YearBook, modifier: Modifier, onOpenMoment: (String) -> Unit) {
+private fun BookContent(book: YearBook, modifier: Modifier, onOpenMoment: (String) -> Unit, onEditCover: () -> Unit) {
     val secondary = LocalMonNoelColors.current.secondaryText
     LazyColumn(
         modifier.fillMaxSize(),
@@ -166,6 +184,7 @@ private fun BookContent(book: YearBook, modifier: Modifier, onOpenMoment: (Strin
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
+        item { CoverCard(book.edition.year, book.coverPhotoPath, book.edition.coverText, onEditCover) }
         item { SummaryCard(book.summary, book.previous) }
 
         item { Section(stringResource(R.string.book_journal)) }
@@ -281,6 +300,20 @@ private fun BookContent(book: YearBook, modifier: Modifier, onOpenMoment: (Strin
                         Text(name.ifBlank { stringResource(R.string.book_someone) }, style = MaterialTheme.typography.titleSmall)
                         // Les cadeaux en images seulement : le titre reste lu par TalkBack.
                         PhotoGrid(gifts.map { BookPhoto(it.photoPath, it.title, "🎁") }, captions = false)
+                    }
+                }
+            }
+        }
+        if (book.received.isNotEmpty()) {
+            item { Section(stringResource(R.string.book_received)) }
+            items(book.received, key = { "r-" + it.first }) { (name, gifts) ->
+                Page {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(name, style = MaterialTheme.typography.titleSmall)
+                        // En images, avec « de Mamie » en légende.
+                        PhotoGrid(
+                            gifts.map { BookPhoto(it.photoPath, stringResource(R.string.book_received_from, it.from), "🎀") },
+                        )
                     }
                 }
             }
@@ -424,4 +457,106 @@ private fun PhotoGrid(photos: List<BookPhoto>, captions: Boolean = true) {
             }
         }
     }
+}
+
+/** La couverture du livre : une grande photo, la petite phrase et quelques étoiles. Toucher pour la changer. */
+@Composable
+private fun CoverCard(year: Int, photoPath: String?, text: String, onEdit: () -> Unit) {
+    val gold = LocalMonNoelColors.current.gold
+    Card(
+        onClick = onEdit,
+        shape = MaterialTheme.shapes.extraLarge,
+        modifier = Modifier.widthIn(max = 840.dp).fillMaxWidth(),
+    ) {
+        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f)) {
+            if (photoPath != null) {
+                PhotoImage(photoPath, null, modifier = Modifier.fillMaxSize(), size = 840.dp, shape = RectangleShape, placeholder = "🎄")
+            } else {
+                Box(
+                    Modifier.fillMaxSize().background(
+                        androidx.compose.ui.graphics.Brush.verticalGradient(
+                            listOf(LocalMonNoelColors.current.heroStart, LocalMonNoelColors.current.heroEnd),
+                        ),
+                    ),
+                )
+            }
+            // Un voile en bas pour que le texte reste lisible sur la photo.
+            Box(
+                Modifier.fillMaxSize().background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        0.45f to androidx.compose.ui.graphics.Color.Transparent,
+                        1f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.6f),
+                    ),
+                ),
+            )
+            GoldStar(Modifier.align(Alignment.TopStart).padding(18.dp), size = 16.dp, color = gold)
+            GoldStar(Modifier.align(Alignment.TopEnd).padding(top = 30.dp, end = 44.dp), size = 10.dp, color = gold)
+            Column(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    stringResource(R.string.book_cover_title, year),
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = LocalMonNoelColors.current.onHero,
+                    textAlign = TextAlign.Center,
+                )
+                Text(
+                    text.ifBlank { stringResource(R.string.book_cover_hint) },
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = LocalMonNoelColors.current.onHero.copy(alpha = if (text.isBlank()) 0.75f else 1f),
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+    }
+}
+
+/** Choisir la photo et la phrase de couverture. Sans photo choisie, celle d'un moment ⭐ du journal. */
+@Composable
+private fun CoverDialog(
+    photoPath: String?,
+    text: String,
+    onImportPhoto: (String, (String) -> Unit) -> Unit,
+    onSave: (String?, String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var photo by rememberSaveable { mutableStateOf(photoPath) }
+    var phrase by rememberSaveable { mutableStateOf(text) }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.book_cover_edit)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                com.aktawind.monnoel.core.ui.PhotoField(
+                    path = photo,
+                    onPicked = { uri -> onImportPhoto(uri) { photo = it } },
+                    onRemove = { photo = null },
+                    placeholder = "🎄",
+                )
+                Text(
+                    stringResource(R.string.book_cover_default),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = LocalMonNoelColors.current.secondaryText,
+                )
+                com.aktawind.monnoel.core.ui.TextInput(
+                    phrase,
+                    { phrase = it },
+                    stringResource(R.string.book_cover_text),
+                    Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = { onSave(photo, phrase) }) {
+                Text(stringResource(com.aktawind.monnoel.core.ui.R.string.action_save))
+            }
+        },
+        dismissButton = {
+            androidx.compose.material3.TextButton(onClick = onDismiss) {
+                Text(stringResource(com.aktawind.monnoel.core.ui.R.string.action_cancel))
+            }
+        },
+    )
 }

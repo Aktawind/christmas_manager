@@ -183,13 +183,14 @@ class TraditionsViewModel @Inject constructor(
         report(saveMemory.invoke(kind, edition.id, id, current.copy(done = done)))
     }
 
-    fun saveMemory(kind: ProgramKind, id: String, memory: ProgramMemory, date: LocalDate?, place: String) = viewModelScope.launch {
-        val edition = uiState.value.edition ?: return@launch
-        setInfo(kind, id, date, place)
-        val result = saveMemory.invoke(kind, edition.id, id, memory)
-        if (result is AppResult.Success) drafts.committed(memory.photoPath)
-        report(result)
-    }
+    fun saveMemory(kind: ProgramKind, id: String, memory: ProgramMemory, date: LocalDate?, place: String, yearly: Boolean) =
+        viewModelScope.launch {
+            val edition = uiState.value.edition ?: return@launch
+            setInfo(kind, id, date, place, yearly)
+            val result = saveMemory.invoke(kind, edition.id, id, memory)
+            if (result is AppResult.Success) drafts.committed(memory.photoPath)
+            report(result)
+        }
 
     fun addIdeas(ideas: List<TraditionIdea>) = viewModelScope.launch {
         val count = addIdeas.invoke(ideas)

@@ -59,6 +59,8 @@ internal object BackupMigrations {
         13 to { json -> unifyProgram(json) },
         // v13 -> v14 (v1.0.0) : date et lieu portés par la tradition / l'inspiration / le bricolage.
         14 to { json -> moveDateAndPlace(json) },
+        // v14 -> v15 (v1.1.0) : dates annuelles et couverture du livre, absentes des anciennes sauvegardes.
+        15 to { json -> json },
     )
 
     fun upgrade(data: JsonObject, fromVersion: Int): JsonObject {

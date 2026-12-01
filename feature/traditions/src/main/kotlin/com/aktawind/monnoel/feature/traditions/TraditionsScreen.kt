@@ -70,6 +70,7 @@ import com.aktawind.monnoel.core.model.InspirationKind
 import com.aktawind.monnoel.core.ui.EmptyState
 import com.aktawind.monnoel.core.ui.PhotoImage
 import com.aktawind.monnoel.core.ui.R as UiR
+import com.aktawind.monnoel.core.ui.effectiveDate
 import com.aktawind.monnoel.core.ui.emoji
 import com.aktawind.monnoel.core.ui.label
 import com.aktawind.monnoel.core.ui.resolve
@@ -87,6 +88,7 @@ internal data class WishCardData(
     /** Date et lieu : de simples informations, affichées s'il y en a. */
     val date: LocalDate? = null,
     val place: String = "",
+    val dateYearly: Boolean = false,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -248,11 +250,12 @@ fun TraditionsRoute(
                 memory = state.memory(kind, id),
                 initialDate = card.date,
                 initialPlace = card.place,
+                initialYearly = card.dateYearly,
                 defaultDate = defaultDate,
                 placeholder = card.placeholder,
                 onImportPhoto = viewModel::importPhoto,
-                onSave = { memory, date, place ->
-                    viewModel.saveMemory(kind, id, memory, date, place)
+                onSave = { memory, date, place, yearly ->
+                    viewModel.saveMemory(kind, id, memory, date, place, yearly)
                     memoryFor = null
                 },
                 onRemove = if (state.canPlan) {
@@ -323,8 +326,9 @@ private fun rememberCards(state: TraditionsUiState): Map<ProgramKind, List<WishC
             it.photoPath,
             it.category.emoji,
             "${stringResource(it.category.label)} · ${stringResource(it.period.label)}",
-            it.date,
+            effectiveDate(it.date, it.dateYearly, state.edition?.year),
             it.place,
+            it.dateYearly,
         )
     },
     ProgramKind.INSPIRATION to state.inspirations.map {
@@ -335,8 +339,9 @@ private fun rememberCards(state: TraditionsUiState): Map<ProgramKind, List<WishC
             it.photoPath,
             it.kind.emoji,
             stringResource(it.kind.label),
-            it.date,
+            effectiveDate(it.date, it.dateYearly, state.edition?.year),
             it.place,
+            it.dateYearly,
         )
     },
     ProgramKind.CRAFT to state.crafts.map { craft ->
@@ -347,8 +352,9 @@ private fun rememberCards(state: TraditionsUiState): Map<ProgramKind, List<WishC
             craft.photoPath,
             craft.category.emoji,
             stringResource(craft.category.label),
-            craft.date,
+            effectiveDate(craft.date, craft.dateYearly, state.edition?.year),
             craft.place,
+            craft.dateYearly,
         )
     },
 )
@@ -433,7 +439,7 @@ private fun WishCard(
             // La date et le lieu (simples informations) ; lignes toujours présentes : toutes les cartes gardent la même hauteur.
             Text(
                 listOfNotNull(
-                    card.date?.let { "📅 " + it.format(shortDateFormat) },
+                    card.date?.let { "📅 " + it.format(shortDateFormat) + if (card.dateYearly) " 🔁" else "" },
                     card.place.ifBlank { null }?.let { "📍 $it" },
                 ).joinToString("\n"),
                 // Un peu d'air entre la date et le lieu.
@@ -582,7 +588,7 @@ private fun ProgramCard(card: WishCardData, memory: ProgramMemory, readOnly: Boo
             )
             // La date, puis le lieu en dessous : toujours deux lignes, toutes les cartes gardent la même hauteur.
             val detail = listOfNotNull(
-                card.date?.let { "📅 " + it.format(shortDateFormat) },
+                card.date?.let { "📅 " + it.format(shortDateFormat) + if (card.dateYearly) " 🔁" else "" },
                 card.place.ifBlank { null }?.let { "📍 $it" },
             ).joinToString("\n").ifBlank { memory.note }
             Text(

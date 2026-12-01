@@ -47,8 +47,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aktawind.monnoel.core.designsystem.theme.LocalMonNoelColors
 import com.aktawind.monnoel.core.model.AutoBackupSettings
-import com.aktawind.monnoel.core.model.ThemePreference
-import com.aktawind.monnoel.core.ui.DropdownField
 import com.aktawind.monnoel.core.ui.ImportBackupDialog
 import com.aktawind.monnoel.core.ui.formatDateTime
 import com.aktawind.monnoel.core.ui.resolve
@@ -61,6 +59,8 @@ fun SettingsRoute(
     onOpenCategories: () -> Unit,
     onOpenRecipeCategories: () -> Unit,
     onOpenPath: () -> Unit,
+    onOpenAmbiance: () -> Unit,
+    onOpenMusic: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -100,12 +100,10 @@ fun SettingsRoute(
             Column(Modifier.widthIn(max = 720.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                 PersonalizeSection(
-                    state.theme,
-                    viewModel::setTheme,
                     state.fairyAnimations,
                     viewModel::setFairyAnimations,
-                    state.music,
-                    viewModel::setMusic,
+                    onOpenAmbiance,
+                    onOpenMusic,
                     onOpenCategories,
                     onOpenRecipeCategories,
                     onOpenPath,
@@ -157,29 +155,24 @@ internal fun SettingsCard(title: String, content: @Composable () -> Unit) {
 
 @Composable
 private fun PersonalizeSection(
-    selected: ThemePreference,
-    onSelect: (ThemePreference) -> Unit,
     fairy: Boolean,
     onFairy: (Boolean) -> Unit,
-    music: Boolean,
-    onMusic: (Boolean) -> Unit,
+    onOpenAmbiance: () -> Unit,
+    onOpenMusic: () -> Unit,
     onOpenCategories: () -> Unit,
     onOpenRecipeCategories: () -> Unit,
     onOpenPath: () -> Unit,
 ) {
-    val labels = mapOf(
-        ThemePreference.SYSTEM to R.string.settings_theme_system,
-        ThemePreference.LIGHT to R.string.settings_theme_light,
-        ThemePreference.DARK to R.string.settings_theme_dark,
-    )
     SettingsCard(stringResource(R.string.settings_personalize)) {
-        DropdownField(
-            label = stringResource(R.string.settings_theme),
-            selected = selected,
-            options = ThemePreference.entries,
-            optionLabel = { stringResource(labels.getValue(it)) },
-            onSelect = onSelect,
-            modifier = Modifier.fillMaxWidth(),
+        SettingsLink(
+            title = stringResource(R.string.settings_ambiance),
+            subtitle = stringResource(R.string.settings_ambiance_subtitle),
+            onClick = onOpenAmbiance,
+        )
+        SettingsLink(
+            title = stringResource(R.string.settings_music),
+            subtitle = stringResource(R.string.settings_music_subtitle),
+            onClick = onOpenMusic,
         )
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -191,17 +184,6 @@ private fun PersonalizeSection(
                 )
             }
             Switch(checked = fairy, onCheckedChange = onFairy)
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.settings_music), style = MaterialTheme.typography.titleMedium)
-                Text(
-                    stringResource(R.string.settings_music_subtitle),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = LocalMonNoelColors.current.secondaryText,
-                )
-            }
-            Switch(checked = music, onCheckedChange = onMusic)
         }
         SettingsLink(
             title = stringResource(R.string.settings_categories),
@@ -223,7 +205,7 @@ private fun PersonalizeSection(
 
 /** Ligne qui ouvre un sous-écran de réglages. */
 @Composable
-private fun SettingsLink(title: String, subtitle: String, onClick: () -> Unit) {
+internal fun SettingsLink(title: String, subtitle: String, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()

@@ -13,6 +13,9 @@ data class ChristmasEdition(
     val plannedBudgetCents: Long?,
     val createdAt: Instant,
     val updatedAt: Instant,
+    /** Couverture du livre de ce Noël : une photo et une petite phrase (facultatives). */
+    val coverPhotoPath: String? = null,
+    val coverText: String = "",
 ) {
     val isArchived: Boolean get() = status == EditionStatus.ARCHIVED
 
