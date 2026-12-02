@@ -23,7 +23,7 @@ Légende des statuts : ⬜ À faire · 🚧 En cours · 🧪 À tester · ✅ Va
 | v0.9.0  | L'atelier des lutins        | Bricolages avec fournitures, tableau d'inspiration déco, poste Atelier | ✅ |
 | v0.10.0 | La boîte à souvenirs        | Livre de chaque Noël, journal, bilan comparé, assistant « Nouveau Noël » (PDF reporté) | ✅ |
 | v1.0.0  | Noël magique                | Neige, PDF du livre, traditions unifiées, écran unique des cadeaux, coûts réels | ✅ |
-| v1.1.0  | Le grenier de Noël          | Dates annuelles, cadeaux reçus, couverture du livre, trois airs et volume, ambiances | 🧪 |
+| v1.1.0  | Le grenier de Noël          | Dates annuelles, cadeaux reçus, couverture du livre, trois airs et volume, ambiances | ✅ |
 
 Chaque version : un jalon GitHub, une checklist `docs/test-checklists/vX.Y.Z.md`,
 des notes de version `docs/release-notes/vX.Y.Z.md`.
@@ -232,10 +232,10 @@ Pas de dates ni de priorités (ADR 0006).
 
 | ID    | Fonctionnalité                                                                 | Statut |
 | ----- | ------------------------------------------------------------------------------ | ------ |
-| T-030 | Date « 🔁 Chaque année » pour une tradition, une inspiration, un bricolage : elle se met d'elle-même au Noël en cours | 🧪 |
-| G-050 | Cadeau reçu : nouveau type de l'écran unique (« de la part de »), section dans la fiche de la personne ; une idée soufflée devient un cadeau reçu d'un geste | 🧪 |
-| S-020 | Livre (écran et PDF) : section « Les cadeaux reçus », en images                | 🧪 |
-| S-021 | Couverture du livre : photo et petite phrase (par défaut, la photo d'un moment ⭐) ; page de garde du PDF | 🧪 |
-| X-020 | Réglages → 🎵 Musique : marche/arrêt, volume, trois airs (Valse des flocons, Berceuse au coin du feu, Chocolat chaud) | 🧪 |
-| X-021 | Réglages → 🎨 Ambiance : Classique, Scandinave (clair et sombre), Nuit étoilée (toujours sombre, petites étoiles) | 🧪 |
+| T-030 | Date « 🔁 Chaque année » pour une tradition, une inspiration, un bricolage : elle se met d'elle-même au Noël en cours | ✅ |
+| G-050 | Cadeau reçu : nouveau type de l'écran unique (« de la part de »), section dans la fiche de la personne ; une idée soufflée devient un cadeau reçu d'un geste | ✅ |
+| S-020 | Livre (écran et PDF) : section « Les cadeaux reçus », en images                | ✅ |
+| S-021 | Couverture du livre : photo et petite phrase (par défaut, la photo d'un moment ⭐) ; page de garde du PDF | ✅ |
+| X-020 | Réglages → 🎵 Musique : marche/arrêt, volume, trois airs (Valse des flocons, Berceuse au coin du feu, Chocolat chaud) | ✅ |
+| X-021 | Réglages → 🎨 Ambiance : Classique, Scandinave (clair et sombre), Nuit étoilée (toujours sombre, petites étoiles) | ✅ |
 
