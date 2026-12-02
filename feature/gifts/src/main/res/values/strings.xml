@@ -146,6 +146,11 @@
     <string name="item_kind_gift">🎁 Un cadeau</string>
     <string name="item_kind_idea">💡 Une idée</string>
     <string name="item_kind_whisper">🤫 Une idée soufflée</string>
+    <string name="item_kind_received">🎀 Un cadeau reçu</string>
+    <string name="received_dialog_title">Cadeau reçu</string>
+    <string name="received_title">Cadeaux reçus · Noël %1$d</string>
+    <string name="received_none">Aucun cadeau reçu noté pour l’instant.</string>
+    <string name="received_add">+ Cadeau reçu</string>
     <string name="field_idea_for">Pour qui ? (facultatif)</string>
     <string name="item_delete">Supprimer %1$s</string>
     <string name="person_done">✅ C’est bon pour %1$s</string>

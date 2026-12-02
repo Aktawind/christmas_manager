@@ -63,6 +63,19 @@ class JournalUseCasesTest {
     }
 
     @Test
+    fun `couverture du livre, meme pour un Noel archive`() = runTest {
+        editions.insert(ChristmasEdition("old", 2025, EditionStatus.ARCHIVED, null, t, t))
+        val cover = SetBookCoverUseCase(editions, photos, FixedTime())
+        assertEquals(AppResult.Failure(AppError.NotFound), cover("absent", null, ""))
+        cover("old", "photos/c1.jpg", " Le Noël de l'étoile ")
+        assertEquals("photos/c1.jpg", editions.getById("old")?.coverPhotoPath)
+        assertEquals("Le Noël de l'étoile", editions.getById("old")?.coverText)
+        // Changer de photo supprime l'ancienne.
+        cover("old", "photos/c2.jpg", "")
+        assertEquals(listOf("photos/c1.jpg"), photos.deleted)
+    }
+
+    @Test
     fun `ordre du livre`() {
         fun e(id: String, date: LocalDate?, at: Long) = JournalEntry(id, "e", id, date, false, emptyList(), Instant.ofEpochSecond(at), t)
         val list = listOf(e("sans", null, 1), e("25", LocalDate.of(2026, 12, 25), 3), e("6", LocalDate.of(2026, 12, 6), 2))

@@ -38,10 +38,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aktawind.monnoel.core.designsystem.component.GoldStar
 import com.aktawind.monnoel.core.designsystem.theme.Champagne
-import com.aktawind.monnoel.core.designsystem.theme.FirGreen
-import com.aktawind.monnoel.core.designsystem.theme.FirGreenDark
 import com.aktawind.monnoel.core.designsystem.theme.Ink
-import com.aktawind.monnoel.core.designsystem.theme.Ivory
+import com.aktawind.monnoel.core.designsystem.theme.LocalMonNoelColors
 import com.aktawind.monnoel.core.ui.ImportBackupDialog
 import com.aktawind.monnoel.core.ui.resolve
 
@@ -64,7 +62,7 @@ fun WelcomeRoute(viewModel: WelcomeViewModel = hiltViewModel()) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(FirGreen, FirGreenDark))),
+            .background(Brush.verticalGradient(listOf(LocalMonNoelColors.current.heroStart, LocalMonNoelColors.current.heroEnd))),
     ) {
         Column(
             modifier = Modifier
@@ -85,13 +83,13 @@ fun WelcomeRoute(viewModel: WelcomeViewModel = hiltViewModel()) {
             Text(
                 stringResource(R.string.welcome_title),
                 style = MaterialTheme.typography.displaySmall,
-                color = Ivory,
+                color = LocalMonNoelColors.current.onHero,
                 textAlign = TextAlign.Center,
             )
             Text(
                 stringResource(R.string.welcome_message),
                 style = MaterialTheme.typography.bodyLarge,
-                color = Ivory.copy(alpha = 0.9f),
+                color = LocalMonNoelColors.current.onHero.copy(alpha = 0.9f),
                 textAlign = TextAlign.Center,
             )
             if (state.busy) {
@@ -108,7 +106,7 @@ fun WelcomeRoute(viewModel: WelcomeViewModel = hiltViewModel()) {
                 }
                 OutlinedButton(
                     onClick = { picker.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) },
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Ivory),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = LocalMonNoelColors.current.onHero),
                 ) {
                     Text(stringResource(R.string.welcome_restore))
                 }

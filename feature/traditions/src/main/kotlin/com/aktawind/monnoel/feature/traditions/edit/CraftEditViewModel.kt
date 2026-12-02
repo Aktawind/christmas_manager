@@ -109,7 +109,7 @@ class CraftEditViewModel @Inject constructor(
                     loading = false,
                     edition = edition,
                     form =
-                    craft?.let { c -> CraftDraft(c.title, c.category, c.photoPath, c.tutorialUrl, c.notes, c.date, c.place) }
+                    craft?.let { c -> CraftDraft(c.title, c.category, c.photoPath, c.tutorialUrl, c.notes, c.date, c.place, c.dateYearly) }
                         ?: CraftDraft(""),
                     supplies = supplies.map { s -> SupplyForm(s.id, s.name, s.priceCents) },
                     status = year?.status,

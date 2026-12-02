@@ -53,7 +53,18 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** Les trois sortes d'éléments de la hotte, modifiés dans le même écran. */
-enum class GiftItemKind { GIFT, IDEA, WHISPER }
+/** Les types de l'écran unique. Une idée soufflée et un cadeau reçu sont enregistrés pareil. */
+enum class GiftItemKind {
+    GIFT,
+    IDEA,
+    WHISPER,
+
+    /** Un cadeau que la personne a reçu, de la part de quelqu'un (une idée soufflée reçue). */
+    RECEIVED,
+    ;
+
+    val isWhisperLike: Boolean get() = this == WHISPER || this == RECEIVED
+}
 
 data class GiftForm(
     val kind: GiftItemKind = GiftItemKind.GIFT,
@@ -80,7 +91,7 @@ data class GiftForm(
     val canSave: Boolean
         get() = title.isNotBlank() &&
             when (kind) {
-                GiftItemKind.WHISPER -> personId != null && (givenToPersonId != null || givenToName.isNotBlank())
+                GiftItemKind.WHISPER, GiftItemKind.RECEIVED -> personId != null && (givenToPersonId != null || givenToName.isNotBlank())
                 else -> true
             }
 }
@@ -129,7 +140,7 @@ class GiftEditViewModel @Inject constructor(
 ) : ViewModel() {
     private val drafts = PhotoDrafts(photos, appScope)
     private val route = savedStateHandle.toRoute<GiftEditDestination>()
-    private val source: GiftItemKind = when {
+    private var source: GiftItemKind = when {
         route.ideaId != null -> GiftItemKind.IDEA
         route.whisperId != null -> GiftItemKind.WHISPER
         route.giftId != null -> GiftItemKind.GIFT
@@ -181,17 +192,19 @@ class GiftEditViewModel @Inject constructor(
                         )
                     } ?: GiftForm(GiftItemKind.IDEA, personId = route.personId, personIds = setOfNotNull(route.personId))
                 }
-                GiftItemKind.WHISPER -> {
+                GiftItemKind.WHISPER, GiftItemKind.RECEIVED -> {
                     val w = route.whisperId?.let { whispers.getWhisper(it) }
                     itemEdition = w?.let { editions.getById(it.editionId) } ?: current
+                    if (w != null) source = if (w.received) GiftItemKind.RECEIVED else GiftItemKind.WHISPER
+                    val kind = source
                     form = w?.let {
                         GiftForm(
-                            GiftItemKind.WHISPER, it.recipientId, setOf(it.recipientId), it.title, "", it.photoPath,
+                            kind, it.recipientId, setOf(it.recipientId), it.title, "", it.photoPath,
                             centsToInput(it.priceCents), null, "", it.url, "", it.notes, null,
                             givenToPersonId = it.givenToPersonId,
                             givenToName = if (it.givenToPersonId == null) it.givenToName else "",
                         )
-                    } ?: GiftForm(GiftItemKind.WHISPER, personId = route.personId, personIds = setOfNotNull(route.personId))
+                    } ?: GiftForm(kind, personId = route.personId, personIds = setOfNotNull(route.personId))
                 }
             }
             originalPhoto = form.photoPath
@@ -199,6 +212,7 @@ class GiftEditViewModel @Inject constructor(
             state.update {
                 it.copy(
                     loading = false,
+                    sourceKind = source,
                     readOnly = source != GiftItemKind.IDEA && itemEdition?.isReadOnly == true,
                     year = itemEdition?.year,
                     form = form,
@@ -259,7 +273,8 @@ class GiftEditViewModel @Inject constructor(
         val form = state.value.form
         if (form.price.isNotBlank() && parseEuroToCents(form.price) == null) return@launch
         state.update { it.copy(busy = true) }
-        val converting = sourceId != null && form.kind != source
+        // Idée soufflée ↔ cadeau reçu : le même enregistrement, on ne fait que le marquer reçu.
+        val converting = sourceId != null && form.kind != source && !(form.kind.isWhisperLike && source.isWhisperLike)
         // L'ancien élément supprimera sa photo : le nouveau en garde une copie.
         val photo = if (converting && form.photoPath != null && form.photoPath == originalPhoto) {
             photos.copyPhoto(form.photoPath)?.also { drafts.added(it) }
@@ -308,7 +323,7 @@ class GiftEditViewModel @Inject constructor(
                     personIds = form.personIds.ifEmpty { setOfNotNull(form.personId) },
                 ),
             )
-            GiftItemKind.WHISPER -> {
+            GiftItemKind.WHISPER, GiftItemKind.RECEIVED -> {
                 val editionId = edition.value?.id
                 val recipient = form.personId
                 if (editionId == null || recipient == null) {
@@ -324,6 +339,7 @@ class GiftEditViewModel @Inject constructor(
                             givenToName = form.givenToName,
                             priceCents = parseEuroToCents(form.price),
                             url = form.orderUrl,
+                            received = form.kind == GiftItemKind.RECEIVED,
                             notes = listOf(form.description, form.notes).filter { it.isNotBlank() }.joinToString("\n"),
                             photoPath = photo,
                         ),
@@ -348,7 +364,7 @@ class GiftEditViewModel @Inject constructor(
         return when (source) {
             GiftItemKind.GIFT -> deleteGift(id)
             GiftItemKind.IDEA -> deleteIdea(id)
-            GiftItemKind.WHISPER -> deleteWhisper(id)
+            GiftItemKind.WHISPER, GiftItemKind.RECEIVED -> deleteWhisper(id)
         }
     }
 
@@ -379,7 +395,7 @@ class GiftEditViewModel @Inject constructor(
                     form.categoryId, form.personIds,
                 ),
             )
-            GiftItemKind.WHISPER -> {
+            GiftItemKind.WHISPER, GiftItemKind.RECEIVED -> {
                 val recipient = form.personId
                 val editionId = edition.value?.id
                 if (recipient == null || editionId == null) {
@@ -395,6 +411,7 @@ class GiftEditViewModel @Inject constructor(
                             form.givenToName,
                             parseEuroToCents(form.price),
                             form.orderUrl,
+                            received = source == GiftItemKind.RECEIVED,
                             notes = form.notes,
                             photoPath = photo,
                         ),

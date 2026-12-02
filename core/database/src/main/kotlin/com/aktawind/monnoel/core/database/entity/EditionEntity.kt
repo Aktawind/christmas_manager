@@ -19,6 +19,8 @@ data class EditionEntity(
     @ColumnInfo(name = "planned_budget_cents") val plannedBudgetCents: Long?,
     @ColumnInfo(name = "created_at") val createdAt: Long,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
+    @ColumnInfo(name = "cover_photo_path") val coverPhotoPath: String? = null,
+    @ColumnInfo(name = "cover_text", defaultValue = "''") val coverText: String = "",
 )
 
 fun EditionEntity.asModel() = ChristmasEdition(
@@ -28,6 +30,8 @@ fun EditionEntity.asModel() = ChristmasEdition(
     plannedBudgetCents = plannedBudgetCents,
     createdAt = Instant.ofEpochMilli(createdAt),
     updatedAt = Instant.ofEpochMilli(updatedAt),
+    coverPhotoPath = coverPhotoPath,
+    coverText = coverText,
 )
 
 fun ChristmasEdition.asEntity() = EditionEntity(
@@ -37,4 +41,6 @@ fun ChristmasEdition.asEntity() = EditionEntity(
     plannedBudgetCents = plannedBudgetCents,
     createdAt = createdAt.toEpochMilli(),
     updatedAt = updatedAt.toEpochMilli(),
+    coverPhotoPath = coverPhotoPath,
+    coverText = coverText,
 )

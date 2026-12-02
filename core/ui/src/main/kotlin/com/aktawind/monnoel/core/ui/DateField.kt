@@ -1,5 +1,6 @@
 package com.aktawind.monnoel.core.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.DatePicker
@@ -42,11 +43,17 @@ fun DateField(
     defaultDate: LocalDate,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    /** Une date qui revient chaque année : on n'affiche que le jour et le mois. */
+    yearly: Boolean = false,
 ) {
     var picking by rememberSaveable { mutableStateOf(false) }
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         OutlinedButton(onClick = { picking = true }, enabled = enabled) {
-            Text(date?.let { "📅 " + it.format(longDateFormat) } ?: stringResource(R.string.date_choose))
+            Text(
+                date?.let {
+                    if (yearly) stringResource(R.string.date_yearly_label, it.format(dayMonthFormat)) else "📅 " + it.format(longDateFormat)
+                } ?: stringResource(R.string.date_choose),
+            )
         }
         if (date != null && enabled) {
             TextButton(onClick = { onDateChange(null) }) { Text(stringResource(R.string.date_clear)) }
@@ -65,5 +72,43 @@ fun DateField(
             },
             dismissButton = { TextButton(onClick = { picking = false }) { Text(stringResource(R.string.action_cancel)) } },
         ) { DatePicker(state) }
+    }
+}
+
+/** « 6 décembre », pour une date qui revient chaque année. */
+val dayMonthFormat: java.time.format.DateTimeFormatter = java.time.format.DateTimeFormatter.ofPattern("d MMMM", java.util.Locale.FRENCH)
+
+/** La date à afficher pour un Noël donné : une date annuelle prend l'année de ce Noël. */
+fun effectiveDate(date: LocalDate?, yearly: Boolean, year: Int?): LocalDate? =
+    if (date != null && yearly && year != null) date.withYear(year) else date
+
+/**
+ * Une date facultative, qui peut revenir chaque année (« 🔁 Chaque année ») : seuls le jour et
+ * le mois comptent alors, et elle se met d'elle-même au bon Noël.
+ */
+@Composable
+fun YearlyDateField(
+    date: LocalDate?,
+    yearly: Boolean,
+    onDateChange: (LocalDate?) -> Unit,
+    onYearlyChange: (Boolean) -> Unit,
+    defaultDate: LocalDate,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    androidx.compose.foundation.layout.Column(modifier) {
+        DateField(date, onDateChange, defaultDate, enabled = enabled, yearly = yearly && date != null)
+        if (date != null) {
+            Row(
+                Modifier.clickable(enabled = enabled) { onYearlyChange(!yearly) },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                com.aktawind.monnoel.core.designsystem.component.MagicCheckbox(
+                    checked = yearly,
+                    onCheckedChange = if (enabled) onYearlyChange else null,
+                )
+                Text(stringResource(R.string.date_yearly))
+            }
+        }
     }
 }

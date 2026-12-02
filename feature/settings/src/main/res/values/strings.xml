@@ -64,6 +64,25 @@
     <string name="settings_clean">🧹 Nettoyer les photos inutilisées</string>
     <string name="settings_clean_subtitle">Libère de la place : les photos qu’aucun élément n’utilise plus sont supprimées.</string>
     <string name="settings_clean_done">%1$d photo(s) inutilisée(s) supprimée(s)</string>
-    <string name="settings_music">🎵 Petite musique</string>
-    <string name="settings_music_subtitle">Une petite valse de boîte à musique, toute douce, quand l’app est ouverte.</string>
+    <string name="settings_music">🎵 Musique</string>
+    <string name="settings_music_subtitle">La petite musique : l’air, le volume</string>
+    <string name="settings_ambiance">🎨 Ambiance</string>
+    <string name="settings_ambiance_subtitle">Classique, Scandinave ou Nuit étoilée ; clair ou sombre</string>
+    <string name="ambiance_classic">Classique</string>
+    <string name="ambiance_classic_subtitle">Vert sapin, or et ivoire</string>
+    <string name="ambiance_nordic">Scandinave</string>
+    <string name="ambiance_nordic_subtitle">Blanc neige, bois clair, rouge doux</string>
+    <string name="ambiance_starry">Nuit étoilée</string>
+    <string name="ambiance_starry_subtitle">Bleu nuit, argent et or</string>
+    <string name="ambiance_starry_always_dark">La nuit étoilée est toujours sombre.</string>
+    <string name="music_enabled">Jouer la petite musique</string>
+    <string name="music_track">L’air</string>
+    <string name="music_waltz">Valse des flocons</string>
+    <string name="music_waltz_subtitle">Boîte à musique, cordes, flûte et célesta.</string>
+    <string name="music_lullaby">Berceuse au coin du feu</string>
+    <string name="music_lullaby_subtitle">Toute lente : harpe, célesta et flûte.</string>
+    <string name="music_cocoa">Chocolat chaud</string>
+    <string name="music_cocoa_subtitle">Un petit air de piano doux, un peu jazzy.</string>
+    <string name="music_volume">Volume</string>
+    <string name="music_hint">Le changement s’entend tout de suite. La musique s’arrête quand on quitte l’application.</string>
 </resources>

@@ -26,6 +26,7 @@ data class TraditionDraft(
     val favorite: Boolean = false,
     val date: LocalDate? = null,
     val place: String = "",
+    val dateYearly: Boolean = false,
 )
 
 /** Une idée de tradition à piocher (ajoutée seulement si on la choisit). */
@@ -117,6 +118,7 @@ class SaveTraditionUseCase @Inject constructor(
             updatedAt = now,
             date = draft.date,
             place = draft.place.trim(),
+            dateYearly = draft.dateYearly && draft.date != null,
         )
         traditions.saveTradition(tradition)
         return AppResult.Success(tradition)
@@ -208,6 +210,7 @@ data class InspirationDraft(
     val notes: String = "",
     val date: LocalDate? = null,
     val place: String = "",
+    val dateYearly: Boolean = false,
 )
 
 class SaveInspirationUseCase @Inject constructor(
@@ -232,6 +235,7 @@ class SaveInspirationUseCase @Inject constructor(
             now,
             date = draft.date,
             place = draft.place.trim(),
+            dateYearly = draft.dateYearly && draft.date != null,
         )
         traditions.saveInspiration(inspiration)
         return AppResult.Success(inspiration)

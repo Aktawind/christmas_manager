@@ -55,9 +55,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aktawind.monnoel.core.designsystem.component.GoldStar
 import com.aktawind.monnoel.core.designsystem.component.SnowFall
 import com.aktawind.monnoel.core.designsystem.component.StarDivider
-import com.aktawind.monnoel.core.designsystem.theme.FirGreen
-import com.aktawind.monnoel.core.designsystem.theme.FirGreenDark
-import com.aktawind.monnoel.core.designsystem.theme.Ivory
 import com.aktawind.monnoel.core.designsystem.theme.LocalMonNoelColors
 import com.aktawind.monnoel.core.designsystem.theme.MonNoelTheme
 import com.aktawind.monnoel.core.domain.budget.YearBudget
@@ -205,9 +202,9 @@ private fun CountdownCard(state: HomeUiState.Ready) {
     Surface(
         shape = MaterialTheme.shapes.extraLarge,
         modifier = Modifier.fillMaxWidth(),
-        color = FirGreen,
+        color = LocalMonNoelColors.current.heroStart,
     ) {
-        Box(Modifier.background(Brush.verticalGradient(listOf(FirGreen, FirGreenDark)))) {
+        Box(Modifier.background(Brush.verticalGradient(listOf(LocalMonNoelColors.current.heroStart, LocalMonNoelColors.current.heroEnd)))) {
             // De plus en plus de neige à l'approche de Noël, derrière le texte (toujours lisible).
             SnowFall(snowIntensity(state.countdown), Modifier.matchParentSize())
             Column(
@@ -223,7 +220,7 @@ private fun CountdownCard(state: HomeUiState.Ready) {
                     Text(
                         stringResource(R.string.home_edition_title, state.year),
                         style = MaterialTheme.typography.headlineMedium,
-                        color = Ivory,
+                        color = LocalMonNoelColors.current.onHero,
                         modifier = Modifier.semantics { heading() },
                     )
                     GoldStar(size = 14.dp, color = gold)
@@ -261,14 +258,14 @@ private fun CountdownText(countdown: CountdownState) {
             Text(
                 stringResource(R.string.home_days_left),
                 style = MaterialTheme.typography.titleMedium,
-                color = Ivory,
+                color = LocalMonNoelColors.current.onHero,
                 textAlign = TextAlign.Center,
             )
             countdown.adventDay?.let {
                 Text(
                     stringResource(R.string.home_advent_day, it),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Ivory.copy(alpha = 0.85f),
+                    color = LocalMonNoelColors.current.onHero.copy(alpha = 0.85f),
                 )
             }
         }

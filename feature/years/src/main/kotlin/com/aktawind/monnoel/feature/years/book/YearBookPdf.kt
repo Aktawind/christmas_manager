@@ -62,8 +62,8 @@ object YearBookPdf {
     fun render(context: Context, book: YearBook, sink: PageSink) {
         val writer = PdfWriter(context, sink)
         val year = book.edition.year
-        writer.title(context.getString(R.string.book_title, year))
-        writer.gap(6f)
+        // La couverture : le titre, la grande photo, la petite phrase ; le livre commence page 2.
+        writer.cover(context.getString(R.string.book_title, year), book.coverPhotoPath, book.edition.coverText)
 
         // Le bilan.
         writer.section(context.getString(R.string.book_summary_title, year))
@@ -169,6 +169,14 @@ object YearBookPdf {
                 // Le prénom, puis les cadeaux en grandes photos carrées (le titre seulement s'il n'y a pas de photo).
                 writer.name(name.ifBlank { context.getString(R.string.book_someone) })
                 writer.photoGrid(gifts.map { it.photoPath to it.title }, size = 96f, captions = false)
+                writer.gap(6f)
+            }
+        }
+        if (book.received.isNotEmpty()) {
+            writer.section(context.getString(R.string.book_received))
+            book.received.forEach { (name, gifts) ->
+                writer.name(name)
+                writer.photoGrid(gifts.map { it.photoPath to context.getString(R.string.book_received_from, it.from) }, size = 96f)
                 writer.gap(6f)
             }
         }
@@ -330,6 +338,40 @@ object YearBookPdf {
             layout.draw(canvas)
             canvas.restore()
             y = start + maxOf(icon, layout.height.toFloat()) + 3f
+        }
+
+        /** Page de couverture, puis une nouvelle page pour la suite. */
+        fun cover(title: String, photoPath: String?, text: String) {
+            y = 110f
+            title(title)
+            y += 24f
+            val bitmap = photoPath?.let { load(it, 1100) }
+            val box = RectF(MARGIN, y, WIDTH - MARGIN, y + 420f)
+            if (bitmap != null) {
+                canvas.save()
+                canvas.clipPath(android.graphics.Path().apply { addRoundRect(box, 16f, 16f, android.graphics.Path.Direction.CW) })
+                drawBitmap(bitmap, box)
+                canvas.restore()
+            } else {
+                canvas.drawRoundRect(box, 16f, 16f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = FIR })
+                val gold = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = GOLD }
+                star(box.centerX(), box.centerY(), 46f, gold)
+                star(box.left + 60f, box.top + 60f, 14f, gold)
+                star(box.right - 70f, box.top + 90f, 9f, gold)
+                star(box.right - 50f, box.bottom - 50f, 16f, gold)
+            }
+            y = box.bottom + 30f
+            if (text.isNotBlank()) {
+                val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = INK
+                    textSize = 18f
+                    typeface = Typeface.create(Typeface.SERIF, Typeface.ITALIC)
+                }
+                draw("« $text »", paint, Layout.Alignment.ALIGN_CENTER)
+            }
+            val gold = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = GOLD }
+            listOf(-40f, 0f, 40f).forEach { dx -> star(WIDTH / 2f + dx, y + 30f, if (dx == 0f) 9f else 6f, gold) }
+            newPage()
         }
 
         /** Petite étoile dorée à cinq branches. */

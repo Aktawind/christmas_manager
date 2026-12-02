@@ -53,6 +53,24 @@ class FakePreferences : UserPreferencesRepository {
 
     override val music = MutableStateFlow(true)
 
+    override val musicTrack = MutableStateFlow(com.aktawind.monnoel.core.model.MusicTrack.WALTZ)
+
+    override suspend fun setMusicTrack(track: com.aktawind.monnoel.core.model.MusicTrack) {
+        musicTrack.value = track
+    }
+
+    override val musicVolume = MutableStateFlow(0.3f)
+
+    override suspend fun setMusicVolume(volume: Float) {
+        musicVolume.value = volume
+    }
+
+    override val ambiance = MutableStateFlow(com.aktawind.monnoel.core.model.Ambiance.CLASSIC)
+
+    override suspend fun setAmbiance(ambiance: com.aktawind.monnoel.core.model.Ambiance) {
+        this.ambiance.value = ambiance
+    }
+
     override suspend fun setMusic(enabled: Boolean) {
         music.value = enabled
     }

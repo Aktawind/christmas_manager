@@ -59,6 +59,7 @@ fun NavGraphBuilder.giftsGraph(navController: NavController) {
             onNewIdea = { navController.navigate(GiftEditDestination(personId = it, kind = "IDEA")) },
             onOpenWhisper = { navController.navigate(GiftEditDestination(whisperId = it)) },
             onNewWhisper = { navController.navigate(GiftEditDestination(personId = it, kind = "WHISPER")) },
+            onNewReceived = { navController.navigate(GiftEditDestination(personId = it, kind = "RECEIVED")) },
         )
     }
     composable<PersonEditDestination> {

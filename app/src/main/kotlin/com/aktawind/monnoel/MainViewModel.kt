@@ -16,7 +16,9 @@ import com.aktawind.monnoel.core.domain.repository.PhotoRepository
 import com.aktawind.monnoel.core.domain.repository.UserPreferencesRepository
 import com.aktawind.monnoel.core.domain.traditions.InspirationDraft
 import com.aktawind.monnoel.core.domain.traditions.SaveInspirationUseCase
+import com.aktawind.monnoel.core.model.Ambiance
 import com.aktawind.monnoel.core.model.InspirationKind
+import com.aktawind.monnoel.core.model.MusicTrack
 import com.aktawind.monnoel.core.model.Person
 import com.aktawind.monnoel.core.model.ThemePreference
 import com.aktawind.monnoel.core.ui.QuickIdeaInput
@@ -37,8 +39,16 @@ enum class SharedSaved { IDEA, RECIPE, INSPIRATION }
 sealed interface MainUiState {
     data object Loading : MainUiState
 
-    data class Ready(val theme: ThemePreference, val hasEditions: Boolean, val fairyAnimations: Boolean = true) : MainUiState
+    data class Ready(
+        val theme: ThemePreference,
+        val hasEditions: Boolean,
+        val fairyAnimations: Boolean = true,
+        val ambiance: Ambiance = Ambiance.CLASSIC,
+    ) : MainUiState
 }
+
+/** Les réglages de la petite musique. */
+data class MusicSettings(val enabled: Boolean, val track: MusicTrack, val volume: Float)
 
 @HiltViewModel
 class MainViewModel @Inject constructor(
@@ -55,15 +65,18 @@ class MainViewModel @Inject constructor(
     val persons: StateFlow<List<Person>> =
         personRepository.observePersons().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    /** La petite musique est-elle souhaitée (réglage) ? */
-    val music: StateFlow<Boolean> = preferences.music.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    /** La petite musique : souhaitée ou non, l'air choisi et son volume (réglages). */
+    val music: StateFlow<MusicSettings> = combine(preferences.music, preferences.musicTrack, preferences.musicVolume) { on, track, volume ->
+        MusicSettings(on, track, volume)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, MusicSettings(false, MusicTrack.WALTZ, 0.3f))
 
-    val uiState: StateFlow<MainUiState> = combine(preferences.theme, observeEditions(), preferences.fairyAnimations) {
+    val uiState: StateFlow<MainUiState> = combine(preferences.theme, observeEditions(), preferences.fairyAnimations, preferences.ambiance) {
             theme,
             editions,
             fairy,
+            ambiance,
         ->
-        MainUiState.Ready(theme = theme, hasEditions = editions.editions.isNotEmpty(), fairyAnimations = fairy)
+        MainUiState.Ready(theme = theme, hasEditions = editions.editions.isNotEmpty(), fairyAnimations = fairy, ambiance = ambiance)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, MainUiState.Loading)
 
     /** Idée reçue par le partage Android, en attente de confirmation. */

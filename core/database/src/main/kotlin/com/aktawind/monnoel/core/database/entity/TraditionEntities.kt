@@ -29,6 +29,8 @@ data class TraditionEntity(
     @ColumnInfo(defaultValue = "0") val archived: Boolean = false,
     val date: String? = null,
     @ColumnInfo(defaultValue = "''") val place: String = "",
+    @ColumnInfo(name = "date_yearly", defaultValue = "0") val dateYearly: Boolean = false,
+
 )
 
 @Entity(
@@ -79,6 +81,8 @@ data class InspirationEntity(
     @ColumnInfo(defaultValue = "0") val archived: Boolean = false,
     val date: String? = null,
     @ColumnInfo(defaultValue = "''") val place: String = "",
+    @ColumnInfo(name = "date_yearly", defaultValue = "0") val dateYearly: Boolean = false,
+
 )
 
 /** Une inspiration au programme d'un Noël, faite ou non, avec un souvenir et une date. */
@@ -113,12 +117,13 @@ fun TraditionEntity.asModel(personIds: Set<String>) = Tradition(
     runCatching { TraditionPeriod.valueOf(period) }.getOrDefault(TraditionPeriod.ADVENT),
     personIds, notes, favorite, Instant.ofEpochMilli(createdAt), Instant.ofEpochMilli(updatedAt), archived,
     date?.let { runCatching { LocalDate.parse(it) }.getOrNull() }, place,
+    dateYearly,
 )
 
 fun Tradition.asEntity() =
     TraditionEntity(
         id, name, photoPath, category.name, period.name, notes, favorite, createdAt.toEpochMilli(), updatedAt.toEpochMilli(), archived,
-        date?.toString(), place,
+        date?.toString(), place, dateYearly,
     )
 
 fun TraditionYearEntity.asModel() = TraditionYear(
@@ -148,6 +153,7 @@ fun InspirationEntity.asModel() = Inspiration(
     archived,
     date?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
     place,
+    dateYearly,
 )
 
 fun Inspiration.asEntity() = InspirationEntity(
@@ -162,6 +168,7 @@ fun Inspiration.asEntity() = InspirationEntity(
     archived,
     date?.toString(),
     place,
+    dateYearly,
 )
 
 /** Les anciens « dessins animés » sont des films ; type inconnu = film. */

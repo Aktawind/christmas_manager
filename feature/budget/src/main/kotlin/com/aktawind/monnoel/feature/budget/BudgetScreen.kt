@@ -62,9 +62,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aktawind.monnoel.core.designsystem.component.GoldStar
 import com.aktawind.monnoel.core.designsystem.component.MagicCheckbox
-import com.aktawind.monnoel.core.designsystem.theme.FirGreen
-import com.aktawind.monnoel.core.designsystem.theme.FirGreenDark
-import com.aktawind.monnoel.core.designsystem.theme.Ivory
 import com.aktawind.monnoel.core.designsystem.theme.LocalMonNoelColors
 import com.aktawind.monnoel.core.domain.budget.BudgetPost
 import com.aktawind.monnoel.core.domain.budget.ExpenseDraft
@@ -195,7 +192,11 @@ private fun SummaryCard(budget: YearBudget, readOnly: Boolean, onEditBudget: () 
         colors = CardDefaults.cardColors(containerColor = Color.Transparent),
         modifier = Modifier.widthIn(max = 840.dp).fillMaxWidth(),
     ) {
-        Box(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(FirGreen, FirGreenDark)))) {
+        Box(
+            Modifier.fillMaxWidth().background(
+                Brush.verticalGradient(listOf(LocalMonNoelColors.current.heroStart, LocalMonNoelColors.current.heroEnd)),
+            ),
+        ) {
             GoldStar(Modifier.align(Alignment.TopStart).padding(18.dp), size = 14.dp)
             GoldStar(Modifier.align(Alignment.TopEnd).padding(top = 26.dp, end = 40.dp), size = 10.dp)
             GoldStar(Modifier.align(Alignment.BottomEnd).padding(18.dp), size = 16.dp)
@@ -218,13 +219,13 @@ private fun SummaryCard(budget: YearBudget, readOnly: Boolean, onEditBudget: () 
                     SoftBar(
                         progress = budget.spentCents.toFloat() / expected,
                         color = if (left < 0) colors.overBudget else colors.gold,
-                        track = Ivory.copy(alpha = 0.22f),
+                        track = LocalMonNoelColors.current.onHero.copy(alpha = 0.22f),
                         height = 10.dp,
                     )
                     if (left >= 0) {
                         Text(
                             stringResource(R.string.budget_margin, formatEuro(left)),
-                            color = Ivory,
+                            color = LocalMonNoelColors.current.onHero,
                             style = MaterialTheme.typography.bodyMedium,
                             textAlign = TextAlign.Center,
                         )
@@ -238,7 +239,7 @@ private fun SummaryCard(budget: YearBudget, readOnly: Boolean, onEditBudget: () 
                             else -> R.string.budget_none
                         },
                     ),
-                    color = Ivory.copy(alpha = 0.8f),
+                    color = LocalMonNoelColors.current.onHero.copy(alpha = 0.8f),
                     style = MaterialTheme.typography.bodySmall,
                     textAlign = TextAlign.Center,
                 )
@@ -256,10 +257,13 @@ private fun SummaryCard(budget: YearBudget, readOnly: Boolean, onEditBudget: () 
 @Composable
 private fun Figure(emoji: String, label: String, value: String, modifier: Modifier = Modifier) {
     Column(
-        modifier.background(Ivory.copy(alpha = 0.12f), RoundedCornerShape(20.dp)).padding(vertical = 12.dp, horizontal = 8.dp),
+        modifier.background(
+            LocalMonNoelColors.current.onHero.copy(alpha = 0.12f),
+            RoundedCornerShape(20.dp),
+        ).padding(vertical = 12.dp, horizontal = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("$emoji  $label", style = MaterialTheme.typography.labelLarge, color = Ivory.copy(alpha = 0.85f))
+        Text("$emoji  $label", style = MaterialTheme.typography.labelLarge, color = LocalMonNoelColors.current.onHero.copy(alpha = 0.85f))
         Text(
             value,
             style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),

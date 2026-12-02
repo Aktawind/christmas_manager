@@ -88,7 +88,9 @@ class TraditionEditViewModel @Inject constructor(
                     edition = edition,
                     planned = year != null,
                     form = tradition?.let { t ->
-                        TraditionDraft(t.name, t.category, t.period, t.photoPath, t.personIds, t.notes, t.favorite, t.date, t.place)
+                        TraditionDraft(
+                            t.name, t.category, t.period, t.photoPath, t.personIds, t.notes, t.favorite, t.date, t.place, t.dateYearly,
+                        )
                     } ?: TraditionDraft(""),
                 )
             }

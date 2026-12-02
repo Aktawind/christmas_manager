@@ -31,11 +31,11 @@ import com.aktawind.monnoel.core.domain.traditions.ProgramMemory
 import com.aktawind.monnoel.core.domain.traditions.TraditionIdea
 import com.aktawind.monnoel.core.model.Inspiration
 import com.aktawind.monnoel.core.model.InspirationKind
-import com.aktawind.monnoel.core.ui.DateField
 import com.aktawind.monnoel.core.ui.DropdownField
 import com.aktawind.monnoel.core.ui.PhotoField
 import com.aktawind.monnoel.core.ui.R as UiR
 import com.aktawind.monnoel.core.ui.TextInput
+import com.aktawind.monnoel.core.ui.YearlyDateField
 import com.aktawind.monnoel.core.ui.emoji
 import com.aktawind.monnoel.core.ui.label
 import java.time.LocalDate
@@ -50,15 +50,17 @@ internal fun ProgramMemoryDialog(
     memory: ProgramMemory?,
     initialDate: LocalDate?,
     initialPlace: String,
+    initialYearly: Boolean,
     defaultDate: LocalDate,
     placeholder: String,
     onImportPhoto: (String, (String) -> Unit) -> Unit,
-    onSave: (ProgramMemory, LocalDate?, String) -> Unit,
+    onSave: (ProgramMemory, LocalDate?, String, Boolean) -> Unit,
     onRemove: (() -> Unit)?,
     onDismiss: () -> Unit,
 ) {
     var done by rememberSaveable { mutableStateOf(memory?.done ?: false) }
     var date by rememberSaveable { mutableStateOf(initialDate) }
+    var yearly by rememberSaveable { mutableStateOf(initialYearly) }
     var photo by rememberSaveable { mutableStateOf(memory?.photoPath) }
     var note by rememberSaveable { mutableStateOf(memory?.note.orEmpty()) }
     var place by rememberSaveable { mutableStateOf(initialPlace) }
@@ -68,7 +70,7 @@ internal fun ProgramMemoryDialog(
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.memory_date), style = MaterialTheme.typography.titleSmall)
-                DateField(date, { date = it }, defaultDate)
+                YearlyDateField(date, yearly, { date = it }, { yearly = it }, defaultDate)
                 TextInput(place, { place = it }, stringResource(R.string.memory_place), Modifier.fillMaxWidth())
                 Row(Modifier.fillMaxWidth().clickable { done = !done }, verticalAlignment = Alignment.CenterVertically) {
                     MagicCheckbox(checked = done, onCheckedChange = { done = it })
@@ -86,7 +88,9 @@ internal fun ProgramMemoryDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(ProgramMemory(done, photo, note), date, place) }) { Text(stringResource(UiR.string.action_save)) }
+            TextButton(onClick = {
+                onSave(ProgramMemory(done, photo, note), date, place, yearly)
+            }) { Text(stringResource(UiR.string.action_save)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.action_cancel)) } },
     )
@@ -180,6 +184,7 @@ internal fun InspirationDialog(
     var url by rememberSaveable { mutableStateOf(inspiration?.url.orEmpty()) }
     var notes by rememberSaveable { mutableStateOf(inspiration?.notes.orEmpty()) }
     var date by rememberSaveable { mutableStateOf(inspiration?.date) }
+    var yearly by rememberSaveable { mutableStateOf(inspiration?.dateYearly ?: false) }
     var place by rememberSaveable { mutableStateOf(inspiration?.place.orEmpty()) }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -201,7 +206,7 @@ internal fun InspirationDialog(
                 PhotoField(path = photo, onPicked = { uri ->
                     onImportPhoto(uri) { photo = it }
                 }, onRemove = { photo = null }, placeholder = kind.emoji)
-                DateField(date, { date = it }, defaultDate)
+                YearlyDateField(date, yearly, { date = it }, { yearly = it }, defaultDate)
                 TextInput(place, { place = it }, stringResource(R.string.memory_place), Modifier.fillMaxWidth())
                 TextInput(notes, { notes = it }, stringResource(R.string.field_notes), Modifier.fillMaxWidth(), singleLine = false)
                 if (onDuplicate != null) {
@@ -210,7 +215,9 @@ internal fun InspirationDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(InspirationDraft(title, kind, photo, url, notes, date, place)) }, enabled = title.isNotBlank()) {
+            TextButton(onClick = {
+                onSave(InspirationDraft(title, kind, photo, url, notes, date, place, yearly))
+            }, enabled = title.isNotBlank()) {
                 Text(stringResource(UiR.string.action_save))
             }
         },

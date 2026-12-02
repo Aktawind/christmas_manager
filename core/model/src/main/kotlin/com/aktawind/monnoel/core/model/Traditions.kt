@@ -24,6 +24,8 @@ data class Tradition(
     /** Date et lieu : de simples informations, indépendantes du programme d'un Noël. */
     val date: LocalDate? = null,
     val place: String = "",
+    /** La date revient chaque année (seuls le jour et le mois comptent). */
+    val dateYearly: Boolean = false,
 )
 
 /** Une tradition au programme d'un Noël : faite ou non, avec un souvenir (photo, petit mot). */
@@ -57,6 +59,8 @@ data class Inspiration(
     /** Date et lieu : de simples informations, indépendantes du programme d'un Noël. */
     val date: LocalDate? = null,
     val place: String = "",
+    /** La date revient chaque année (seuls le jour et le mois comptent). */
+    val dateYearly: Boolean = false,
 )
 
 /** Une inspiration au programme d'un Noël : faite ou non, avec un souvenir et une date. */
@@ -91,6 +95,8 @@ data class Craft(
     /** Date et lieu : de simples informations, indépendantes du programme d'un Noël. */
     val date: LocalDate? = null,
     val place: String = "",
+    /** La date revient chaque année (seuls le jour et le mois comptent). */
+    val dateYearly: Boolean = false,
 )
 
 /** Une fourniture d'un bricolage (prix facultatif). */

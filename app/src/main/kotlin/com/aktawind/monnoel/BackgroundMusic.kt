@@ -5,14 +5,17 @@ import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaPlayer
+import com.aktawind.monnoel.core.model.MusicTrack
 
 /**
- * La petite musique de fond (une valse de boîte à musique originale, `res/raw/music_box.ogg`,
- * composée par `tools/music/compose.py`). Elle joue doucement, en boucle, seulement quand
- * l'application est à l'écran, et se tait si une autre application prend le son.
+ * La petite musique de fond : trois airs originaux (`res/raw`, composés par `tools/music/`),
+ * au choix, au volume réglé. Elle joue en boucle, seulement quand l'application est à l'écran,
+ * et se tait si une autre application prend le son.
  */
 class BackgroundMusic(private val context: Context) {
     private var player: MediaPlayer? = null
+    private var track: MusicTrack = MusicTrack.WALTZ
+    private var volume: Float = 0.3f
     private val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     private val attributes = AudioAttributes.Builder()
         .setUsage(AudioAttributes.USAGE_GAME)
@@ -31,11 +34,26 @@ class BackgroundMusic(private val context: Context) {
     fun play() {
         runCatching {
             if (audio.requestAudioFocus(focus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) return
-            val p = player ?: MediaPlayer.create(context, R.raw.music_box, attributes, audio.generateAudioSessionId())?.apply {
+            val p = player ?: MediaPlayer.create(context, track.resource, attributes, audio.generateAudioSessionId())?.apply {
                 isLooping = true
-                setVolume(VOLUME, VOLUME)
+                setVolume(volume, volume)
             }.also { player = it }
             if (p?.isPlaying == false) p.start()
+        }
+    }
+
+    /** Change d'air (il repart du début) ou de volume, tout de suite. */
+    fun configure(track: MusicTrack, volume: Float) {
+        runCatching {
+            this.volume = volume
+            player?.setVolume(volume, volume)
+            if (track != this.track) {
+                this.track = track
+                val wasPlaying = player?.isPlaying == true
+                player?.release()
+                player = null
+                if (wasPlaying) play()
+            }
         }
     }
 
@@ -54,8 +72,10 @@ class BackgroundMusic(private val context: Context) {
         player = null
     }
 
-    private companion object {
-        /** Toute douce : un fond, jamais au premier plan. */
-        const val VOLUME = 0.3f
-    }
+    private val MusicTrack.resource: Int
+        get() = when (this) {
+            MusicTrack.WALTZ -> R.raw.music_box
+            MusicTrack.LULLABY -> R.raw.music_lullaby
+            MusicTrack.COCOA -> R.raw.music_cocoa
+        }
 }

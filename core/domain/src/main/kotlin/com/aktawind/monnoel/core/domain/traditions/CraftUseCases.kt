@@ -22,6 +22,7 @@ data class CraftDraft(
     val notes: String = "",
     val date: java.time.LocalDate? = null,
     val place: String = "",
+    val dateYearly: Boolean = false,
 )
 
 /** Une idée de bricolage à piocher, avec ses fournitures de base. */
@@ -114,6 +115,7 @@ class SaveCraftUseCase @Inject constructor(
             now,
             date = draft.date,
             place = draft.place.trim(),
+            dateYearly = draft.dateYearly && draft.date != null,
         )
         crafts.saveCraft(craft)
         return AppResult.Success(craft)

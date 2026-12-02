@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
@@ -89,6 +90,24 @@ fun SparkleBurst(active: Boolean, modifier: Modifier = Modifier) {
             val distance = maxRadius * p
             val point = center + Offset(cos(angle) * distance, sin(angle) * distance)
             drawCircle(gold.copy(alpha = 1f - p), radius = (3.5f - 2f * p) * density, center = point)
+        }
+    }
+}
+
+/**
+ * Le ciel de la nuit étoilée : de toutes petites étoiles semées sur l'écran (toujours aux mêmes
+ * places), dessinées par-dessus le contenu, très discrètes, sans gêner la lecture ni le toucher.
+ */
+fun Modifier.starrySky(enabled: Boolean, color: Color): Modifier = if (!enabled) {
+    this
+} else {
+    this.drawWithContent {
+        drawContent()
+        val random = Random(2026)
+        repeat(70) {
+            val point = Offset(random.nextFloat() * size.width, random.nextFloat() * size.height)
+            val radius = (0.6f + random.nextFloat() * 1.2f) * density
+            drawCircle(color.copy(alpha = 0.10f + random.nextFloat() * 0.18f), radius = radius, center = point)
         }
     }
 }

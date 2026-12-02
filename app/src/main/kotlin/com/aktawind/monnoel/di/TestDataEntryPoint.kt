@@ -108,6 +108,10 @@ interface TestDataEntryPoint {
 
     fun setItemInfo(): SetItemInfoUseCase
 
+    fun setBookCover(): com.aktawind.monnoel.core.domain.journal.SetBookCoverUseCase
+
+    fun preferences(): com.aktawind.monnoel.core.domain.repository.UserPreferencesRepository
+
     fun saveJournalEntry(): SaveJournalEntryUseCase
 
     fun observeYearBook(): com.aktawind.monnoel.core.domain.journal.ObserveYearBookUseCase

@@ -45,6 +45,13 @@
     <string name="book_journal">Notre journal</string>
     <string name="book_journal_empty">Une anecdote, un fou rire, la première neige… racontez les moments de ce Noël avec « Raconter un moment ».</string>
     <string name="book_gifts">Les cadeaux offerts</string>
+    <string name="book_received">Les cadeaux reçus</string>
+    <string name="book_cover_title">Noël %1$d</string>
+    <string name="book_cover_hint">Touchez pour choisir la photo et la phrase de couverture</string>
+    <string name="book_cover_edit">Couverture du livre</string>
+    <string name="book_cover_default">Sans photo choisie, celle d’un moment ⭐ marquant du journal.</string>
+    <string name="book_cover_text">Une petite phrase (facultative)</string>
+    <string name="book_received_from">de %1$s</string>
     <string name="book_someone">Quelqu’un</string>
     <string name="book_calendars">Les calendriers de l’Avent</string>
     <string name="book_calendar_for">pour %1$s</string>

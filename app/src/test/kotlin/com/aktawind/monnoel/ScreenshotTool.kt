@@ -205,7 +205,8 @@ class ScreenshotTool {
             film.id,
             ProgramMemory(true, null, ""),
         )
-        data.setItemInfo()(ProgramKind.TRADITION, marche.id, java.time.LocalDate.of(2026, 12, 6), "Strasbourg")
+        data.setItemInfo()(ProgramKind.TRADITION, marche.id, java.time.LocalDate.of(2026, 12, 6), "Strasbourg", yearly = true)
+        data.setBookCover()(edition.id, null, "Le Noël où Tom a posé l'étoile")
         data.setItemInfo()(ProgramKind.TRADITION, lutin.id, null, "Valencin")
         data.setItemInfo()(ProgramKind.INSPIRATION, film.id, java.time.LocalDate.of(2026, 12, 19), "")
         seedWorkshop(data, edition.id, past.id)
@@ -378,6 +379,8 @@ class ScreenshotTool {
         shot("15-person")
         compose.onNodeWithText("+ Idée soufflée").performScrollTo()
         shot("25-whispers")
+        compose.onNodeWithText("+ Cadeau reçu").performScrollTo()
+        shot("27-received")
         compose.onNodeWithText("+ J’attends des idées de Léa").performScrollTo()
         shot("26-requests")
         compose.onAllNodesWithText("Coffret de feutres").onLast().performScrollTo().performClick()
@@ -521,9 +524,40 @@ class ScreenshotTool {
         compose.onAllNodesWithContentDescription("Retour").onFirst().performClick()
         waitText("📖 Le livre")
         compose.onAllNodesWithText("📖 Le livre", useUnmergedTree = true).onFirst().performClick()
-        waitText("Notre journal")
+        // La couverture prend le haut de l'écran : on attend le bilan.
+        waitText("en quelques chiffres")
         shot("50-book")
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Notre journal"))
+        shot("50b-book-journal")
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Vu, lu, écouté"))
         shot("51-book-memories")
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Les cadeaux reçus"))
+        shot("52-book-received")
+        // Les réglages : ambiance et musique, puis l'accueil dans chaque ambiance.
+        click("Réglages")
+        waitText("Personnaliser")
+        click("🎨 Ambiance")
+        waitText("Nuit étoilée")
+        shot("53-ambiance")
+        compose.onNodeWithContentDescription("Retour").performClick()
+        click("🎵 Musique")
+        waitText("Volume")
+        shot("54-music")
+        compose.onNodeWithContentDescription("Retour").performClick()
+        val prefs = EntryPointAccessors.fromApplication(
+            ApplicationProvider.getApplicationContext<Application>(),
+            TestDataEntryPoint::class.java,
+        ).preferences()
+        listOf(
+            com.aktawind.monnoel.core.model.Ambiance.NORDIC to "55-home-nordic",
+            com.aktawind.monnoel.core.model.Ambiance.STARRY to "56-home-starry",
+        ).forEach { (ambiance, name) ->
+            runBlocking { prefs.setAmbiance(ambiance) }
+            compose.waitForIdle()
+            click("Accueil")
+            waitText("jours avant Noël")
+            shot(name)
+        }
+        runBlocking { prefs.setAmbiance(com.aktawind.monnoel.core.model.Ambiance.CLASSIC) }
     }
 }

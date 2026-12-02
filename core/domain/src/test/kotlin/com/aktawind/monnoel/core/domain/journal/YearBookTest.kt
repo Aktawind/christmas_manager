@@ -65,18 +65,35 @@ class YearBookTest {
                 CraftYear("cy2", "e25", "c", CraftStatus.PLANNED, null, t),
             )
         val journal = FakeJournalRepository()
-        journal.entries.value = listOf(JournalEntry("j", "e26", "Neige !", null, true, emptyList(), t, t))
+        journal.entries.value = listOf(
+            JournalEntry("j0", "e26", "Sapin", null, false, listOf("photos/sapin.jpg"), t, t),
+            JournalEntry("j", "e26", "Neige !", null, true, listOf("photos/neige.jpg"), t, t),
+        )
+        val persons = com.aktawind.monnoel.core.domain.gifts.FakePersons()
+        persons.items.value = listOf(
+            com.aktawind.monnoel.core.model.Person("p1", "Léa", "", null, "", "", t, t),
+            com.aktawind.monnoel.core.model.Person("p2", "Mamie", "", null, "", "", t, t),
+        )
+        val whispers = com.aktawind.monnoel.core.domain.gifts.FakeWhispers()
+        whispers.items.value = listOf(
+            com.aktawind.monnoel.core.model.WhisperedIdea("w1", "e26", "p1", "Pull", null, "", "p2", "", true, "", t, t),
+            com.aktawind.monnoel.core.model.WhisperedIdea("w2", "e26", "p1", "Montre", null, "", null, "Tata", false, "", t, t),
+        )
         val budgets = ObserveBudgetsUseCase(observeEditions, gifts, advent, meals, FakeExpenses(), crafts, FixedTime())
         val observe = ObserveYearBookUseCase(
             observeEditions, gifts, advent, meals, com.aktawind.monnoel.core.domain.cooking.FakeCookingRepository(), traditions, crafts,
-            journal, budgets, com.aktawind.monnoel.core.domain.gifts.FakePersons(),
+            journal, budgets, persons, whispers,
         )
 
         val book = observe("e26").first()!!
         assertEquals(3, book.summary.gifts)
         assertEquals(1, book.summary.traditions)
         assertEquals(1, book.summary.crafts)
-        assertEquals(1, book.summary.moments)
+        assertEquals(2, book.summary.moments)
+        // Couverture par défaut : la photo du moment ⭐ marquant.
+        assertEquals("photos/neige.jpg", book.coverPhotoPath)
+        // Cadeaux reçus : seulement les idées soufflées reçues, avec « de la part de ».
+        assertEquals(listOf("Léa" to listOf(BookReceivedGift("Pull", null, "Mamie"))), book.received)
         assertEquals(3_500, book.summary.spentCents)
         assertEquals(listOf("Léa", "Tom"), book.gifts.map { it.first })
         assertEquals("Magique", book.traditions.single().year.memoryNote)

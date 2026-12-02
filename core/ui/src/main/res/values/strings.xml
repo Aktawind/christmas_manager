@@ -128,6 +128,8 @@
     <string name="quick_inspiration_kind">Type</string>
     <string name="quick_inspiration_hint">Elle rejoint l’onglet Traditions → Inspirations, à cocher chaque année.</string>
     <string name="quick_recipe_name_generic">Nom</string>
+    <string name="date_yearly">🔁 Chaque année</string>
+    <string name="date_yearly_label">📅 Le %1$s, chaque année</string>
     <string name="date_choose">📅 Choisir une date (facultatif)</string>
     <string name="date_clear">Retirer la date</string>
     <string name="date_ok">OK</string>

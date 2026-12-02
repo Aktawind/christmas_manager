@@ -20,12 +20,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aktawind.monnoel.core.designsystem.theme.LocalMonNoelColors
 import com.aktawind.monnoel.core.model.TraditionCategory
 import com.aktawind.monnoel.core.model.TraditionPeriod
-import com.aktawind.monnoel.core.ui.DateField
 import com.aktawind.monnoel.core.ui.DropdownField
 import com.aktawind.monnoel.core.ui.EditorScaffold
 import com.aktawind.monnoel.core.ui.PhotoField
 import com.aktawind.monnoel.core.ui.SectionTitle
 import com.aktawind.monnoel.core.ui.TextInput
+import com.aktawind.monnoel.core.ui.YearlyDateField
 import com.aktawind.monnoel.feature.traditions.R
 import com.aktawind.monnoel.feature.traditions.defaultDateFor
 import com.aktawind.monnoel.feature.traditions.emoji
@@ -74,9 +74,13 @@ fun TraditionEditRoute(onDone: () -> Unit, onOpenCopy: (String) -> Unit, viewMod
             )
         }
         // Date et lieu : de simples informations, sans lien avec « au programme ».
-        DateField(form.date, { d ->
-            viewModel.update { copy(date = d) }
-        }, defaultDateFor(state.edition?.year ?: java.time.LocalDate.now().year))
+        YearlyDateField(
+            form.date,
+            form.dateYearly,
+            { d -> viewModel.update { copy(date = d) } },
+            { y -> viewModel.update { copy(dateYearly = y) } },
+            defaultDateFor(state.edition?.year ?: java.time.LocalDate.now().year),
+        )
         TextInput(form.place, { v -> viewModel.update { copy(place = v) } }, stringResource(R.string.memory_place), Modifier.fillMaxWidth())
         state.edition?.let { edition ->
             SectionTitle(stringResource(R.string.tradition_this_year, edition.year))

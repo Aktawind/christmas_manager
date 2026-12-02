@@ -35,6 +35,7 @@ class YearBookViewModel @Inject constructor(
     private val photos: PhotoRepository,
     private val saveEntry: SaveJournalEntryUseCase,
     private val deleteEntry: DeleteJournalEntryUseCase,
+    private val setCover: com.aktawind.monnoel.core.domain.journal.SetBookCoverUseCase,
     @ApplicationScope private val appScope: CoroutineScope,
     @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
 ) : ViewModel() {
@@ -57,6 +58,17 @@ class YearBookViewModel @Inject constructor(
                 pendingPhotos -= draft.photoPaths.toSet()
                 discardPhotos()
                 if (id == null) message.value = UiMessage(R.string.book_moment_saved)
+            }
+            is AppResult.Failure -> message.value = result.error.toUiMessage()
+        }
+    }
+
+    /** La couverture du livre : la photo choisie (ou aucune) et la petite phrase. */
+    fun saveCover(photoPath: String?, text: String) = viewModelScope.launch {
+        when (val result = setCover(route.editionId, photoPath, text)) {
+            is AppResult.Success -> {
+                photoPath?.let { pendingPhotos -= it }
+                discardPhotos()
             }
             is AppResult.Failure -> message.value = result.error.toUiMessage()
         }
